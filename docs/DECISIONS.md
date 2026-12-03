@@ -2,6 +2,18 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-03: Phased build order
+
+**Decision.** Replace the layer-by-layer build order with phases: phase 0 (one session) builds infrastructure, drafts contracts, adds guard tests, builds the thin slice and locks contracts as `contracts-v1`; phase 1 runs three parallel tracks (onboarding + pack, data + analytics, static docgen); phase 2 runs three more (agents, web, event-driven docgen); phase 3 integrates, hardens and deploys. Each track owns its folders.
+
+## 2026-12-03: Onboarding agent drafts the registry
+
+**Context.** Curating the registry by hand (equipment, classes, components, tag assignments) is the largest manual job, and building an asset model from a plant's documents is valuable to show customers.
+
+**Decision.** An offline, process-agnostic onboarding agent (`onboarding/`) turns the adapter's starting point plus source documents into a draft `registry.yaml`, each item with sources and confidence. A human reviews it, the validator checks it, then it is committed to the pack. It never writes to the graph directly; no agent builds the graph at runtime by extracting from generated documents (docgen already writes those links exactly). Built in build order step 1; the thin slice's registry is curated by hand.
+
+**Consequences.** Less manual curation; the same agent can later be a demo moment, given messy hand-written input documents.
+
 ## 2026-12-03: LLM provider, models and agent loop
 
 **Decision.** Claude via the Anthropic Python SDK. Our FastAPI agent service runs the agent loop (Messages API + tool runner), not Managed Agents, because tools, approvals, sessions and budgets all live in our code and database. Agents use `claude-opus-5-5` with adaptive thinking, explicit effort, server-side refusal fallbacks, prompt caching on the stable prefix (clock time after the breakpoint), a `task_budget` per run and a per-user daily cap. Docgen uses the Message Batches API on Opus 5.5 by default.

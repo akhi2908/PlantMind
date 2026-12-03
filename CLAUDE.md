@@ -24,6 +24,8 @@ Agent environment for industrial plants. AI agents run a simulated plant using r
 7. **The graph sits behind one interface** in `knowledge/graph.py` (Postgres node and edge tables; NetworkX only as a read-only snapshot for algorithms), so the backend can be swapped without touching callers.
 8. **Agent proposals** (work orders, setpoint and schedule changes) go through `agents/approvals.py` and need human sign-off. Findings and cases need no approval. Until live mode exists, approved setpoint changes are logged only, never written to the time series.
 
+9. **The onboarding agent only drafts.** `onboarding/` proposes `registry.yaml` for human review; it never writes to the graph, and nothing enters the pack without review and the validator passing.
+
 ## Shared contracts (lock these before parallel work)
 
 1. Core schema (`shared/schema`), including node IDs `<type>:<plant>:<local id>` (e.g. `tag:AMM:PI-501`); hierarchy lives in edges, not IDs

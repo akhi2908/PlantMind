@@ -73,7 +73,8 @@ Add to the code structure: a `packs/` folder (one subfolder per process, startin
 ## Step 1: Asset backbone
 
 - The registry is a hand-written file in the pack (`packs/ammonia_urea/registry.yaml`): equipment with an ISO 14224 class, components, and each tag assigned to its equipment. Tags and loops exist upstream in `tags.csv`; equipment exists only as drawing labels in `app/pid.py`, and components and attributes (class, criticality, install date) not at all, so this layer must be curated by hand (decided, see `docs/DECISIONS.md`).
-- A draft generator in the adapter reads `tags.csv` and the equipment labels and tag positions in `pid.py`, and writes a first draft to correct by hand. It runs once, not on every build.
+- A draft generator in the adapter reads `tags.csv` and the equipment labels and tag positions in `pid.py`, and writes a structured starting point. It runs once, not on every build.
+- **Onboarding agent** (`onboarding/`, decided, see `docs/DECISIONS.md`): an LLM agent, run offline, that turns that starting point plus source documents (tag descriptions, `PROCESS_DESCRIPTION.md`, later messy legacy documents) into a draft `registry.yaml`: equipment, ISO 14224 classes, components and tag assignments. Every proposed item carries the sources it was based on and a confidence. A human reviews the draft, the validator checks it, and only then is it committed to the pack. The onboarding agent never writes to the graph directly. It is process-agnostic: it knows only the registry schema, never a specific process. Later it can be shown in the demo as "how a new plant gets onboarded".
 - A core validator, run as a test, checks that every tag in `tags.csv` is assigned to exactly one piece of equipment, that the registry has no tags the simulator doesn't produce, and that IDs are unique.
 - `knowledge/ingest/` loads the registry into the graph. The ID format is defined in `shared/schema`.
 - This is the single source of truth. Every document, event and time series links to it by ID.
@@ -251,6 +252,7 @@ plantmind/
 │   ├── matching/             # alert → suggested failure mode via pack signatures
 │   ├── strategy/             # rules/models over alert + work-order history
 │   └── writeback.py          # alerts, cases → graph
+├── onboarding/               # offline onboarding agent: sources → draft registry.yaml for human review
 ├── agents/                   # Step 6: agent service
 │   ├── api.py                # FastAPI endpoints for the front end
 │   ├── tools/                # tag history, work orders, doc search, run analytic
@@ -281,23 +283,38 @@ Draft these in the thin slice (build order step 0), then finalize them before ru
 4. **Simulator adapter interface**: a thin wrapper over the existing `plantsim.unit.Unit` interface, run folders and `Historian` client, so one adapter covers every ProcessSimulator unit. Lock it to ProcessSimulator's data contract (AGENTS.md: historian.parquet, tags.csv, the `Historian` client) rather than inventing a new one. The adapter never loads `key/`. One plantsim `Unit` maps to one PlantMind plant, and the adapter applies the site-historian tag prefix.
 5. **Data layer contracts**: time series table layout, the per-session `plant_clock` table and the clock-capped read API, `session_id` scoping of agent- and user-written records, how text chunks link to graph nodes, and agent tool signatures (inputs and outputs).
 
-**Parallel workflow once locked:** run two or three Claude Code sessions, each on its own git worktree and branch (for example docgen, knowledge graph, analytics). Give each milestone clear done criteria and tests, and merge branches as each finishes. Changes to a shared contract go through one session only, then the other branches rebase.
+**Parallel workflow once locked:** run three Claude Code sessions at a time, each on its own git worktree and branch (tracks in Build order). Give each milestone clear done criteria and tests, and merge branches as each finishes. Changes to a shared contract go through one session only, then the other branches rebase.
 
 ## Build order
 
-0. **Thin slice** (decided, see `docs/DECISIONS.md`), built in one session, ammonia plant only, one fault, no login:
-   1. Draft contracts: only the schema the slice needs (site, plant, unit, equipment, tag, alert, case, failure mode), provenance and IDs.
-   2. Registry for the ammonia plant: draft generated, then curated by hand.
-   3. Load the AmmoniaSim demo run into TimescaleDB with `plant_clock` and the clock-capped read API. One session is enough, but `session_id` is in the schema from the start.
-   4. One detector plus a matcher with one failure-mode signature (e.g. cooler fouling), writing an alert and a case to the Postgres graph.
-   5. One agent with three tools (tag history, `get_subgraph`, find alerts).
-   6. A bare page with a trend chart, an alert list and a chat box.
+Three phases. Phase 0 builds the shared core in one session and proves it with a thin slice; parallel sessions start only after the contracts are locked (decided, see `docs/DECISIONS.md`).
 
-   **Done when:** during replay the alert appears at about the right time, and the agent explains it using the graph and the trends. Then lock the five contracts using what the slice taught, and only then split into parallel sessions.
-1. Lock the five shared contracts, then complete the asset registry in the pack for both plants (draft from ProcessSimulator, curate, validate).
-2. Data layer and knowledge graph; ingest ProcessSimulator runs (replay) into it. Live mode follows in ProcessSimulator.
-3. Static documents (P&IDs, manuals, SOPs, business data).
-4. Analytics layer, writing alerts, cases and recommended work orders to the graph.
-5. Event-driven records (work orders, shift logs, alarm logs, inspections) from the graph and time series.
-6. Agent tools, then agents.
-7. Web front end, login and deployment.
+### Phase 0: shared core (one session, in order)
+
+1. **Infrastructure:** Docker Compose with Postgres (TimescaleDB and pgvector), migrations, test setup and CI; a generated AmmoniaSim demo run as a test fixture.
+2. **Draft contracts:** `shared/schema` (node and edge types, properties, IDs, `session_id`), `shared/provenance.py`, pack format (`registry.yaml`, failure-mode signatures), adapter interface, data layer (time-series tables, `plant_clock` and the clock-capped read API, `knowledge/graph.py` over Postgres tables, chunk-to-node links, agent tool signatures).
+3. **Guard tests:** registry validator, process-name scan of core folders, no reads past the clock.
+4. **Thin slice**, ammonia plant only, one fault, no login: registry curated by hand from the adapter's starting point; AmmoniaSim demo run loaded into TimescaleDB; one detector plus a matcher with one failure-mode signature (e.g. cooler fouling) writing an alert and a case to the graph; one agent with three tools (tag history, `get_subgraph`, find alerts); a bare page with a trend chart, an alert list and a chat box. **Done when** during replay the alert appears at about the right time and the agent explains it using the graph and the trends.
+5. **Lock the contracts** (git tag `contracts-v1`), revised with what the slice taught.
+
+### Phase 1: parallel, three sessions
+
+| Track | Owns | Needs |
+| --- | --- | --- |
+| A. Onboarding + pack | `onboarding/`, `packs/ammonia_urea/` (registry for both plants, failure modes, KPIs) | Contracts only |
+| B. Data + analytics | `simulator_service/`, `analytics/` (urea and site load, detectors, matching, remaining life, writeback) | Slice registry; A's full registry when it merges |
+| C. Static docgen | `docgen/` (P&IDs, manuals, SOPs, business data, inconsistencies) and document ingest | Registry (slice version first) |
+
+### Phase 2: parallel, three sessions
+
+| Track | Owns | Needs |
+| --- | --- | --- |
+| D. Agents | `agents/` (tools, roster, orchestrator, approvals, budgets) | Alerts from B, documents from C |
+| E. Web | `web/` (login, sessions, time controls, guided checklist, graph view, chat) | Read API and agent API; mocks until D merges |
+| F. Event-driven docgen | `docgen/records/` (work orders, shift logs, alarm logs, inspections) | Analytics output from B |
+
+### Phase 3: integration (one session)
+
+Run the four demo moments end to end (especially cross-plant), harden for self-serve, deploy.
+
+**Rules for parallel work:** each track writes only in its own folders; contract changes go through one session and the others rebase; each track has done criteria and tests and merges as soon as it is green. Upstream requests (live mode, multi-year runs, fault-schedule generator) don't block any phase: the demo runs on 30-day replays.
