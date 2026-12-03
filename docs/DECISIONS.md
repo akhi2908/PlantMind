@@ -2,6 +2,20 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-03: Phase 0 implementation choices
+
+Small decisions taken while building phase 0, not covered by the plan:
+
+- **Python 3.12+** (venv on 3.14, like ProcessSimulator; `plantsim` itself requires 3.12).
+- **The adapter does not import `plantsim`.** It reads the run-folder files of the data contract (`historian.parquet`, `tags.csv`) and parses the HMI P&ID layout (`app/pid.py`) as text for the registry seed. Importing `plantsim.unit.Unit` (and its numba dependency) waits until live mode needs it.
+- **Tag ownership convention in registries:** a temperature, level or analyser PV sits on the equipment where it is measured; flow-loop PVs and every SP/OP/MODE and valve-position tag sit on the control valve. Each tag has exactly one owner (equipment or component).
+- **Future-dated properties are masked.** Analytics write each alert and case once for the whole run, including when it clears or closes. The graph view hides `cleared_at`, `closed_at` and `decided_at` (and the status they imply) until the reader's clock passes them.
+- **Analytics read with an `as_of` cap** (the run end) and must be causal: a test checks that detector output before a time does not change when later data exists.
+- **The embedding model and dimension are deferred** to the docgen track; `chunks.embedding` is an unconstrained `vector` until then.
+- **The slice UI is a static page** (`web/slice/index.html`) served by the agent API, because Node isn't installed and the Next.js front end belongs to track E. It is thrown away when track E lands.
+- **DB tests use a separate database** (`plantmind_test`) on the same container.
+- **Known analytics gap (track B):** operator actions (e.g. a makeup gas rate cut) raise bursts of low-confidence alerts. Track B should cross-check alerts against operator events.
+
 ## 2026-12-03: Phased build order
 
 **Decision.** Replace the layer-by-layer build order with phases: phase 0 (one session) builds infrastructure, drafts contracts, adds guard tests, builds the thin slice and locks contracts as `contracts-v1`; phase 1 runs three parallel tracks (onboarding + pack, data + analytics, static docgen); phase 2 runs three more (agents, web, event-driven docgen); phase 3 integrates, hardens and deploys. Each track owns its folders.

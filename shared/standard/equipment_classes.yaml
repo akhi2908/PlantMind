@@ -1,0 +1,17 @@
+# Generic equipment classes, based on ISO 14224 (Annex A). Process-agnostic.
+# `iso14224` is the standard's class code where one exists.
+equipment_classes:
+  - {code: compressor, name: Compressor, iso14224: CO}
+  - {code: pump, name: Pump, iso14224: PU}
+  - {code: steam_turbine, name: Steam turbine, iso14224: ST}
+  - {code: electric_motor, name: Electric motor, iso14224: EM}
+  - {code: heat_exchanger, name: Heat exchanger, iso14224: HE}
+  - {code: fired_heater, name: Heater and boiler, iso14224: HB}
+  - {code: vessel, name: Vessel, iso14224: VE}
+  - {code: reactor, name: Reactor (vessel with catalyst or reaction), iso14224: VE}
+  - {code: column, name: Column, iso14224: VE}
+  - {code: storage_tank, name: Storage tank, iso14224: TA}
+  - {code: control_valve, name: Control valve, iso14224: VA}
+  - {code: piping, name: Piping, iso14224: PI}
+  - {code: filter, name: Filter and strainer, iso14224: FS}
+  - {code: instrument, name: "Input device (sensor, transmitter, analyser)", iso14224: IP}

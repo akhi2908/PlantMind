@@ -1,0 +1,33 @@
+[project]
+name = "plantmind"
+version = "0.1.0"
+description = "Agent environment for industrial plants"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "pyyaml",
+    "pandas",
+    "pyarrow",
+    "numpy",
+    "psycopg[binary]>=3.2",
+    "fastapi",
+    "uvicorn",
+    "anthropic",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "httpx"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["shared*", "knowledge*", "analytics*", "agents*", "simulator_service*", "onboarding*", "web*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml", "*.sql", "*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["db: needs the Postgres container (docker compose up -d db)"]

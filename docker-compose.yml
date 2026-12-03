@@ -1,0 +1,20 @@
+# Phase 0: the data layer only. Other services are added as their tracks land.
+services:
+  db:
+    image: timescale/timescaledb-ha:pg17   # includes TimescaleDB and pgvector
+    environment:
+      POSTGRES_USER: plantmind
+      POSTGRES_PASSWORD: plantmind
+      POSTGRES_DB: plantmind
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plantmind -d plantmind"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

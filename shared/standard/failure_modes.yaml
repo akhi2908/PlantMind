@@ -1,0 +1,45 @@
+# Generic failure modes by equipment class. Process-agnostic; packs specialise them with tags and
+# signatures in their failure_modes.yaml (field `generic`).
+generic_failure_modes:
+  - id: fouling
+    name: Fouling
+    description: Deposits on a heat-transfer surface reduce duty
+    equipment_classes: [heat_exchanger, fired_heater]
+    symptoms: [outlet temperature drifts away from design, reduced duty, rising approach temperature]
+  - id: bearing-wear
+    name: Bearing wear
+    description: Bearing degradation on rotating equipment
+    equipment_classes: [compressor, pump, steam_turbine, electric_motor]
+    severity: high
+    symptoms: [rising vibration, rising bearing temperature]
+  - id: seal-leakage
+    name: Seal leakage
+    description: Leakage through a mechanical or dry gas seal
+    equipment_classes: [compressor, pump]
+    severity: high
+    symptoms: [seal gas flow change, loss of capacity]
+  - id: capacity-loss
+    name: Capacity loss
+    description: Machine delivers less flow or head than expected
+    equipment_classes: [compressor, pump]
+    symptoms: [lower flow at same speed, higher power per unit flow]
+  - id: catalyst-deactivation
+    name: Catalyst deactivation
+    description: Loss of catalyst activity, temporary (poisoning) or permanent (ageing)
+    equipment_classes: [reactor]
+    symptoms: [lower conversion, temperature profile shifts]
+  - id: valve-stiction
+    name: Valve stiction
+    description: Valve stem sticks then jumps, so the loop oscillates
+    equipment_classes: [control_valve]
+    symptoms: [stick-slip valve position, loop oscillation]
+  - id: transmitter-bias
+    name: Transmitter bias or drift
+    description: A measurement reads consistently high or low
+    equipment_classes: [instrument, vessel, reactor, column, storage_tank]
+    symptoms: [measurement disagrees with related measurements, controller drives the process off target]
+  - id: feed-upset
+    name: Feed quality upset
+    description: Incoming feed is off-specification
+    equipment_classes: [reactor, vessel, column, compressor]
+    symptoms: [feed analyser change, downstream conversion change]
