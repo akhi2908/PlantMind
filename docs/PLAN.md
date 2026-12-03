@@ -1,0 +1,303 @@
+# PlantMind: Agent Environment Plan
+
+PlantMind is a separate project (repo `plantmind`) built on top of the existing AmmoniaSim and UreaSim simulators: a realistic plant data layer, a knowledge graph, an analytics layer, and AI agents that run the plant, all behind a web login so it feels like a real product.
+
+## Goals and scope
+
+- Show Baker Hughes customers how agents would run a plant in the future, on simulated but realistic data.
+- The simulators already exist in one monorepo, ProcessSimulator (github.com/akhi2908/ProcessSimulator): PlantSimCore (package plantsim), AmmoniaSim (ammsim) and UreaSim (ureasim). Keep this project in its own repo and consume those packages, pinned to release tags, without merging code into ProcessSimulator.
+- Example plant: an integrated ammonia and urea complex. The ammonia plant feeds ammonia and CO2 to the urea plant, so both are simulated, stored and managed together. Do not add other plant types yet.
+- Realism bar: a plant engineer looking at trends and documents should find them believable.
+- **Demo done criteria** (decided, see `docs/DECISIONS.md`). Customers use the demo **self-serve**: they log in and explore alone, so every moment below must work without a presenter:
+  1. **Early fault detection**: a slowly developing fault raises an alert, with a suggested failure mode and confidence, well before it becomes serious.
+  2. **Agent investigation**: asked what's wrong with a piece of equipment, an agent explains using trends, past work orders and the manual, citing each source.
+  3. **Propose and approve**: an agent proposes a work order or setpoint change with a reason and cost; the user approves it in the UI and it appears in the graph.
+  4. **Cross-plant reasoning**: the ammonia makeup cut shows up in the urea plant, and the agent attributes it to the upstream plant, not to urea equipment.
+- **Self-serve sessions** (decided, see `docs/DECISIONS.md`): each login gets its own session with its own demo clock and a private layer for everything agents or the user write (cases, proposals, approvals, chats), tagged with `session_id`. Shared data is built once and read through the session's clock: time series, registry, documents and analytics alerts. Analytics run once over the whole run and are revealed by each clock, so detectors must use only past data. The UI offers time controls (play, speed, jump to next event), a guided checklist of the four moments, and a per-user LLM budget.
+- **Demo only, no evaluation mode.** Simulator output is treated as real plant data. PlantMind never reads answer keys, so every alert, case and work order follows from what the analytics actually detect.
+
+## What ProcessSimulator already provides
+
+About half of Steps 1 to 4 is already built in ProcessSimulator (as of release plantsim-v0.3.0, ammsim-v0.2.0, ureasim-v0.1.0). This project reuses it and builds only the gaps.
+
+| Plan item | Already in ProcessSimulator | Gap this project fills |
+| --- | --- | --- |
+| Process-agnostic core | PlantSimCore: one `Unit` interface every simulator implements; units are plug-ins | Extend the same idea above the simulator: graph, analytics, agents, packs |
+| Tag list | `tags.csv` per run: units, ranges, instrument class, role (PV/SP/OP/MODE/IND), loop, DCS node; ISA naming | Equipment and component layer keyed to tags |
+| Realistic time series | Instruments with lag, coloured noise, drift, resolution; analyzers and lab tags with delays; DCS outages, stuck values, spikes; swinging-door compression | Multi-year horizon; live mode |
+| Faults and ground truth | 5 faults per unit with ramps, root cause and evidence tags; operator-action distractors; `key/answer_key.json` | Pack failure modes with detection signatures; faults found by analytics, never read from `key/` |
+| Ammonia-urea coupling | AmmoniaSim streams feed UreaSim each minute (CO2 and NH3) | None |
+| Data store and access | Site historian (SQLite) with prefixed tags (`AMM:`, `UREA:`); `Historian` Python client; operator events | Load runs into TimescaleDB with a demo clock that caps every read (decided, see below) |
+| Documents | `PROCESS_DESCRIPTION.md` generated per unit; P&ID and DCS layouts in each unit's `app/` | Manuals, SOPs, work orders, logs, inspections, business data |
+| Viewers | Streamlit site viewer with P&ID, DCS and trends | Product web front end with login and agents |
+
+**Scope today:** AmmoniaSim models the synthesis loop only (62 tags: recycle compressor, three-bed quench converter, heat recovery, water cooler, separator, purge). UreaSim models the CO2-stripping urea plant (66 tags: CO2 compressor, NH3 storage, HP stripper, carbamate condenser, reactor, LP recirculation, vacuum evaporator). The ammonia front end (reformer, shift, CO2 removal) and urea granulation are not modelled yet.
+
+**Rules carried over from ProcessSimulator:**
+
+- **PlantMind never reads `key/`.** No PlantMind code or agent reads answer keys or scenario files, and agents never see simulator source. The adapter does not load `key/`.
+- **PlantMind does not write scenarios.** Faults are scripted per scenario in ProcessSimulator. PlantMind consumes the resulting run folders as if they were real plant data. Changing the demo story means generating a new run upstream.
+
+**Open decision that blocks the product: live mode.** Today runs are generated in batch (30-day demos) and replayed against a simulated clock. A product where agents act on a running plant needs live mode (ProcessSimulator ROADMAP option B): plants step in real time and accept setpoint changes. Build it in ProcessSimulator, not here. Until then, use replay with a time shift (option A) for demos, and agents are advisory (see Step 6).
+
+**Not used from the ProcessSimulator roadmap:** the MCP server over `Historian` (PlantMind reads TimescaleDB through its own clock-capped API, so it can't serve PlantMind's agents) and `plantsim score` (there is no evaluation mode).
+
+## Architecture at a glance
+
+Four layers, bottom to top:
+
+1. **Simulator**: ProcessSimulator (PlantSimCore with the AmmoniaSim and UreaSim units) produces process data, operator events and a hidden answer key.
+2. **Data layer**: time series store, knowledge graph, and vector store for document text.
+3. **Analytics layer**: anomaly detection, strategy and other models. Runs separately from agents to keep agent cost low. Writes alerts, cases and findings back into the knowledge graph.
+4. **Agents**: work on top of the data and analytics to give insights and automate actions. There is no separate SaaS app per function (no standalone health or sustainability app).
+
+Every record written to the graph carries provenance (sensor, simulator, analytic, agent, human) and a confidence value, so agents can tell confirmed facts from model guesses and every action is auditable.
+
+## Design principle: process-agnostic core
+
+Ammonia and urea are only the first example. The platform must work for any process, such as an FPSO, with no changes to core code.
+
+- **Generic core.** The data layer, knowledge graph, analytics framework, agent tools and UI know only generic concepts: site, plant, unit, equipment, component, tag, event, document. No ammonia-specific names or logic in core code.
+- **Standard asset model.** Base equipment classes and failure modes on an industry standard such as ISO 14224 or CFIHOS, so compressors, pumps, separators and exchangers are defined once and reused across processes.
+- **Plant packs.** Everything process-specific lives in a plant pack: asset registry, equipment classes in use, failure modes with detection signatures, KPIs, lab tests, document templates, prompts and economics. Packs are configuration and data, not core code. The first pack is ammonia-urea.
+- **Simulator adapters.** Each simulator is reached through one adapter interface. ProcessSimulator already gives every unit the same `plantsim.unit.Unit` interface, so one adapter covers AmmoniaSim, UreaSim and any future unit. A simulator from elsewhere would need only a new adapter.
+- **Agents get domain knowledge from the graph and the pack.** No process details hard-coded in agent prompts or tools.
+- **No second pack for now** (decided, see `docs/DECISIONS.md`). Process-agnosticism is guarded by a test that scans core folders for names used in the pack (equipment, unit and failure-mode names from `registry.yaml` and the failure-mode files) and fails on any match. When a second pack is added later, any core change it needs is a bug.
+
+**Where the line sits:** the core owns the kinds of things and runs everything; the pack owns what is in the plant, what it means and what can go wrong. The core reads a pack only through defined interfaces (load registry, read KPI definitions, list failure modes). Any process name in core code, such as "urea reactor" or "separator", is a leak.
+
+**Example, failure modes:** the core defines the failure mode schema (symptoms, affected tags, detection method, severity) and the generic failures from the standard asset model, such as bearing wear or seal leakage on any compressor or pump. The pack adds process-specific failures, such as catalyst decay or urea stripper corrosion, and maps every failure mode to the actual tags and thresholds in that plant. These mappings are the signatures the analytics match alerts against to suggest a failure mode. Writing them may draw on the simulator's `FAULTS` tables (generic root causes and evidence tags per fault type, like an FMEA), never on a run's answer key.
+
+Add to the code structure: a `packs/` folder (one subfolder per process, starting with `ammonia_urea/`) and a `simulator_service/adapters/` folder.
+
+## Step 1: Asset backbone
+
+- The registry is a hand-written file in the pack (`packs/ammonia_urea/registry.yaml`): equipment with an ISO 14224 class, components, and each tag assigned to its equipment. Tags and loops exist upstream in `tags.csv`; equipment exists only as drawing labels in `app/pid.py`, and components and attributes (class, criticality, install date) not at all, so this layer must be curated by hand (decided, see `docs/DECISIONS.md`).
+- A draft generator in the adapter reads `tags.csv` and the equipment labels and tag positions in `pid.py`, and writes a first draft to correct by hand. It runs once, not on every build.
+- A core validator, run as a test, checks that every tag in `tags.csv` is assigned to exactly one piece of equipment, that the registry has no tags the simulator doesn't produce, and that IDs are unique.
+- `knowledge/ingest/` loads the registry into the graph. The ID format is defined in `shared/schema`.
+- This is the single source of truth. Every document, event and time series links to it by ID.
+- Hierarchy: site, plant (ammonia, urea), unit, equipment, component, tag. Ammonia units modelled today: makeup gas, recycle compression, converter, heat recovery and cooling, separation and purge. Urea units: CO2 compression, NH3 storage, HP synthesis (stripper, carbamate condenser, reactor), LP recirculation, evaporation. Add front-end and granulation units when ProcessSimulator models them.
+
+## Step 2: Realistic time series
+
+Most of this already exists in PlantSimCore's instruments and artifacts (see above). Do not re-implement it here. Remaining work is in ProcessSimulator: live mode, a multi-year horizon (today's demos are 30 days) and a fault-schedule generator for long runs (today 5 scripted faults per unit per scenario).
+
+- Sensor noise, drift, stuck values, dropouts and occasional bad quality flags.
+- Slow, coupled dynamics: an upset in one unit shows up downstream minutes later, including across plants: an ammonia plant upset cuts ammonia and CO2 feed to the urea plant.
+- Faults that develop gradually, not step changes.
+- Five-year run horizon to support maintenance and strategy decisions.
+
+## Step 3: Synthetic documents and records
+
+Documents fall into two groups:
+
+- **Static documents** (P&IDs, manuals, SOPs, business data) need only the asset backbone and can be built any time after it.
+- **Event-driven records** (work orders, shift logs, alarm logs, inspections) follow from the time series and from the alerts the analytics layer writes to the graph, so they come after Step 4. Docgen never reads `key/`.
+
+The causal chain: simulator data → analytics → alert (with suggested failure mode and confidence) → case → work order → finding. A false alarm becomes a work order closed as "no fault found"; a wrong suggested failure mode becomes a technician finding something different; a missed fault gets no work order. A work order closes after its detector sees the signal return to normal.
+
+- **P&IDs**: start from the existing P&ID layouts in each unit's `app/pid.py`, export them as a structured graph, and enrich with equipment from the registry. Tags must match the simulator exactly. Use each unit's `PROCESS_DESCRIPTION.md` as the seed for manuals.
+- **Equipment manuals and SOPs**: written by an LLM per equipment class.
+- **Work orders**: created from analytics alerts and cases in the graph, with messy technician-style notes and some typos.
+- **Shift logs and operator handover notes**: built from operator events (`Historian.events()`) and observable symptoms in the time series only, never causes.
+- **Alarm and event logs**: from limit crossings in the time series and operator events.
+- **Lab samples**: catalyst activity and ammonia purity for the ammonia plant; urea nitrogen content, biuret and moisture for the urea plant.
+- **Inspection and vibration reports** for rotating equipment such as the recycle and CO2 compressors, plus corrosion inspections for urea high-pressure equipment.
+- **Business data**: spare parts inventory, maintenance budgets, natural gas price, and ammonia and urea product prices.
+- **Deliberate inconsistencies**: e.g. an outdated manual revision, so agents must handle conflicting sources.
+
+## Step 4: Analytics layer
+
+All analytics are real algorithms running on the simulated data. Nothing reads the answer key.
+
+- **Detection**: e.g. isolation forest, threshold and trend rules, control-loop checks (e.g. stiction), data-quality checks (stuck values, outages, spikes).
+- **Failure-mode matching**: compare an alert's abnormal tags against the pack's failure-mode signatures and suggest the best match with a confidence. Every alert carries a suggested failure mode.
+- **Remaining life**: a basic remaining-life model.
+- **Strategy** (e.g. what to replace at the next turnaround): rules or simple models on the alert and work-order history, or an LLM reasoning over it.
+- Subtle faults (e.g. ones visible only in lab tags) may be caught late or missed. That is acceptable; tune detectors against the demo run's trends where the demo needs a fault to show.
+- All analytics outputs (alerts, cases, findings, recommended work orders) are written into the knowledge graph.
+
+## Step 5: Knowledge graph design
+
+**Rule of thumb:** if you connect or reason across it, it is a node. If you read or plot it, store it outside the graph and link to it.
+
+**Node types (about a dozen to start):**
+
+| Node type | Examples | Key properties |
+| --- | --- | --- |
+| Site | Ammonia-urea complex | name, location |
+| Unit | Synthesis loop, heat recovery, CO2 compression, HP synthesis, LP recirculation, evaporation | name, function |
+| Equipment | Recycle and CO2 compressors, quench converter, separator, HP stripper, carbamate condenser, urea reactor | class, criticality, install date |
+| Component | Bearings, seals, impellers | type, parent equipment |
+| Tag | Vibration, temperature, flow | units, limits, pointer to time series |
+| Failure mode | Cooler and condenser fouling, valve stiction, transmitter bias, stripper efficiency loss, bearing wear | symptoms, typical causes |
+| Document | Manual, SOP, P&ID, inspection report | type, revision, date, author, current or superseded |
+| Alert | Anomaly or alarm | timestamp, severity, source, confidence |
+| Case | Investigation | status, suspected failure mode |
+| Work order | Maintenance job | status, cost, finding, dates |
+| Spare part | Bearing set, seal kit | stock level, lead time |
+| Role or person | Operator, reliability engineer | role, shift |
+
+**Node IDs (decided, see `docs/DECISIONS.md`):** `<type>:<plant>:<local id>`, defined in `shared/schema`. The hierarchy is stored as `contains` edges, not in the ID, so moving equipment never breaks links.
+
+| Node | ID example | Local part comes from |
+| --- | --- | --- |
+| Site | `site:demo` | pack |
+| Plant | `plant:AMM` | site-historian prefix |
+| Unit | `unit:AMM:synthesis` | pack |
+| Equipment | `eq:AMM:R-501` | equipment number from the P&ID |
+| Component | `comp:AMM:K-201/bearing-de` | equipment ID + part name |
+| Tag | `tag:AMM:PI-501` | historian tag name, exactly as stored in TimescaleDB |
+| Failure mode | `fm:fouling` (generic), `fm:AMM:catalyst-decay` (pack) | standard / pack |
+
+Records created over time get readable sequential numbers: `alert:ALR-000123`, `case:CASE-000045`, `wo:WO-000123`. Each document revision is its own node (`doc:MAN-K-201@B`), so superseded and current revisions coexist. One plantsim `Unit` (one simulator, e.g. AmmoniaSim) is one PlantMind plant; PlantMind units are groupings defined in the pack.
+
+**Example relationships:** unit contains equipment; equipment has tag; manual describes equipment class; alert fired on tag; alert opened case; case suspects failure mode; case spawned work order; work order used spare part; work order closed with finding.
+
+**Event chain:** alert, then case, then work order, then finding. This history lets agents ask, for example, "last time this alert fired, what was actually wrong?"
+
+**Kept outside the graph:**
+
+- Time series values, in TimescaleDB. The tag node holds a pointer (its tag ID).
+
+**Time series storage (decided, see `docs/DECISIONS.md`):**
+
+- `writer.py` loads a whole run from `historian.parquet` and `tags.csv` into a TimescaleDB hypertable in one go (long format: tag, timestamp, value, quality), with site-historian tag prefixes (`AMM:`, `UREA:`). Nothing streams.
+- Timestamps are shifted so the run lines up with the real clock: the demo's "now" is today.
+- A `plant_clock` table holds the current demo time, one row per user session (see "Self-serve sessions" below). Each session's clock advances in real time or faster, under the user's time controls.
+- Every read goes through one read API in the data layer that never returns data after the clock. It mirrors the `Historian` client's semantics: `latest`, `query` with resampling over good-quality values, and `events` (setpoint and mode changes derived from SP/MODE tags). Analytics therefore run "as of now", and alerts appear as the replay moves forward.
+- Full document text and long free-text notes (technician comments, shift logs), chunked and embedded in the vector store. Each chunk is tagged with its document or event ID and the equipment it mentions.
+
+**Size estimate:** about 130 tags today across both plants, a few dozen pieces of equipment, and a few thousand events and documents over a multi-year run: low thousands of nodes. It grows as ProcessSimulator adds units.
+
+**Graph storage (decided, see `docs/DECISIONS.md`):**
+
+- Postgres node and edge tables (`nodes(id, type, props jsonb, source, confidence, created_at)`, `edges(src_id, dst_id, type, props jsonb, source, confidence)`) in the same database as the time series, so every service shares one copy with transactional writes.
+- Traversals use joins or recursive queries. For graph algorithms, load a read-only snapshot into NetworkX.
+- The interface includes `get_subgraph(node_id, depth, node_types)`, used by agents and by the web UI's graph view (e.g. Cytoscape.js or React Flow, showing neighbourhoods rather than the whole graph).
+- A dedicated graph database (e.g. Kùzu) remains possible later behind the same interface.
+
+## Step 6: Plant functions and agents
+
+**Functions to cover:** sustainability, optimization, asset health, asset strategy, production planning and scheduling (ammonia versus urea), energy management, maintenance planning and turnarounds (e.g. catalyst change), process safety and alarm management, quality and lab management, supply chain and inventory, emissions compliance and reporting, operations and shift management.
+
+**Group functions into five or six agents** that share data and make linked decisions, for example:
+
+- **Reliability agent**: asset health, asset strategy, maintenance planning.
+- **Economics agent**: production planning, optimization, energy.
+- **Compliance agent**: sustainability, emissions, safety.
+- Plus operations, diagnostics and a supervisor agent to coordinate.
+
+**Agent tools:** wrap the graph, vector store, time series and analytics in a small tool set, e.g. get tag history, find work orders for an asset, get the procedure for a task, search documents, run an analytic. Agents call validated analytics as tools rather than re-doing that work. Tools are plain functions in the agent service, with input and output schemas in the shared contracts; agents pass them to the LLM directly, with no MCP layer. An MCP wrapper can be added later if outside clients need access, reusing the same schemas (decided, see `docs/DECISIONS.md`).
+
+**What agents may do (decided, see `docs/DECISIONS.md`):** agents are advisory until live mode exists.
+
+- **No approval needed:** write findings and open cases (stamped `source=agent` with a confidence).
+- **Proposals, approved by a human in the UI via `approvals.py`:** work orders, setpoint changes, schedule changes.
+- An approved work order becomes real in the graph. An approved setpoint change is logged as approved but not sent anywhere: replay data can't respond. With live mode, approved setpoint changes are sent to the simulator, with no redesign.
+
+## Step 7: Deployment as a web product
+
+Five pieces, each a Docker container, run together on one cloud server to start:
+
+1. **Simulator service**: loads ProcessSimulator runs into the store and advances the demo clock (replay now, live mode later).
+2. **Data layer**: Postgres with TimescaleDB for time series and pgvector for document search, with the graph alongside. A separate vector database (Qdrant or Chroma) is an option.
+3. **Analytics worker**: runs anomaly detection and other models on a schedule; writes alerts back.
+4. **Agent service**: Python FastAPI backend that runs the agent loop itself (Anthropic Messages API with the SDK's tool runner) and calls Claude (decided, see `docs/DECISIONS.md`):
+   - Agents use Claude Opus 5.5 (`claude-opus-5-5`) with adaptive thinking and explicit effort (`medium` by default, `high` for investigations), and server-side refusal fallbacks.
+   - Prompt caching on the stable prefix (system prompt, tools, pack context); the session clock and the user's question go after the cache breakpoint, never in the system prompt.
+   - Per-user budget: a `task_budget` per agent run plus a daily cap tracked from token usage.
+   - Docgen uses the Message Batches API (50% off), on Opus 5.5 by default; high-volume technician notes may move to a cheaper model later if cost matters.
+5. **Web front end**: e.g. Next.js, with dashboards, a plant view and a chat panel to the agents.
+
+- **Login**: use a hosted auth service such as Auth0 or Clerk.
+- **Hosting**: Docker Compose on a single VM, or a managed platform like Render or Railway. Scale out later.
+
+## Code structure
+
+One monorepo with a folder per layer. Each layer runs as its own service. plantsim, ammsim and ureasim are installed from the ProcessSimulator repo (editable installs while developing, release tags for Docker builds), not copied in.
+
+```
+plantmind/
+├── docker-compose.yml        # runs all services together
+├── .env.example              # DB URLs, LLM keys, auth keys
+├── shared/                   # common code every service imports
+│   ├── schema/               # node/edge types, tag + event models (Pydantic)
+│   ├── provenance.py         # source + confidence stamping
+│   └── db.py                 # Postgres/Timescale/pgvector connections
+├── packs/                    # process-specific config and data
+│   └── ammonia_urea/         # registry.yaml (hand-curated), failure modes + signatures, KPIs, templates, economics
+├── simulator_service/        # Step 2: drives ProcessSimulator units
+│   ├── runner.py             # advances each session's plant_clock (replay now, live mode later); coupling stays in plantsim
+│   ├── adapters/             # one adapter over plantsim.unit.Unit + Historian; registry draft generator
+│   └── writer.py             # loads a whole run into TimescaleDB, time-shifted
+├── docgen/                   # Step 3: synthetic documents
+│   ├── pid/                  # P&ID graph + renderer
+│   ├── manuals/              # LLM-written manuals, SOPs per equipment class
+│   ├── records/              # work orders, shift logs, lab, inspections
+│   ├── business/             # spares, budgets, prices
+│   ├── inconsistencies.py    # outdated revisions, conflicts
+│   └── prompts/              # LLM prompt templates
+├── knowledge/                # Step 5: graph + vector store
+│   ├── graph.py              # Postgres node/edge tables; swappable backend
+│   ├── ingest/               # registry (validated), docs, events → nodes + edges
+│   ├── chunking.py           # split + embed text into pgvector
+│   └── queries.py            # common graph queries
+├── analytics/                # Step 4: analytics worker
+│   ├── scheduler.py          # runs jobs on a timer
+│   ├── anomaly/              # isolation forest etc.
+│   ├── rul/                  # remaining-life model
+│   ├── matching/             # alert → suggested failure mode via pack signatures
+│   ├── strategy/             # rules/models over alert + work-order history
+│   └── writeback.py          # alerts, cases → graph
+├── agents/                   # Step 6: agent service
+│   ├── api.py                # FastAPI endpoints for the front end
+│   ├── tools/                # tag history, work orders, doc search, run analytic
+│   ├── roster/               # reliability, economics, compliance, ops, diagnostics, supervisor
+│   ├── orchestrator.py       # supervisor routing + handoffs
+│   └── approvals.py          # human approval of proposed work orders and plant changes
+├── web/                      # Step 7: Next.js front end
+│   ├── app/                  # dashboards, plant view, chat panel
+│   └── auth/                 # Auth0 or Clerk setup
+└── tests/                    # per layer, plus end-to-end scenarios
+```
+
+**Rules for the codebase:**
+
+- All services share the models in `shared/schema`, so the graph, analytics and agents agree on what a tag, alert or work order is.
+- Services talk only through the data layer or the agent API, never directly to each other.
+- The knowledge graph sits behind one interface in `knowledge/graph.py`, so swapping the Postgres tables for a graph database later does not touch the agents.
+- Every write to the graph goes through `provenance.py` so it carries a source and confidence.
+- Agent proposals (work orders, setpoint and schedule changes) go through `approvals.py` and need human sign-off.
+
+## Shared contracts to lock first
+
+Draft these in the thin slice (build order step 0), then finalize them before running coding agents in parallel. Every layer depends on them, and if they change mid-build, parallel work will not fit together at merge.
+
+1. **Core schema**: node and edge types, and models for tags, events, alerts, cases, work orders and documents, and the node ID format (`shared/schema`).
+2. **Provenance format**: how every record carries its source (sensor, simulator, analytic, agent, human) and confidence (`shared/provenance.py`).
+3. **Plant pack format**: folder layout and file formats for registry, failure modes with detection signatures, KPIs, lab tests, templates and economics.
+4. **Simulator adapter interface**: a thin wrapper over the existing `plantsim.unit.Unit` interface, run folders and `Historian` client, so one adapter covers every ProcessSimulator unit. Lock it to ProcessSimulator's data contract (AGENTS.md: historian.parquet, tags.csv, the `Historian` client) rather than inventing a new one. The adapter never loads `key/`. One plantsim `Unit` maps to one PlantMind plant, and the adapter applies the site-historian tag prefix.
+5. **Data layer contracts**: time series table layout, the per-session `plant_clock` table and the clock-capped read API, `session_id` scoping of agent- and user-written records, how text chunks link to graph nodes, and agent tool signatures (inputs and outputs).
+
+**Parallel workflow once locked:** run two or three Claude Code sessions, each on its own git worktree and branch (for example docgen, knowledge graph, analytics). Give each milestone clear done criteria and tests, and merge branches as each finishes. Changes to a shared contract go through one session only, then the other branches rebase.
+
+## Build order
+
+0. **Thin slice** (decided, see `docs/DECISIONS.md`), built in one session, ammonia plant only, one fault, no login:
+   1. Draft contracts: only the schema the slice needs (site, plant, unit, equipment, tag, alert, case, failure mode), provenance and IDs.
+   2. Registry for the ammonia plant: draft generated, then curated by hand.
+   3. Load the AmmoniaSim demo run into TimescaleDB with `plant_clock` and the clock-capped read API. One session is enough, but `session_id` is in the schema from the start.
+   4. One detector plus a matcher with one failure-mode signature (e.g. cooler fouling), writing an alert and a case to the Postgres graph.
+   5. One agent with three tools (tag history, `get_subgraph`, find alerts).
+   6. A bare page with a trend chart, an alert list and a chat box.
+
+   **Done when:** during replay the alert appears at about the right time, and the agent explains it using the graph and the trends. Then lock the five contracts using what the slice taught, and only then split into parallel sessions.
+1. Lock the five shared contracts, then complete the asset registry in the pack for both plants (draft from ProcessSimulator, curate, validate).
+2. Data layer and knowledge graph; ingest ProcessSimulator runs (replay) into it. Live mode follows in ProcessSimulator.
+3. Static documents (P&IDs, manuals, SOPs, business data).
+4. Analytics layer, writing alerts, cases and recommended work orders to the graph.
+5. Event-driven records (work orders, shift logs, alarm logs, inspections) from the graph and time series.
+6. Agent tools, then agents.
+7. Web front end, login and deployment.

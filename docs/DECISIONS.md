@@ -1,0 +1,104 @@
+# Decisions
+
+Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
+
+## 2026-12-03: LLM provider, models and agent loop
+
+**Decision.** Claude via the Anthropic Python SDK. Our FastAPI agent service runs the agent loop (Messages API + tool runner), not Managed Agents, because tools, approvals, sessions and budgets all live in our code and database. Agents use `claude-opus-5-5` with adaptive thinking, explicit effort, server-side refusal fallbacks, prompt caching on the stable prefix (clock time after the breakpoint), a `task_budget` per run and a per-user daily cap. Docgen uses the Message Batches API on Opus 5.5 by default.
+
+**Consequences.** We own the loop code. Revisit a cheaper model for high-volume technician notes if docgen cost matters.
+
+## 2026-12-03: Agent tools are plain functions; no MCP for now
+
+**Context.** The plan said to build the upstream MCP server over `Historian` once and share it. PlantMind now reads TimescaleDB through a per-session clock API and a Postgres graph, which that server can't serve.
+
+**Decision.** Agent tools are plain functions in the agent service, with schemas in the shared contracts, passed to the LLM directly. An MCP wrapper may be added later for outside clients, reusing the schemas. The upstream MCP server stays on ProcessSimulator's roadmap and isn't used here.
+
+## 2026-12-03: Per-user sessions for self-serve
+
+**Context.** With one shared plant on a real-time clock, a customer may arrive when nothing is happening, sees other customers' actions, and the story replays once a month.
+
+**Decision.** Each login gets a session with its own `plant_clock` row and a private layer for agent- and user-written records (`session_id`). Time series, registry, documents and analytics alerts are shared, built once and revealed by the session's clock; detectors use only past data. UI has time controls (play, speed, jump to next event), a guided checklist of the four demo moments, and a per-user LLM budget.
+
+**Consequences.** Contracts gain per-session clocks and `session_id` scoping. The thin slice uses one session but includes `session_id` from the start.
+
+## 2026-12-03: Demo done criteria; self-serve
+
+**Decision.** The demo is self-serve (customers log in and explore alone). Done means all four moments work: early fault detection with suggested failure mode; agent investigation citing trends, work orders and manuals; propose-and-approve of a work order or setpoint change; cross-plant attribution of the ammonia makeup cut seen in the urea plant.
+
+**Consequences.** No presenter to steer around weak spots, so robustness and guidance matter. Open: shared plant vs per-user sessions, clock control and LLM cost limits (next decision).
+
+## 2026-12-03: Thin slice before locking contracts
+
+**Context.** The build order built each layer fully before the next, with agents and UI last, so contract mistakes would surface only after parallel work had built on them.
+
+**Decision.** Add build order step 0: one session builds a thin end-to-end slice (ammonia plant, one fault, no login): draft contracts, registry, TimescaleDB load with the demo clock, one detector and matcher, alert and case in the graph, one agent with three tools, a bare UI. Done when the alert appears at about the right time in replay and the agent explains it. Contracts are locked after the slice.
+
+**Consequences.** One extra milestone up front; contracts are tested by real use before parallel sessions start.
+
+## 2026-12-03: No second plant pack for now
+
+**Context.** The plan called for a small second pack early to prove the core is process-agnostic. The only simulators are ammonia and urea; a toy pack from PlantSimCore's `toyunit` or a data-less pack were considered.
+
+**Decision.** No second pack for now. A test scans core folders for names from the pack (equipment, unit and failure-mode names) and fails on a match, alongside the manual check in CLAUDE.md.
+
+**Consequences.** Process-specific assumptions that aren't names (e.g. a hard-coded number of plants or a tag naming convention) can still slip into core unnoticed until a second pack exists. End-to-end tests use the ammonia-urea runs, which take minutes to generate; generate them once and reuse them.
+
+## 2026-12-03: Agents are advisory until live mode
+
+**Context.** Replay data is fixed, so agent actions can't change the trends. Writing approved setpoints into the time series would show a setpoint moving with no process response.
+
+**Decision.** Agents write findings and open cases without approval. Work orders, setpoint changes and schedule changes are proposals that a human approves in the UI via `approvals.py`. Approved work orders become real in the graph; approved setpoint changes are logged only. With live mode they will be sent to the simulator.
+
+**Consequences.** The demo shows recommendation and approval, not closed-loop control. No redesign is needed when live mode arrives.
+
+## 2026-12-03: Node ID format
+
+**Decision.** Node IDs are `<type>:<plant>:<local id>` (e.g. `eq:AMM:R-501`, `tag:AMM:PI-501`, `comp:AMM:K-201/bearing-de`), defined in `shared/schema`. Plant codes are the site-historian prefixes; tag local IDs are the historian tag names as stored in TimescaleDB. Hierarchy is `contains` edges, not part of the ID. Records get readable sequential numbers (`alert:ALR-000123`, `wo:WO-000123`); each document revision is its own node (`doc:MAN-K-201@B`). One plantsim `Unit` = one PlantMind plant; PlantMind units are pack-defined groupings.
+
+**Consequences.** IDs are stable across reloads and readable in documents and agent answers. Moving equipment between units changes only edges.
+
+## 2026-12-03: Registry hand-curated in the pack; `backbone/` dropped
+
+**Context.** The plan had `backbone/build_registry.py` generate `registry.yaml` from `tags.csv`, `FAULTS` and `pid.py`. Upstream, equipment exists only as SVG drawing labels and tag-to-equipment links only as bubble positions; components and equipment attributes don't exist. A full generator isn't possible, and the result is plant-specific.
+
+**Decision.** `packs/ammonia_urea/registry.yaml` is hand-curated (equipment with ISO 14224 class, components, tag-to-equipment links). A draft generator in the adapter produces a first version once. A core validator (a test) checks every simulator tag is assigned exactly once, no unknown tags, unique IDs. `knowledge/ingest/` loads the registry into the graph; the ID format lives in `shared/schema`. `backbone/` is removed.
+
+**Consequences.** Someone must curate the registry by hand, and again when ProcessSimulator adds tags (the validator flags it).
+
+## 2026-12-03: Time series in TimescaleDB with a demo clock
+
+**Context.** ProcessSimulator replays runs into a SQLite store, read through the Python `Historian` client, which caps every read at the replay clock. Keeping SQLite would mean a second database beside Postgres, a shared file across containers and Python-only access.
+
+**Decision.** Load each run whole from `historian.parquet` and `tags.csv` into a TimescaleDB hypertable, with site-historian tag prefixes, timestamps shifted so the demo's "now" is today. A `plant_clock` table holds demo time. All reads go through one read API that never returns data after the clock and mirrors `Historian` semantics (`latest`, `query` with good-quality resampling, `events` from SP/MODE changes).
+
+**Consequences.** One Postgres for time series, graph and vectors; any service and the web UI can query it. PlantMind owns the clock rule: any read that bypasses the API can leak future data. Tag prefixing is reimplemented in the adapter (upstream `_prefixed` is private).
+
+## 2026-12-03: Graph stored in Postgres node and edge tables
+
+**Context.** The plan started with an in-memory NetworkX graph saved to a file. Analytics and agents run in separate containers and both write to the graph; with a file, each holds its own copy, the last save wins and others' writes are lost.
+
+**Decision.** Store the graph in Postgres `nodes` and `edges` tables (with `props jsonb`, `source`, `confidence`) behind `knowledge/graph.py`. NetworkX is used only as a read-only snapshot for graph algorithms. The interface includes `get_subgraph(node_id, depth, node_types)` for agents and the web UI's graph view.
+
+**Consequences.** One shared, transactional copy; provenance is plain columns. Deep graph algorithms need a snapshot. A graph database can replace the tables later without changing callers.
+
+## 2026-12-03: Demo only; PlantMind never reads the answer key
+
+**Context.** The original plan had a simulated-analytics service read `key/answer_key.json` to fake alerts, and docgen build work orders from fault history. Documents and alerts built from the key would leak root causes, and only analytics was allowed to read it, so docgen had no clean source.
+
+**Decision.**
+- PlantMind is a customer demo. There is no evaluation mode and `plantsim score` is not used.
+- Simulator output is treated as real plant data. No PlantMind code or agent reads `key/` or scenario YAML. The adapter does not load `key/`.
+- `analytics/simulated/` is dropped. All alerts come from real analytics on the data. Each alert carries a suggested failure mode and confidence, matched against failure-mode signatures in the pack.
+- Pack failure modes may draw on the simulator's `FAULTS` tables (generic causes and evidence tags per fault type), never on a run's answer key.
+- PlantMind does not write scenarios. `simulator_service/faults/` and "fault scenarios" in the pack format are dropped. Runs are generated in ProcessSimulator.
+- Event-driven records follow a causal chain: data → alert → case → work order → finding. Work orders close when the detector sees the signal return to normal. Shift logs use operator events and observable symptoms only.
+- Build order: analytics now comes before event-driven docgen; the data layer comes before ingestion.
+
+**Consequences.** Subtle faults may be detected late or missed; detectors are tuned against the demo run's trends. Strategy outputs need their own logic (rules, models or an LLM over alert and work-order history). Changing which faults the demo shows means generating a new run upstream.
+
+## Upstream requests (ProcessSimulator)
+
+- **Live mode** (ROADMAP option B): plants step in real time and accept setpoint changes. Until then, replay with a time shift (option A).
+- **Multi-year horizon**: runs beyond 30 days.
+- **Fault-schedule generator** for long runs (today 5 scripted faults per unit per scenario).
