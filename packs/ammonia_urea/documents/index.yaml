@@ -1,0 +1,230 @@
+# Written by `python -m docgen index`. Read by knowledge.ingest.documents.
+pack: ammonia_urea
+documents:
+- id: doc:AMM:MAN-COMPRESSOR@B
+  doc_type: manual
+  title: Compressor operation and maintenance manual, Ammonia synthesis plant
+  revision: B
+  doc_date: '2025-04-10'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: AMM/manuals/MAN-COMPRESSOR@B.md
+  attachments: []
+  describes:
+  - eq:AMM:K-401
+  - eq:AMM:K-402
+  supersedes: doc:AMM:MAN-COMPRESSOR@A
+- id: doc:AMM:MAN-COMPRESSOR@A
+  doc_type: manual
+  title: Compressor operation and maintenance manual, Ammonia synthesis plant
+  revision: A
+  doc_date: '2021-09-01'
+  author: OEM documentation
+  status: superseded
+  file: AMM/manuals/MAN-COMPRESSOR@A.md
+  attachments: []
+  describes:
+  - eq:AMM:K-401
+  - eq:AMM:K-402
+  supersedes: null
+- id: doc:AMM:MAN-CONTROL-VALVE@A
+  doc_type: manual
+  title: Control valve operation and maintenance manual, Ammonia synthesis plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: AMM/manuals/MAN-CONTROL-VALVE@A.md
+  attachments: []
+  describes:
+  - eq:AMM:FV-101
+  - eq:AMM:TV-301
+  - eq:AMM:TV-302
+  - eq:AMM:TV-303
+  - eq:AMM:LV-501
+  - eq:AMM:FV-503
+  supersedes: null
+- id: doc:AMM:MAN-REACTOR@A
+  doc_type: manual
+  title: Reactor (vessel with catalyst or reaction) operation and maintenance manual, Ammonia synthesis plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: AMM/manuals/MAN-REACTOR@A.md
+  attachments: []
+  describes:
+  - eq:AMM:R-501
+  supersedes: null
+- id: doc:AMM:MAN-HEAT-EXCHANGER@A
+  doc_type: manual
+  title: Heat exchanger operation and maintenance manual, Ammonia synthesis plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: AMM/manuals/MAN-HEAT-EXCHANGER@A.md
+  attachments: []
+  describes:
+  - eq:AMM:H-502
+  - eq:AMM:H-501
+  - eq:AMM:E-503
+  - eq:AMM:H-583
+  supersedes: null
+- id: doc:AMM:MAN-VESSEL@A
+  doc_type: manual
+  title: Vessel operation and maintenance manual, Ammonia synthesis plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: AMM/manuals/MAN-VESSEL@A.md
+  attachments: []
+  describes:
+  - eq:AMM:V-502
+  supersedes: null
+- id: doc:AMM:SOP-MAKEUP@C
+  doc_type: sop
+  title: 'Standard operating procedure: Makeup gas, Ammonia synthesis plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: AMM/sops/SOP-MAKEUP@C.md
+  attachments: []
+  describes:
+  - unit:AMM:makeup
+  - eq:AMM:K-401
+  - eq:AMM:FV-101
+  supersedes: null
+- id: doc:AMM:SOP-RECYCLE@C
+  doc_type: sop
+  title: 'Standard operating procedure: Recycle compression, Ammonia synthesis plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: AMM/sops/SOP-RECYCLE@C.md
+  attachments: []
+  describes:
+  - unit:AMM:recycle
+  - eq:AMM:K-402
+  supersedes: null
+- id: doc:AMM:SOP-CONVERTER@C
+  doc_type: sop
+  title: 'Standard operating procedure: Converter, Ammonia synthesis plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: AMM/sops/SOP-CONVERTER@C.md
+  attachments: []
+  describes:
+  - unit:AMM:converter
+  - eq:AMM:R-501
+  - eq:AMM:TV-301
+  - eq:AMM:TV-302
+  - eq:AMM:TV-303
+  supersedes: null
+- id: doc:AMM:SOP-HEAT-RECOVERY@C
+  doc_type: sop
+  title: 'Standard operating procedure: Heat recovery and cooling, Ammonia synthesis plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: AMM/sops/SOP-HEAT-RECOVERY@C.md
+  attachments: []
+  describes:
+  - unit:AMM:heat_recovery
+  - eq:AMM:H-502
+  - eq:AMM:H-501
+  - eq:AMM:E-503
+  - eq:AMM:H-583
+  supersedes: null
+- id: doc:AMM:SOP-SEPARATION@C
+  doc_type: sop
+  title: 'Standard operating procedure: Separation and purge, Ammonia synthesis plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: AMM/sops/SOP-SEPARATION@C.md
+  attachments: []
+  describes:
+  - unit:AMM:separation
+  - eq:AMM:V-502
+  - eq:AMM:LV-501
+  - eq:AMM:FV-503
+  supersedes: null
+- id: doc:AMM:AMM-PID-001@A
+  doc_type: pid
+  title: 'P&ID AMM-PID-001: Ammonia synthesis plant'
+  revision: A
+  doc_date: '2025-08-20'
+  author: Engineering, drawing office
+  status: current
+  file: AMM/pid/AMM-PID-001@A.md
+  attachments:
+  - AMM/pid/AMM-PID-001@A.svg
+  - AMM/pid/AMM-PID-001@A.json
+  describes:
+  - plant:AMM
+  - eq:AMM:K-401
+  - eq:AMM:FV-101
+  - eq:AMM:K-402
+  - eq:AMM:R-501
+  - eq:AMM:TV-301
+  - eq:AMM:TV-302
+  - eq:AMM:TV-303
+  - eq:AMM:H-502
+  - eq:AMM:H-501
+  - eq:AMM:E-503
+  - eq:AMM:H-583
+  - eq:AMM:V-502
+  - eq:AMM:LV-501
+  - eq:AMM:FV-503
+  supersedes: null
+- id: doc:AMM:BUS-SPARES@A
+  doc_type: business_data
+  title: Critical spare parts stock list, Ammonia synthesis plant
+  revision: A
+  doc_date: '2026-01-05'
+  author: Finance and Maintenance Planning
+  status: current
+  file: business/AMM-spare-parts.md
+  attachments:
+  - business/AMM-spare-parts.csv
+  describes:
+  - plant:AMM
+  supersedes: null
+- id: doc:BUS-BUDGET-2026@A
+  doc_type: business_data
+  title: Maintenance budget 2026
+  revision: A
+  doc_date: '2026-01-05'
+  author: Finance and Maintenance Planning
+  status: current
+  file: business/maintenance-budget-2026.md
+  attachments:
+  - business/maintenance-budget-2026.csv
+  describes:
+  - site:demo
+  - plant:AMM
+  supersedes: null
+- id: doc:BUS-PRICES@A
+  doc_type: business_data
+  title: Feedstock, utility and product prices (monthly)
+  revision: A
+  doc_date: '2026-01-05'
+  author: Finance and Maintenance Planning
+  status: current
+  file: business/prices.md
+  attachments:
+  - business/prices.csv
+  describes:
+  - site:demo
+  supersedes: null
+spare_parts:
+- plant: AMM
+  file: business/AMM-spare-parts.csv

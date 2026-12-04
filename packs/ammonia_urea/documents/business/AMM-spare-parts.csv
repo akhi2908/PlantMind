@@ -1,0 +1,15 @@
+part_id,name,equipment_class,fits,stock,min_stock,lead_time_days,unit_cost,currency
+part:AMM:COMPRESSOR-BRG-JRN,Journal bearing set,compressor,comp:AMM:K-401/bearing-de;comp:AMM:K-401/bearing-nde;comp:AMM:K-402/bearing-de;comp:AMM:K-402/bearing-nde,3,2,61,19330.0,USD
+part:AMM:COMPRESSOR-BRG-THR,Thrust bearing assembly,compressor,comp:AMM:K-401/bearing-de;comp:AMM:K-401/bearing-nde;comp:AMM:K-402/bearing-de;comp:AMM:K-402/bearing-nde,1,1,87,25820.0,USD
+part:AMM:COMPRESSOR-DGS-CART,Dry gas seal cartridge,compressor,comp:AMM:K-401/seal;comp:AMM:K-402/seal,1,1,160,151540.0,USD
+part:AMM:COMPRESSOR-CPL-DISC,Coupling disc pack,compressor,eq:AMM:K-401;eq:AMM:K-402,2,1,42,8900.0,USD
+part:AMM:COMPRESSOR-LUBE-FLT,Lube oil filter element set,compressor,eq:AMM:K-401;eq:AMM:K-402,11,12,14,690.0,USD
+part:AMM:CONTROL-VALVE-TRIM,"Valve trim set (plug, seat, cage)",control_valve,eq:AMM:FV-101;eq:AMM:TV-301;eq:AMM:TV-302;eq:AMM:TV-303;eq:AMM:LV-501;eq:AMM:FV-503,1,1,58,13330.0,USD
+part:AMM:CONTROL-VALVE-PKG,Packing kit,control_valve,eq:AMM:FV-101;eq:AMM:TV-301;eq:AMM:TV-302;eq:AMM:TV-303;eq:AMM:LV-501;eq:AMM:FV-503,5,6,9,470.0,USD
+part:AMM:CONTROL-VALVE-POS,Smart positioner,control_valve,eq:AMM:FV-101;eq:AMM:TV-301;eq:AMM:TV-302;eq:AMM:TV-303;eq:AMM:LV-501;eq:AMM:FV-503,1,2,32,4100.0,USD
+part:AMM:REACTOR-TC-MULTI,Multipoint thermocouple assembly,reactor,eq:AMM:R-501,2,2,54,8380.0,USD
+part:AMM:REACTOR-CAT-CHG,Synthesis catalyst (per tonne),reactor,eq:AMM:R-501,0,0,205,14490.0,USD
+part:AMM:HEAT-EXCHANGER-GSK-SET,Channel and shell gasket set,heat_exchanger,eq:AMM:H-502;eq:AMM:H-501;eq:AMM:E-503;eq:AMM:H-583,2,2,23,2680.0,USD
+part:AMM:HEAT-EXCHANGER-TUBE-PLG,Tube plug kit,heat_exchanger,eq:AMM:H-502;eq:AMM:H-501;eq:AMM:E-503;comp:AMM:H-583/tube-bundle,3,4,12,880.0,USD
+part:AMM:VESSEL-DEMIST,Demister pad,vessel,eq:AMM:V-502,0,1,44,10600.0,USD
+part:AMM:VESSEL-LT-DP,Level transmitter,vessel,eq:AMM:V-502,1,1,18,4190.0,USD
