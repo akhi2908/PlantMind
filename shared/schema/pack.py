@@ -3,6 +3,7 @@
     pack.yaml                 PackManifest: site, plants (with their simulator run), plant-to-plant feeds
     registry/<PLANT>.yaml     PlantRegistry: units > equipment > components, each with its tags
     failure_modes.yaml        FailureModesFile: process-specific failure modes and detection signatures
+    kpis.yaml                 KpisFile: KPIs as expressions over tags (optional)
 
 Tags are written as historian names without the plant prefix (e.g. 'TI-404'); the loader adds the plant
 code. Items may carry `sources` and `confidence` (filled by the onboarding agent for review).
@@ -121,6 +122,42 @@ class FailureModeSpec(Draftable):
 
 class FailureModesFile(_Strict):
     failure_modes: list[FailureModeSpec]
+
+
+# ---------- kpis.yaml ----------
+
+class KpiCategory(StrEnum):
+    PRODUCTION = "production"
+    EFFICIENCY = "efficiency"
+    ENERGY = "energy"
+    QUALITY = "quality"
+    EMISSIONS = "emissions"
+
+
+class Better(StrEnum):
+    HIGHER = "higher"
+    LOWER = "lower"
+
+
+class KpiSpec(_Strict):
+    """A KPI computed from tag values. `expression` is arithmetic (+ - * / **, numbers, parentheses, and the
+    functions min, max, abs) over tags written in braces: `{FI-702} * 24`. A bare tag belongs to the KPI's plant;
+    `{AMM:FI-401}` names another plant's tag. Evaluated on time-aligned values (e.g. hourly means), then
+    aggregated over the reporting period with `aggregate`."""
+    id: str
+    plant: str = Field(description="Plant the KPI belongs to; bare tags in the expression are this plant's")
+    name: str
+    description: str | None = None
+    category: KpiCategory
+    units: str
+    expression: str
+    aggregate: str = Field(default="mean", pattern="^(mean|sum|min|max)$")
+    better: Better = Better.HIGHER
+    target: float | None = None
+
+
+class KpisFile(_Strict):
+    kpis: list[KpiSpec]
 
 
 # ---------- shared/standard (core library) ----------
