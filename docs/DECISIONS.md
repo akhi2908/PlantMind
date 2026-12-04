@@ -2,6 +2,24 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-04: Onboarding agent choices (track A)
+
+- **One structured-output call per attempt**, up to three attempts. The model returns the hierarchy (registry
+  schema with empty tag lists) and one owner per tag; the code puts tags on owners, so a tag can't be listed twice
+  by mistake. A retry is a fresh request holding the plant inputs (cached prefix), the rejected draft and the
+  validator's errors, not a replay of the earlier turn (thinking blocks can't be edited out of a replay).
+- **`sources` and `confidence` are required in the schema sent to the model** (optional in the pack format, which
+  also holds reviewed registries); the draft loop rejects items without them. Per-tag confidence goes in the
+  review file (`<draft>.review.md`), since the registry format has no per-tag provenance.
+- **Inputs:** the adapter's registry seed and tag list, and the run folder's top-level `*.md` documents. The unit
+  folder (for the HMI layout) defaults to `<run>/../..`; `--unit-dir` overrides it.
+- **No server-side refusal fallback** for this offline job: a fallback model would bill at prices the budget
+  ledger doesn't know. A refusal stops the job with an error.
+- **A plant may be listed in `pack.yaml` before it has a registry**, so it can be onboarded; the validator
+  reports the missing registry.
+- **Reviewed registries drop `confidence`** on items the reviewer accepts; items that keep one (e.g. invented
+  equipment numbers) show as validator warnings until confirmed.
+
 ## 2026-12-04: KPI section of the pack format (track A)
 
 **Decision.** KPIs live in an optional `kpis.yaml` in the pack (`KpisFile` in `shared/schema/pack.py`). Each KPI

@@ -13,6 +13,18 @@ from simulator_service.writer import load_run
 from .conftest import DEMO_START, PACK
 
 
+def tag_specs(pack, amm_tags):
+    """Tag specs for every plant in the pack: AMM from the loaded run, the others from their run's tag list."""
+    specs = {"AMM": {t.tag: t for t in amm_tags}}
+    for p in pack.manifest.plants:
+        if p.code not in specs:
+            try:
+                specs[p.code] = {t.tag: t for t in PlantSimAdapter().open_run_tags(pack.run_dir(p.code))}
+            except (LookupError, FileNotFoundError):
+                pytest.skip(f"no run for plant {p.code} (set {p.run_env})")
+    return specs
+
+
 def test_pack_validates_against_simulator(amm_run):
     pack = load_pack(PACK)
     report = validate_pack(pack, simulator_tags_for(pack))
@@ -25,7 +37,7 @@ def test_slice_end_to_end(conn, amm_run):
     run = PlantSimAdapter().open_run(amm_run)
     load_run(conn, "AMM", run, DEMO_START)
     g = PostgresGraph(conn)
-    counts = ingest_pack(g, pack, {"AMM": {t.tag: t for t in run.tags}})
+    counts = ingest_pack(g, pack, tag_specs(pack, run.tags))
     assert counts["nodes"] > 80
     out = analytics_run.run(conn, g, "AMM")
     assert out["alerts"] > 0 and out["cases"] > 0
@@ -52,7 +64,7 @@ def test_agent_tools_respect_the_clock(conn, amm_run):
     run = PlantSimAdapter().open_run(amm_run)
     load_run(conn, "AMM", run, DEMO_START)
     g = PostgresGraph(conn)
-    ingest_pack(g, pack, {"AMM": {t.tag: t for t in run.tags}})
+    ingest_pack(g, pack, tag_specs(pack, run.tags))
     analytics_run.run(conn, g, "AMM")
     sid = clock.create_session(conn, "t", playing=False)
     ctx = core.ToolContext(conn, sid)

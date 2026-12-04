@@ -1,5 +1,4 @@
 # Plant pack: integrated ammonia and urea complex.
-# Phase 0 covers the ammonia plant only; the urea plant and the AMM -> UREA feed are added in track A.
 name: ammonia_urea
 title: Ammonia-urea complex
 site:
@@ -11,4 +10,10 @@ plants:
     name: Ammonia synthesis plant
     adapter: plantsim
     run_env: PLANTMIND_AMM_RUN
-feeds: []
+  - code: UREA
+    name: Urea plant
+    adapter: plantsim
+    run_env: PLANTMIND_UREA_RUN
+feeds:
+  - {from: AMM, to: UREA, what: ammonia product to NH3 storage}
+  - {from: AMM, to: UREA, what: CO2 to the CO2 compressor suction header}
