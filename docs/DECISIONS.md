@@ -2,6 +2,16 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-04: Document embeddings and chunk contract (track C)
+
+**Decision.** Text chunks are embedded locally with `BAAI/bge-small-en-v1.5` through `fastembed` (ONNX, no torch,
+free at search time): 384 dimensions, cosine distance, HNSW index (migration `002_chunks_embedding.sql`). Chunks
+gain a `section` column (heading path, e.g. `Maintenance > Intervals`) so search hits can be cited by section.
+Document nodes gain an optional `uri` prop (source file path relative to the repo).
+
+**Consequences.** The model (~130 MB) downloads on first use and should be baked into the Docker image. A different
+model means a new migration and re-embedding every chunk.
+
 ## 2026-12-04: Running phase 1
 
 **Decision.** Phase 1 runs as three Claude Code sessions the user opens, one per track, each in its own git worktree, branch and database (`plantmind_a/b/c`; tests use `<database>_test`). Briefs are in `docs/tracks/`. Each track owns some contracts and changes them in a small PR that merges first. The user merges PRs. LLM spend for offline jobs goes through `shared.llm_budget` (a ledger and a cap per job): docgen $10, onboarding $5 to start. Prices: Opus 5.5 at $4 / $20 per million tokens, batch half.

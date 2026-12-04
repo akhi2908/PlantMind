@@ -101,12 +101,15 @@ class DocStatus(StrEnum):
 
 
 class DocumentProps(_Props):
-    doc_type: str = Field(description="e.g. manual, sop, pid, inspection_report, shift_log")
+    """One revision of a document (`doc:[<plant>:]<number>@<rev>`). Its text lives in `chunks`, linked by doc_id;
+    `describes` edges point at the assets it covers and `supersedes` at the revision it replaces."""
+    doc_type: str = Field(description="e.g. manual, sop, pid, business_data, inspection_report, shift_log")
     title: str
     revision: str | None = None
     doc_date: date | None = None
     author: str | None = None
     status: DocStatus = DocStatus.CURRENT
+    uri: str | None = Field(default=None, description="Source file, relative to the repo root, e.g. for citations")
 
 
 class AlertProps(_Props):
