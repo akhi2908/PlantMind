@@ -1,0 +1,22 @@
+part_id,name,equipment_class,fits,stock,min_stock,lead_time_days,unit_cost,currency
+part:UREA:COMPRESSOR-BRG-JRN,Journal bearing set,compressor,comp:UREA:K-101/bearings,3,2,71,18740.0,USD
+part:UREA:COMPRESSOR-BRG-THR,Thrust bearing assembly,compressor,comp:UREA:K-101/bearings,1,1,98,25150.0,USD
+part:UREA:COMPRESSOR-DGS-CART,Dry gas seal cartridge,compressor,comp:UREA:K-101/seals,0,1,159,156100.0,USD
+part:UREA:COMPRESSOR-CPL-DISC,Coupling disc pack,compressor,eq:UREA:K-101,0,1,44,9510.0,USD
+part:UREA:COMPRESSOR-LUBE-FLT,Lube oil filter element set,compressor,eq:UREA:K-101,12,12,14,670.0,USD
+part:UREA:CONTROL-VALVE-TRIM,"Valve trim set (plug, seat, cage)",control_valve,eq:UREA:FV-102;eq:UREA:FV-301;eq:UREA:LV-301;eq:UREA:PV-401;eq:UREA:FV-502;eq:UREA:LV-601;eq:UREA:TV-701;eq:UREA:PV-701,0,1,66,11990.0,USD
+part:UREA:CONTROL-VALVE-PKG,Packing kit,control_valve,eq:UREA:FV-102;eq:UREA:FV-301;eq:UREA:LV-301;eq:UREA:PV-401;eq:UREA:FV-502;eq:UREA:LV-601;eq:UREA:TV-701;eq:UREA:PV-701,7,6,10,510.0,USD
+part:UREA:CONTROL-VALVE-POS,Smart positioner,control_valve,eq:UREA:FV-102;eq:UREA:FV-301;eq:UREA:LV-301;eq:UREA:PV-401;eq:UREA:FV-502;eq:UREA:LV-601;eq:UREA:TV-701;eq:UREA:PV-701,2,2,26,3810.0,USD
+part:UREA:REACTOR-TC-MULTI,Multipoint thermocouple assembly,reactor,eq:UREA:R-201,1,1,54,7720.0,USD
+part:UREA:REACTOR-TRAY-SET,Sieve tray section set,reactor,eq:UREA:R-201,0,0,105,38130.0,USD
+part:UREA:REACTOR-LINER-RPR,Liner repair kit (25-22-2 plate and weld consumables),reactor,eq:UREA:R-201,2,1,74,12580.0,USD
+part:UREA:HEAT-EXCHANGER-GSK-SET,Channel and shell gasket set,heat_exchanger,eq:UREA:E-201;eq:UREA:E-202;eq:UREA:E-501;eq:UREA:E-701,1,2,24,3440.0,USD
+part:UREA:HEAT-EXCHANGER-FERRULE,Liquid distributor ferrule set,heat_exchanger,eq:UREA:E-201;eq:UREA:E-202;eq:UREA:E-501;eq:UREA:E-701,2,1,58,6040.0,USD
+part:UREA:HEAT-EXCHANGER-TUBE-PLG,Tube plug kit,heat_exchanger,eq:UREA:E-201;eq:UREA:E-202;eq:UREA:E-501;eq:UREA:E-701,5,4,19,1100.0,USD
+part:UREA:VESSEL-DEMIST,Demister pad,vessel,eq:UREA:D-401;eq:UREA:T-501;eq:UREA:T-601,2,1,38,10910.0,USD
+part:UREA:VESSEL-LT-DP,Level transmitter,vessel,eq:UREA:D-401;eq:UREA:T-501;eq:UREA:T-601,2,1,20,4120.0,USD
+part:UREA:PUMP-MSEAL,Mechanical seal cartridge,pump,eq:UREA:P-501,1,1,61,9330.0,USD
+part:UREA:PUMP-BRG-SET,Bearing set,pump,eq:UREA:P-501,2,2,20,2540.0,USD
+part:UREA:PUMP-IMP,Impeller with wear rings,pump,eq:UREA:P-501,0,0,106,17060.0,USD
+part:UREA:STORAGE-TANK-PSV,"Relief valve (spare, certified)",storage_tank,eq:UREA:T-100,0,1,37,5950.0,USD
+part:UREA:STORAGE-TANK-LT-RAD,Radar level transmitter,storage_tank,eq:UREA:T-100,0,1,26,5270.0,USD

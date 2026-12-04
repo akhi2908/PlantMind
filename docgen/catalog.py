@@ -56,12 +56,12 @@ def manual_entries(f: PlantFacts) -> list[DocEntry]:
     out = []
     cfg = f.dg.config
     for c in f.classes_in_use():
-        meta = cfg.manual_meta(c)
+        meta = cfg.manual_meta(f.plant, c)
         num = manual_number(c)
         name = equipment_classes()[c].name
         describes = [make_id(NodeType.EQUIPMENT, e.id, f.plant) for e in f.equipment_of_class(c)]
         title = f"{name} operation and maintenance manual, {f.plant_name}"
-        older = [s for s in cfg.superseded if s.equipment_class == c]
+        older = cfg.superseded_for(f.plant, c)
         cur = doc_id(f.plant, num, meta.revision)
         out.append(DocEntry(id=cur, doc_type="manual", title=title, revision=meta.revision, doc_date=meta.doc_date,
                             author=meta.author, file=f"{f.plant}/manuals/{num}@{meta.revision}.md",

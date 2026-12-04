@@ -22,6 +22,16 @@ Plant AMM: total 6,800,000 USD.
 | turnaround reserve | 1,700,000 | 25% |
 | spares | 476,000 | 7% |
 
+Plant UREA: total 5,200,000 USD.
+
+| Category | Annual budget | Share |
+|---|---|---|
+| preventive | 1,976,000 | 38% |
+| corrective | 1,144,000 | 22% |
+| predictive | 416,000 | 8% |
+| turnaround reserve | 1,300,000 | 25% |
+| spares | 364,000 | 7% |
+
 ## 2. Monthly phasing
 
 Monthly budget by category is in the attached CSV; quarter totals:
@@ -32,3 +42,7 @@ Monthly budget by category is in the attached CSV; quarter totals:
 | AMM | Q2 | 1,815,500 |
 | AMM | Q3 | 1,632,300 |
 | AMM | Q4 | 1,584,500 |
+| UREA | Q1 | 1,223,700 |
+| UREA | Q2 | 1,354,400 |
+| UREA | Q3 | 1,376,200 |
+| UREA | Q4 | 1,245,600 |

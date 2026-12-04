@@ -33,19 +33,18 @@ def with_intervals(body: str, table: str) -> str:
 
 
 def assemble_manual(raw: str, current: DocEntry, versions: list[DocEntry], cfg: DocgenConfig,
-                    equipment_class: str) -> dict[str, str]:
+                    plant: str, equipment_class: str) -> dict[str, str]:
     """Returns {file: text} for the current revision and every superseded one of one manual."""
-    spec = cfg.manuals.get(equipment_class)
-    intervals = spec.intervals if spec else []
-    older = {s.revision: s for s in cfg.superseded if s.equipment_class == equipment_class}
+    intervals = cfg.manual_spec(plant, equipment_class).intervals
+    supers = cfg.superseded_for(plant, equipment_class)
+    older = {s.revision: s for s in supers}
     ordered = sorted(versions, key=lambda v: v.doc_date)
     out = {}
     for i, v in enumerate(ordered):
         hist = []
         for w in ordered[: i + 1]:
             note = "First issue" if w is ordered[0] else next(
-                (s.change_note for s in cfg.superseded if s.equipment_class == equipment_class
-                 and s.revision == ordered[ordered.index(w) - 1].revision), "Revised")
+                (s.change_note for s in supers if s.revision == ordered[ordered.index(w) - 1].revision), "Revised")
             hist.append((w.revision, w.doc_date.isoformat(), note))
         overrides = older[v.revision].interval_overrides if v.revision in older else {}
         body = with_intervals(raw, interval_table(intervals, overrides)) if intervals else raw.replace(MARKER, "")

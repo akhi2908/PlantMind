@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100.0 -65.0 2260.0 1325.0" width="2260.0" height="1325.0" font-family="Helvetica, Arial, sans-serif">
+<style>.eq{fill:#fff;stroke:#111;stroke-width:2.5}.eqi{fill:none;stroke:#111;stroke-width:1.5}.ln{fill:none;stroke:#111;stroke-width:2;marker-end:url(#arr)}.sig{fill:none;stroke:#555;stroke-width:1.2;stroke-dasharray:6 4}.bub{fill:#fff;stroke:#111;stroke-width:1.5}.t{font-size:13px}.tb{font-size:12px;font-weight:bold}.lab{font-size:15px;font-weight:bold}.sub{font-size:11px;fill:#333}</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs>
+<rect x="-100.0" y="-65.0" width="2260.0" height="1325.0" fill="#fff"/>
+<path d="M320.0,130.0 L440.0,130.0 L440.0,150.0 L560.0,150.0" class="ln"/>
+<path d="M40.0,420.0 L170.0,420.0 L170.0,600.0 L300.0,600.0" class="ln"/>
+<path d="M300.0,600.0 L560.0,600.0 L560.0,230.0 L820.0,230.0" class="ln"/>
+<path d="M1400.0,120.0 L980.0,120.0 L980.0,150.0 L560.0,150.0" class="ln"/>
+<path d="M680.0,390.0 L620.0,390.0 L620.0,150.0 L560.0,150.0" class="ln"/>
+<path d="M560.0,150.0 L690.0,150.0 L690.0,230.0 L820.0,230.0" class="ln"/>
+<path d="M820.0,230.0 L1110.0,230.0 L1110.0,120.0 L1400.0,120.0" class="ln"/>
+<path d="M820.0,230.0 L850.0,230.0 L850.0,150.0 L880.0,150.0" class="ln"/>
+<path d="M880.0,150.0 L1015.0,150.0 L1015.0,172.0 L1150.0,172.0" class="ln"/>
+<path d="M560.0,150.0 L577.5,150.0 L577.5,560.0 L595.0,560.0" class="ln"/>
+<path d="M595.0,560.0 L691.875,560.0 L691.875,803.75 L788.75,803.75" class="ln"/>
+<path d="M500.0,735.0 L644.375,735.0 L644.375,803.75 L788.75,803.75" class="ln"/>
+<path d="M788.75,803.75 L694.375,803.75 L694.375,820.0 L600.0,820.0" class="ln"/>
+<path d="M600.0,820.0 L700.0,820.0 L700.0,655.0 L800.0,655.0" class="ln"/>
+<path d="M800.0,655.0 L810.0,655.0 L810.0,230.0 L820.0,230.0" class="ln"/>
+<path d="M788.75,803.75 L944.375,803.75 L944.375,740.0 L1100.0,740.0" class="ln"/>
+<path d="M1100.0,740.0 L1230.0,740.0 L1230.0,940.0 L1360.0,940.0" class="ln"/>
+<path d="M1360.0,940.0 L1460.0,940.0 L1460.0,680.0 L1560.0,680.0" class="ln"/>
+<path d="M1760.0,820.0 L1660.0,820.0 L1660.0,680.0 L1560.0,680.0" class="ln"/>
+<path d="M1560.0,680.0 L1660.0,680.0 L1660.0,640.0 L1760.0,640.0" class="ln"/>
+<line x1="260.0" y1="300.0" x2="320.0" y2="105.0" class="sig"/>
+<line x1="300.0" y1="670.0" x2="300.0" y2="575.0" class="sig"/>
+<line x1="1520.0" y1="200.0" x2="1400.0" y2="95.0" class="sig"/>
+<line x1="1150.0" y1="225.0" x2="820.0" y2="205.0" class="sig"/>
+<line x1="700.0" y1="460.0" x2="680.0" y2="365.0" class="sig"/>
+<line x1="500.0" y1="520.0" x2="595.0" y2="535.0" class="sig"/>
+<line x1="800.0" y1="820.0" x2="600.0" y2="795.0" class="sig"/>
+<line x1="480.0" y1="820.0" x2="788.75" y2="778.75" class="sig"/>
+<line x1="1270.0" y1="800.0" x2="1360.0" y2="915.0" class="sig"/>
+<line x1="1760.0" y1="760.0" x2="1760.0" y2="795.0" class="sig"/>
+<line x1="1760.0" y1="570.0" x2="1760.0" y2="615.0" class="sig"/>
+<polygon points="285.0,95.0 355.0,112.5 355.0,147.5 285.0,165.0" class="eq"/>
+<text x="320.0" y="217.5" text-anchor="middle" class="lab">K-101</text>
+<text x="320.0" y="232.5" text-anchor="middle" class="sub">CO2 compressor</text>
+<rect x="15.5" y="371.0" width="49.0" height="98.0" rx="21.0" class="eq"/>
+<text x="40.0" y="507.5" text-anchor="middle" class="lab">T-100</text>
+<text x="40.0" y="522.5" text-anchor="middle" class="sub">NH3 storage</text>
+<polygon points="284.25,584.25 315.75,615.75 315.75,584.25 284.25,615.75" class="eq"/><line x1="300.0" y1="600.0" x2="300.0" y2="571.65" class="eqi"/><path d="M284.25,571.65 A15.75,15.75 0 0 1 315.75,571.65 Z" class="eq"/>
+<text x="330.0" y="602.0" text-anchor="start" class="lab">FV-102</text>
+<text x="330.0" y="617.0" text-anchor="start" class="sub">Fresh NH3 control valve (FIC-102)</text>
+<circle cx="560.0" cy="150.0" r="35.0" class="eq"/><polyline points="525.0,150.0 548.3333333333334,132.5 571.6666666666666,167.5 595.0,150.0" class="eqi"/>
+<text x="560.0" y="237.5" text-anchor="middle" class="lab">E-201</text>
+<text x="560.0" y="252.5" text-anchor="middle" class="sub">HP stripper</text>
+<polygon points="664.25,374.25 695.75,405.75 695.75,374.25 664.25,405.75" class="eq"/><line x1="680.0" y1="390.0" x2="680.0" y2="361.65" class="eqi"/><path d="M664.25,361.65 A15.75,15.75 0 0 1 695.75,361.65 Z" class="eq"/>
+<text x="710.0" y="392.0" text-anchor="start" class="lab">FV-301</text>
+<text x="710.0" y="407.0" text-anchor="start" class="sub">HP steam to stripper control valve (FIC-301)</text>
+<polygon points="579.25,544.25 610.75,575.75 610.75,544.25 579.25,575.75" class="eq"/><line x1="595.0" y1="560.0" x2="595.0" y2="531.65" class="eqi"/><path d="M579.25,531.65 A15.75,15.75 0 0 1 610.75,531.65 Z" class="eq"/>
+<text x="625.0" y="562.0" text-anchor="start" class="lab">LV-301</text>
+<text x="625.0" y="577.0" text-anchor="start" class="sub">Stripper bottoms let-down valve (LIC-301)</text>
+<circle cx="820.0" cy="230.0" r="35.0" class="eq"/><polyline points="785.0,230.0 808.3333333333334,212.5 831.6666666666666,247.5 855.0,230.0" class="eqi"/>
+<text x="820.0" y="317.5" text-anchor="middle" class="lab">E-202</text>
+<text x="820.0" y="332.5" text-anchor="middle" class="sub">HP carbamate condenser</text>
+<rect x="855.5" y="101.0" width="49.0" height="98.0" rx="21.0" class="eq"/>
+<text x="880.0" y="272.5" text-anchor="middle" class="lab">D-401</text>
+<text x="880.0" y="287.5" text-anchor="middle" class="sub">HP condenser LP steam drum</text>
+<polygon points="1134.25,156.25 1165.75,187.75 1165.75,156.25 1134.25,187.75" class="eq"/><line x1="1150.0" y1="172.0" x2="1150.0" y2="143.65" class="eqi"/><path d="M1134.25,143.65 A15.75,15.75 0 0 1 1165.75,143.65 Z" class="eq"/>
+<text x="1180.0" y="174.0" text-anchor="start" class="lab">PV-401</text>
+<text x="1180.0" y="189.0" text-anchor="start" class="sub">Condenser steam drum export valve (PIC-201)</text>
+<rect x="1372.0" y="43.0" width="56.0" height="154.0" rx="24.5" class="eq"/>
+<text x="1400.0" y="10.5" text-anchor="middle" class="lab">R-201</text>
+<text x="1400.0" y="25.5" text-anchor="middle" class="sub">Urea reactor</text>
+<circle cx="788.75" cy="803.75" r="35.0" class="eq"/><polyline points="753.75,803.75 777.0833333333334,786.25 800.4166666666666,821.25 823.75,803.75" class="eqi"/>
+<text x="788.75" y="891.25" text-anchor="middle" class="lab">E-501</text>
+<text x="788.75" y="906.25" text-anchor="middle" class="sub">LP decomposer and carbamate condenser</text>
+<polygon points="484.25,719.25 515.75,750.75 515.75,719.25 484.25,750.75" class="eq"/><line x1="500.0" y1="735.0" x2="500.0" y2="706.65" class="eqi"/><path d="M484.25,706.65 A15.75,15.75 0 0 1 515.75,706.65 Z" class="eq"/>
+<text x="530.0" y="737.0" text-anchor="start" class="lab">FV-502</text>
+<text x="530.0" y="752.0" text-anchor="start" class="sub">Process water control valve (FIC-502)</text>
+<rect x="575.5" y="771.0" width="49.0" height="98.0" rx="21.0" class="eq"/>
+<text x="600.0" y="942.5" text-anchor="middle" class="lab">T-501</text>
+<text x="600.0" y="957.5" text-anchor="middle" class="sub">Carbamate tank</text>
+<circle cx="800.0" cy="655.0" r="28.0" class="eq"/><polygon points="786.0,638.2 819.6,655.0 786.0,671.8" class="eqi"/>
+<text x="800.0" y="742.5" text-anchor="middle" class="lab">P-501</text>
+<text x="800.0" y="757.5" text-anchor="middle" class="sub">Carbamate recycle pump (variable speed)</text>
+<rect x="1075.5" y="691.0" width="49.0" height="98.0" rx="21.0" class="eq"/>
+<text x="1100.0" y="862.5" text-anchor="middle" class="lab">T-601</text>
+<text x="1100.0" y="877.5" text-anchor="middle" class="sub">Urea solution tank</text>
+<polygon points="1344.25,924.25 1375.75,955.75 1375.75,924.25 1344.25,955.75" class="eq"/><line x1="1360.0" y1="940.0" x2="1360.0" y2="911.65" class="eqi"/><path d="M1344.25,911.65 A15.75,15.75 0 0 1 1375.75,911.65 Z" class="eq"/>
+<text x="1390.0" y="942.0" text-anchor="start" class="lab">LV-601</text>
+<text x="1390.0" y="957.0" text-anchor="start" class="sub">Evaporator feed valve (LIC-601)</text>
+<circle cx="1560.0" cy="680.0" r="35.0" class="eq"/><polyline points="1525.0,680.0 1548.3333333333333,662.5 1571.6666666666667,697.5 1595.0,680.0" class="eqi"/>
+<text x="1560.0" y="767.5" text-anchor="middle" class="lab">E-701</text>
+<text x="1560.0" y="782.5" text-anchor="middle" class="sub">Vacuum evaporator</text>
+<polygon points="1744.25,804.25 1775.75,835.75 1775.75,804.25 1744.25,835.75" class="eq"/><line x1="1760.0" y1="820.0" x2="1760.0" y2="791.65" class="eqi"/><path d="M1744.25,791.65 A15.75,15.75 0 0 1 1775.75,791.65 Z" class="eq"/>
+<text x="1790.0" y="822.0" text-anchor="start" class="lab">TV-701</text>
+<text x="1790.0" y="837.0" text-anchor="start" class="sub">Evaporator LP steam valve (TIC-701)</text>
+<polygon points="1744.25,624.25 1775.75,655.75 1775.75,624.25 1744.25,655.75" class="eq"/><line x1="1760.0" y1="640.0" x2="1760.0" y2="611.65" class="eqi"/><path d="M1744.25,611.65 A15.75,15.75 0 0 1 1775.75,611.65 Z" class="eq"/>
+<text x="1790.0" y="642.0" text-anchor="start" class="lab">PV-701</text>
+<text x="1790.0" y="657.0" text-anchor="start" class="sub">Evaporator vacuum valve (PIC-701)</text>
+<circle cx="40.0" cy="250.0" r="22" class="bub"/><line x1="18.0" y1="250.0" x2="62.0" y2="250.0" class="eqi"/><text x="40.0" y="245.0" text-anchor="middle" class="tb">FI</text><text x="40.0" y="265.0" text-anchor="middle" class="t">100</text>
+<circle cx="260.0" cy="300.0" r="22" class="bub"/><line x1="238.0" y1="300.0" x2="282.0" y2="300.0" class="eqi"/><text x="260.0" y="295.0" text-anchor="middle" class="tb">PIC</text><text x="260.0" y="315.0" text-anchor="middle" class="t">100</text>
+<circle cx="375.0" cy="75.0" r="22" class="bub"/><line x1="353.0" y1="75.0" x2="397.0" y2="75.0" class="eqi"/><text x="375.0" y="70.0" text-anchor="middle" class="tb">FV</text><text x="375.0" y="90.0" text-anchor="middle" class="t">101</text>
+<circle cx="440.0" cy="230.0" r="22" class="bub"/><line x1="418.0" y1="230.0" x2="462.0" y2="230.0" class="eqi"/><text x="440.0" y="225.0" text-anchor="middle" class="tb">FI</text><text x="440.0" y="245.0" text-anchor="middle" class="t">101</text>
+<circle cx="130.0" cy="90.0" r="22" class="bub"/><line x1="108.0" y1="90.0" x2="152.0" y2="90.0" class="eqi"/><text x="130.0" y="85.0" text-anchor="middle" class="tb">FI</text><text x="130.0" y="105.0" text-anchor="middle" class="t">103</text>
+<circle cx="60.0" cy="345.0" r="22" class="bub"/><line x1="38.0" y1="345.0" x2="82.0" y2="345.0" class="eqi"/><text x="60.0" y="340.0" text-anchor="middle" class="tb">FI</text><text x="60.0" y="360.0" text-anchor="middle" class="t">104</text>
+<circle cx="230.0" cy="470.0" r="22" class="bub"/><line x1="208.0" y1="470.0" x2="252.0" y2="470.0" class="eqi"/><text x="230.0" y="465.0" text-anchor="middle" class="tb">LI</text><text x="230.0" y="485.0" text-anchor="middle" class="t">100</text>
+<circle cx="300.0" cy="670.0" r="22" class="bub"/><line x1="278.0" y1="670.0" x2="322.0" y2="670.0" class="eqi"/><text x="300.0" y="665.0" text-anchor="middle" class="tb">FIC</text><text x="300.0" y="685.0" text-anchor="middle" class="t">102</text>
+<circle cx="1520.0" cy="200.0" r="22" class="bub"/><line x1="1498.0" y1="200.0" x2="1542.0" y2="200.0" class="eqi"/><text x="1520.0" y="195.0" text-anchor="middle" class="tb">AIC</text><text x="1520.0" y="215.0" text-anchor="middle" class="t">201</text>
+<circle cx="1150.0" cy="225.0" r="22" class="bub"/><line x1="1128.0" y1="225.0" x2="1172.0" y2="225.0" class="eqi"/><text x="1150.0" y="220.0" text-anchor="middle" class="tb">PIC</text><text x="1150.0" y="240.0" text-anchor="middle" class="t">201</text>
+<circle cx="1300.0" cy="380.0" r="22" class="bub"/><line x1="1278.0" y1="380.0" x2="1322.0" y2="380.0" class="eqi"/><text x="1300.0" y="375.0" text-anchor="middle" class="tb">TI</text><text x="1300.0" y="395.0" text-anchor="middle" class="t">200</text>
+<circle cx="1520.0" cy="430.0" r="22" class="bub"/><line x1="1498.0" y1="430.0" x2="1542.0" y2="430.0" class="eqi"/><text x="1520.0" y="425.0" text-anchor="middle" class="tb">TI</text><text x="1520.0" y="445.0" text-anchor="middle" class="t">201</text>
+<circle cx="1520.0" cy="360.0" r="22" class="bub"/><line x1="1498.0" y1="360.0" x2="1542.0" y2="360.0" class="eqi"/><text x="1520.0" y="355.0" text-anchor="middle" class="tb">TI</text><text x="1520.0" y="375.0" text-anchor="middle" class="t">202</text>
+<circle cx="1520.0" cy="290.0" r="22" class="bub"/><line x1="1498.0" y1="290.0" x2="1542.0" y2="290.0" class="eqi"/><text x="1520.0" y="285.0" text-anchor="middle" class="tb">TI</text><text x="1520.0" y="305.0" text-anchor="middle" class="t">203</text>
+<circle cx="900.0" cy="120.0" r="22" class="bub"/><line x1="878.0" y1="120.0" x2="922.0" y2="120.0" class="eqi"/><text x="900.0" y="115.0" text-anchor="middle" class="tb">PI</text><text x="900.0" y="135.0" text-anchor="middle" class="t">401</text>
+<circle cx="980.0" cy="120.0" r="22" class="bub"/><line x1="958.0" y1="120.0" x2="1002.0" y2="120.0" class="eqi"/><text x="980.0" y="115.0" text-anchor="middle" class="tb">TI</text><text x="980.0" y="135.0" text-anchor="middle" class="t">401</text>
+<circle cx="1230.0" cy="120.0" r="22" class="bub"/><line x1="1208.0" y1="120.0" x2="1252.0" y2="120.0" class="eqi"/><text x="1230.0" y="115.0" text-anchor="middle" class="tb">FI</text><text x="1230.0" y="135.0" text-anchor="middle" class="t">401</text>
+<circle cx="700.0" cy="460.0" r="22" class="bub"/><line x1="678.0" y1="460.0" x2="722.0" y2="460.0" class="eqi"/><text x="700.0" y="455.0" text-anchor="middle" class="tb">FIC</text><text x="700.0" y="475.0" text-anchor="middle" class="t">301</text>
+<circle cx="500.0" cy="520.0" r="22" class="bub"/><line x1="478.0" y1="520.0" x2="522.0" y2="520.0" class="eqi"/><text x="500.0" y="515.0" text-anchor="middle" class="tb">LIC</text><text x="500.0" y="535.0" text-anchor="middle" class="t">301</text>
+<circle cx="640.0" cy="650.0" r="22" class="bub"/><line x1="618.0" y1="650.0" x2="662.0" y2="650.0" class="eqi"/><text x="640.0" y="645.0" text-anchor="middle" class="tb">FI</text><text x="640.0" y="665.0" text-anchor="middle" class="t">301</text>
+<circle cx="800.0" cy="820.0" r="22" class="bub"/><line x1="778.0" y1="820.0" x2="822.0" y2="820.0" class="eqi"/><text x="800.0" y="815.0" text-anchor="middle" class="tb">LIC</text><text x="800.0" y="835.0" text-anchor="middle" class="t">501</text>
+<circle cx="980.0" cy="760.0" r="22" class="bub"/><line x1="958.0" y1="760.0" x2="1002.0" y2="760.0" class="eqi"/><text x="980.0" y="755.0" text-anchor="middle" class="tb">FI</text><text x="980.0" y="775.0" text-anchor="middle" class="t">501</text>
+<circle cx="480.0" cy="820.0" r="22" class="bub"/><line x1="458.0" y1="820.0" x2="502.0" y2="820.0" class="eqi"/><text x="480.0" y="815.0" text-anchor="middle" class="tb">FIC</text><text x="480.0" y="835.0" text-anchor="middle" class="t">502</text>
+<circle cx="1270.0" cy="800.0" r="22" class="bub"/><line x1="1248.0" y1="800.0" x2="1292.0" y2="800.0" class="eqi"/><text x="1270.0" y="795.0" text-anchor="middle" class="tb">LIC</text><text x="1270.0" y="815.0" text-anchor="middle" class="t">601</text>
+<circle cx="1440.0" cy="940.0" r="22" class="bub"/><line x1="1418.0" y1="940.0" x2="1462.0" y2="940.0" class="eqi"/><text x="1440.0" y="935.0" text-anchor="middle" class="tb">FI</text><text x="1440.0" y="955.0" text-anchor="middle" class="t">601</text>
+<circle cx="1760.0" cy="760.0" r="22" class="bub"/><line x1="1738.0" y1="760.0" x2="1782.0" y2="760.0" class="eqi"/><text x="1760.0" y="755.0" text-anchor="middle" class="tb">TIC</text><text x="1760.0" y="775.0" text-anchor="middle" class="t">701</text>
+<circle cx="1760.0" cy="570.0" r="22" class="bub"/><line x1="1738.0" y1="570.0" x2="1782.0" y2="570.0" class="eqi"/><text x="1760.0" y="565.0" text-anchor="middle" class="tb">PIC</text><text x="1760.0" y="585.0" text-anchor="middle" class="t">701</text>
+<circle cx="1840.0" cy="860.0" r="22" class="bub"/><line x1="1818.0" y1="860.0" x2="1862.0" y2="860.0" class="eqi"/><text x="1840.0" y="855.0" text-anchor="middle" class="tb">FI</text><text x="1840.0" y="875.0" text-anchor="middle" class="t">701</text>
+<circle cx="1850.0" cy="990.0" r="22" class="bub"/><line x1="1828.0" y1="990.0" x2="1872.0" y2="990.0" class="eqi"/><text x="1850.0" y="985.0" text-anchor="middle" class="tb">FI</text><text x="1850.0" y="1005.0" text-anchor="middle" class="t">702</text>
+<circle cx="1700.0" cy="990.0" r="22" class="bub"/><line x1="1678.0" y1="990.0" x2="1722.0" y2="990.0" class="eqi"/><text x="1700.0" y="985.0" text-anchor="middle" class="tb">AI</text><text x="1700.0" y="1005.0" text-anchor="middle" class="t">701</text>
+<circle cx="2000.0" cy="990.0" r="22" class="bub"/><line x1="1978.0" y1="990.0" x2="2022.0" y2="990.0" class="eqi"/><text x="2000.0" y="985.0" text-anchor="middle" class="tb">AI</text><text x="2000.0" y="1005.0" text-anchor="middle" class="t">702</text>
+<rect x="1640.0" y="1140.0" width="510" height="110" class="eqi"/><text x="1652.0" y="1166.0" class="lab">Demo Fertilizers</text><text x="1652.0" y="1190.0" class="t">Urea plant: piping and instrumentation diagram</text><text x="1652.0" y="1214.0" class="t">Drawing UREA-PID-001   Rev A   2025-08-20</text><text x="1652.0" y="1236.0" class="sub">Instrument bubbles: loop or indicator number; dashed: control signal</text>
+</svg>
