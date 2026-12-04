@@ -17,7 +17,7 @@ GENERIC = {"plant", "unit", "equipment", "component", "control", "valve", "flow"
            "vessel", "reactor", "exchanger", "pressure", "temperature", "water", "cooling", "heat", "recovery",
            "purge", "steam", "generator", "transmitter", "poisoning", "separation", "makeup", "recycle",
            "compression", "quench", "site", "complex", "demo", "synthesis", "process", "speed", "variable",
-           "fresh"}
+           "fresh", "capacity", "efficiency", "reading", "stiction"}
 
 
 def core_files():
