@@ -1,0 +1,110 @@
+# KPIs for the ammonia-urea complex, as expressions over tags (format: shared/schema/pack.py, KpiSpec).
+# Targets come from each plant's design basis (PROCESS_DESCRIPTION.md); none from run data.
+kpis:
+  # ---------- ammonia plant ----------
+  - id: amm-production
+    plant: AMM
+    name: Ammonia production
+    description: Liquid ammonia product leaving the separator.
+    category: production
+    units: t/d
+    expression: "{FI-502} * 24"
+    better: higher
+    target: 1700            # design makeup 71 t/h, nearly all of it leaves as liquid product
+  - id: amm-converter-conversion
+    plant: AMM
+    name: Converter outlet ammonia
+    description: Ammonia in the converter effluent, a direct measure of catalyst performance at given conditions.
+    category: efficiency
+    units: mol%
+    expression: "{AI-301}"
+    better: higher
+  - id: amm-compression-energy
+    plant: AMM
+    name: Specific compression energy
+    description: Makeup and recycle compressor power per tonne of ammonia.
+    category: energy
+    units: kWh/t
+    expression: "({JI-101} + {JI-201}) / max({FI-502}, 1)"
+    better: lower
+  - id: amm-steam-credit
+    plant: AMM
+    name: Steam raised per tonne of ammonia
+    description: LP steam generated from reaction heat, a credit against the plant's energy use.
+    category: energy
+    units: t/t
+    expression: "{FI-401} / max({FI-502}, 1)"
+    better: higher
+  - id: amm-purge
+    plant: AMM
+    name: Purge gas flow
+    description: Loop gas purged to control inerts; lost hydrogen and nitrogen.
+    category: emissions
+    units: kg/h
+    expression: "{FIC-503.PV}"
+    better: lower
+
+  # ---------- urea plant ----------
+  - id: urea-production
+    plant: UREA
+    name: Urea production
+    description: Urea in the melt sent to finishing (melt flow times concentration).
+    category: production
+    units: t/d
+    expression: "{FI-702} * {AI-701} / 100 * 24"
+    better: higher
+    target: 2200            # design basis
+  - id: urea-co2-consumption
+    plant: UREA
+    name: CO2 consumption per tonne of urea
+    description: Fresh CO2 to the stripper per tonne of urea; stoichiometric 0.733.
+    category: efficiency
+    units: t/t
+    expression: "{FI-101} / max({FI-702} * {AI-701} / 100, 1)"
+    better: lower
+    target: 0.733
+  - id: urea-nh3-consumption
+    plant: UREA
+    name: NH3 consumption per tonne of urea
+    description: Fresh NH3 per tonne of urea; stoichiometric 0.567.
+    category: efficiency
+    units: t/t
+    expression: "{FIC-102.PV} / max({FI-702} * {AI-701} / 100, 1)"
+    better: lower
+    target: 0.567
+  - id: urea-specific-steam
+    plant: UREA
+    name: Net steam per tonne of urea
+    description: HP steam to the stripper plus LP steam to the evaporator, less LP steam raised in the condenser.
+    category: energy
+    units: t/t
+    expression: "({FIC-301.PV} + {FI-701} - {FI-401}) / max({FI-702} * {AI-701} / 100, 1)"
+    better: lower
+  - id: urea-co2-vent
+    plant: UREA
+    name: CO2 vented
+    description: CO2 vented from the compressor suction header when the plant cannot take it all.
+    category: emissions
+    units: t/h
+    expression: "{FI-103}"
+    better: lower
+    target: 0
+  - id: urea-biuret
+    plant: UREA
+    name: Biuret in melt
+    description: Biuret in the urea melt (lab).
+    category: quality
+    units: wt%
+    expression: "{AI-702}"
+    better: lower
+    target: 0.8             # design basis
+
+  # ---------- complex ----------
+  - id: site-nh3-to-urea
+    plant: UREA
+    name: Ammonia used for urea
+    description: Fresh NH3 to the urea plant as a share of the ammonia plant's production.
+    category: production
+    units: "%"
+    expression: "100 * {FIC-102.PV} / max({AMM:FI-502}, 1)"
+    better: higher
