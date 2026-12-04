@@ -237,8 +237,8 @@ unaffected.
 - **Remaining life** is estimated once, when a case opens (later estimates would reveal the future through the
   graph): a 72 h linear fit of the strongest matched signature tag, to a generic action limit of baseline mean
   +-10 % of the tag's range. Pack-defined limits can replace it later.
-- **Test-only site pack** (`tests/fixtures/site_pack`): the real AMM registry plus a rough UREA registry, used by
-  the site tests until track A's reviewed urea registry merges; then the tests switch to `packs/ammonia_urea`.
+- **Site tests** run on the real pack (`packs/ammonia_urea`, both plants) and both demo runs. (Until the urea
+  registry merged they used a test-only fixture pack, since removed.)
 
 **Consequences.** Alerts stay visible with a category and explanation; only unexplained process and control-loop
 alerts open cases. A real fault on equipment whose setpoint was changed and left changed can be masked by the

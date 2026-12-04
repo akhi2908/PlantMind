@@ -1,8 +1,5 @@
-"""Whole site, end to end: one-shift site load, every detector, operator-action labels, cross-plant attribution.
-
-Uses the test fixture pack (tests/fixtures/site_pack: the real AMM registry plus a test-only UREA registry) until
-track A's urea registry lands in packs/ammonia_urea.
-"""
+"""Whole site, end to end on the real pack and both demo runs: one-shift site load, every detector, operator-action
+labels, cross-plant attribution."""
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -14,9 +11,8 @@ from shared.packs import load_pack
 from shared.schema import EdgeType, NodeType, parse_id
 from simulator_service.writer import load_site
 
-from .conftest import DEMO_START, ROOT, amm_run_dir, synthetic_run
+from .conftest import DEMO_START, PACK, ROOT, amm_run_dir, synthetic_run
 
-SITE_PACK = ROOT / "tests" / "fixtures" / "site_pack"
 DEFAULT_UREA_RUN = ROOT.parent / "ProcessSimulator" / "UreaSim" / "runs" / "demo"
 
 pytestmark = pytest.mark.db
@@ -43,7 +39,7 @@ def site(db_url):
     from simulator_service.site import build_site
     with connect(db_url) as c:
         c.execute("TRUNCATE ts_points, ts_tags, runs, plant_clock, edges, nodes, chunks RESTART IDENTITY CASCADE")
-        out = build_site(c, load_pack(SITE_PACK), DEMO_START)
+        out = build_site(c, load_pack(PACK), DEMO_START)
         yield c, out
 
 
