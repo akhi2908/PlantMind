@@ -55,11 +55,16 @@ class PlantSimAdapter(SimulatorAdapter):
             return seed
         src = pid.read_text()
         eq: dict[str, SeedEquipment] = {}
-        for m in re.finditer(r'(?:exchanger|compressor|pump|vessel|column|tank)\((\d+),\s*(\d+),\s*"([^"]+)",'
-                             r'\s*"([^"]+)"', src):
-            eq[m[3]] = SeedEquipment(id=m[3], label=m[4], x=float(m[1]), y=float(m[2]))
+        loops = {t.split(".")[0] for t in tags if "." in t}
+        # Shape helpers, public or private (e.g. vessel(x, y, "ID", "label") or _vessel(x, y, w, h, "ID", "label")).
+        for m in re.finditer(r'\b_?(?:exchanger|compressor|pump|vessel|column|tank|drum)\((\d+),\s*(\d+),'
+                             r'(?:\s*\d+,){0,2}\s*"([^"]+)",\s*"([^"]*)"', src):
+            if re.fullmatch(r"[A-Z]{1,3}-\d{2,4}", m[3]):
+                eq[m[3]] = SeedEquipment(id=m[3], label=m[4] or m[3], x=float(m[1]), y=float(m[2]))
+            else:
+                seed.notes.append(f"drawing shows equipment without a number: {m[3]!r} ({m[4]})")
         for m in re.finditer(r'text\((\d+),\s*(\d+),\s*"([A-Z]{1,3}-\d{2,4})\b\s*([^"]*)"', src):
-            if m[3] not in eq:
+            if m[3] not in eq and m[3] not in loops:      # skip annotations that name a control loop
                 eq[m[3]] = SeedEquipment(id=m[3], label=m[4].strip().lower() or m[3], x=float(m[1]), y=float(m[2]))
         for m in re.finditer(r'\("([A-Z]{1,3}-\d{2,4})",\s*(\d+),\s*(\d+),\s*"[hv]",\s*"([^"]+)"', src):
             eq.setdefault(m[1], SeedEquipment(id=m[1], label=f"control valve driven by {m[4]}",

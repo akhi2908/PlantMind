@@ -71,3 +71,14 @@ def test_agent_tools_respect_the_clock(conn, amm_run):
     assert any(n["type"] == "equipment" for n in sub.nodes)
     with pytest.raises(core.ToolError):
         core.get_tag_history(ctx, TagHistoryInput(tag_id="tag:AMM:NOPE"))
+
+
+def test_registry_seed_finds_drawn_equipment():
+    from pathlib import Path
+    ps = Path(__file__).resolve().parents[2] / "ProcessSimulator"
+    unit = ps / "UreaSim"
+    if not (unit / "runs" / "demo" / "tags.csv").exists():
+        pytest.skip("UreaSim demo run not found")
+    ids = {e.id for e in PlantSimAdapter().registry_seed(unit / "runs" / "demo", unit).equipment}
+    assert {"R-201", "E-201", "E-202", "D-401", "T-100", "T-501", "T-601", "E-701", "K-101"} <= ids
+    assert not any(i.startswith(("AIC", "FIC", "TIC", "PIC", "LIC")) for i in ids)
