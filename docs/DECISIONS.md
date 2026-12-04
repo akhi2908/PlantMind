@@ -182,6 +182,39 @@ lag_minutes) or to an earlier alert it follows from (e.g. in the feeding plant).
 the edge points at the tag and carries the event time. All new fields are optional, so existing writers are
 unaffected.
 
+## 2026-12-04: Track B analytics choices
+
+**Context.** Track B (data and analytics) needed choices the plan leaves open. All keep the core process-agnostic.
+
+**Decision.**
+- **One command for the site:** `python -m simulator_service.site <pack>` loads every plant with one time shift
+  (earliest run start to the demo start day), loads the pack into the graph and runs analytics. Each step only
+  talks to the database.
+- **What the baseline detector watches depends on the tag's role:** a controlled PV is watched as its control error
+  (PV - SP), so setpoint moves aren't deviations; a tag that ramps straight through the baseline window (an
+  inventory) is watched as its rate of change; OP, SP, MODE and valve positions go to the control-loop checks.
+  Tuning is per instrument class (`BaselineConfig.by_class`), never per tag name.
+- **Data quality:** outages (bad points, one alert per DCS node outage), stuck values (silence far longer than any
+  baseline gap; historians compress, so a frozen reading stores nothing) and spikes. Spikes are always removed
+  before the other detectors; an alert is raised only for repeated spikes on one tag (2 within 3 days).
+- **Operator events** come from `TimeSeriesReader.events`. Setpoints that move often (cascade slaves) are not
+  operator actions. An alert is an expected response if an earlier change is on the same equipment and still in
+  force, or on equipment in the same unit or upstream (`feeds`) within 12 h. Units widen the match because
+  control valves sit outside the `feeds` chain.
+- **Cross-plant attribution uses plant-level feeds** (`pack.yaml` `feeds`): an alert in the fed plant within 6 h
+  after an operator action or an alert in the feeding plant gets `explained_by` edges to both (the operator change
+  and the earliest process alert). The pack has no equipment-level cross-plant feeds yet; if track A adds them,
+  the match can be narrowed to the feeding equipment.
+- **Remaining life** is estimated once, when a case opens (later estimates would reveal the future through the
+  graph): a 72 h linear fit of the strongest matched signature tag, to a generic action limit of baseline mean
+  +-10 % of the tag's range. Pack-defined limits can replace it later.
+- **Test-only site pack** (`tests/fixtures/site_pack`): the real AMM registry plus a rough UREA registry, used by
+  the site tests until track A's reviewed urea registry merges; then the tests switch to `packs/ammonia_urea`.
+
+**Consequences.** Alerts stay visible with a category and explanation; only unexplained process and control-loop
+alerts open cases. A real fault on equipment whose setpoint was changed and left changed can be masked by the
+"still in force" rule; oscillation and stuck checks are never masked.
+
 ## Upstream requests (ProcessSimulator)
 
 - **Live mode** (ROADMAP option B): plants step in real time and accept setpoint changes. Until then, replay with a time shift (option A).

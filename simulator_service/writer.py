@@ -1,7 +1,7 @@
-"""Load a recorded run into TimescaleDB, time-shifted to demo time.
+"""Load recorded runs into TimescaleDB, time-shifted to demo time.
 
-Every plant of a site must be loaded with the same `demo_start`, so coupled plants stay aligned. The shift is
-whole days (`demo_start` minus the run's start day), which keeps time-of-day patterns intact.
+A site is loaded in one go with one shift for every plant (`load_site`), so coupled plants stay aligned: the
+shift is whole days, from the earliest run's start day to `demo_start`, which keeps time-of-day patterns intact.
 
     python -m simulator_service.writer packs/ammonia_urea [--demo-start 2026-12-01]
 """
@@ -21,8 +21,29 @@ def shift_for(run_start: datetime, demo_start: date) -> timedelta:
                                                                                   timezone.utc)
 
 
-def load_run(conn: psycopg.Connection, plant: str, run: RunData, demo_start: date) -> timedelta:
-    shift = shift_for(run.start, demo_start)
+def site_shift(runs: dict[str, RunData], demo_start: date) -> timedelta:
+    """One shift for the whole site: the earliest run start goes to `demo_start` (whole days)."""
+    return shift_for(min(r.start for r in runs.values()), demo_start)
+
+
+def load_site(conn: psycopg.Connection, runs: dict[str, RunData], demo_start: date) -> timedelta:
+    """Load every plant's run ({plant code: run}) with one shared shift. Returns the shift."""
+    shift = site_shift(runs, demo_start)
+    for plant, run in runs.items():
+        load_run(conn, plant, run, demo_start, shift=shift)
+    return shift
+
+
+def open_site_runs(pack) -> dict[str, RunData]:
+    """Open every plant's run through its adapter (answer keys are never read)."""
+    from simulator_service.adapters.plantsim import ADAPTERS
+    return {p.code: ADAPTERS[p.adapter].open_run(pack.run_dir(p.code)) for p in pack.manifest.plants}
+
+
+def load_run(conn: psycopg.Connection, plant: str, run: RunData, demo_start: date,
+             shift: timedelta | None = None) -> timedelta:
+    """Load one plant. Without `shift` the run is shifted on its own; use `load_site` for a whole site."""
+    shift = shift if shift is not None else shift_for(run.start, demo_start)
     with conn.transaction():
         conn.execute("DELETE FROM ts_points WHERE series_key LIKE %s", (f"{plant}:%",))
         conn.execute("DELETE FROM ts_tags WHERE plant = %s", (plant,))
@@ -49,21 +70,21 @@ def load_run(conn: psycopg.Connection, plant: str, run: RunData, demo_start: dat
 
 
 def main() -> None:
-    from shared.db import connect, migrate
+    from shared.db import connect, ensure_database, migrate
     from shared.packs import load_pack
-    from simulator_service.adapters.plantsim import ADAPTERS
 
     ap = argparse.ArgumentParser()
     ap.add_argument("pack")
     ap.add_argument("--demo-start", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     a = ap.parse_args()
     pack = load_pack(a.pack)
+    runs = open_site_runs(pack)
+    ensure_database()
     with connect() as conn:
         migrate(conn)
-        for p in pack.manifest.plants:
-            run = ADAPTERS[p.adapter].open_run(pack.run_dir(p.code))
-            shift = load_run(conn, p.code, run, a.demo_start)
-            print(f"{p.code}: {len(run.points)} points, shifted by {shift}")
+        shift = load_site(conn, runs, a.demo_start)
+    for code, run in runs.items():
+        print(f"{code}: {len(run.points)} points, shifted by {shift}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,19 @@
+# TEST ONLY. The real pack (packs/ammonia_urea) gets the urea plant from track A. Until then the site tests use
+# this fixture: the real ammonia registry (symlinked) plus a test-only urea registry and the plant-to-plant feed.
+name: ammonia_urea_test
+title: Ammonia-urea complex (test fixture)
+site:
+  id: demo
+  name: Ammonia-urea complex
+  location: Demo site
+plants:
+  - code: AMM
+    name: Ammonia synthesis plant
+    adapter: plantsim
+    run_env: PLANTMIND_AMM_RUN
+  - code: UREA
+    name: Urea plant
+    adapter: plantsim
+    run_env: PLANTMIND_UREA_RUN
+feeds:
+  - {from: AMM, to: UREA, what: ammonia product and CO2}

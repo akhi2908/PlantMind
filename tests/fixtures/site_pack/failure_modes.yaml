@@ -1,0 +1,51 @@
+# Process-specific failure modes and their detection signatures. Written from generic process knowledge and
+# the simulator's fault table (causes and evidence tags per fault type), never from a run's answer key.
+# Phase 0 has the two the thin slice needs; track A completes the list for both plants.
+failure_modes:
+  - id: cooler-fouling
+    plant: AMM
+    generic: fouling
+    name: Water cooler fouling
+    description: >-
+      Cooling-water side fouling of the loop water cooler reduces its duty, so gas reaches the separator
+      warmer, less product condenses and loop pressure rises.
+    severity: medium
+    equipment: [H-583]
+    symptoms: [cooler gas outlet temperature rising, separator warmer, more ammonia in loop gas, loop pressure rising]
+    typical_causes: [cooling-water scaling, biological growth, low cooling-water velocity]
+    signature:
+      - {tag: TI-404, direction: up, weight: 1.0}
+      - {tag: TI-501, direction: up, weight: 1.0}
+      - {tag: AI-503, direction: up, weight: 0.7}
+      - {tag: PI-501, direction: up, weight: 0.5}
+      - {tag: TI-406, direction: down, weight: 0.4}
+
+  - id: catalyst-poisoning
+    plant: AMM
+    generic: catalyst-deactivation
+    name: Converter catalyst poisoning by oxygenates
+    description: >-
+      Oxygen compounds in the makeup gas temporarily poison the first catalyst bed, so conversion falls and
+      the loop pressure rises.
+    severity: high
+    equipment: [R-501]
+    symptoms: [makeup gas oxygenates up, bed 1 temperature rise falls, converter outlet ammonia down]
+    typical_causes: [front-end methanator upset, CO2 removal carry-over]
+    signature:
+      - {tag: AI-103, direction: up, weight: 1.0}
+      - {tag: TI-312, direction: down, weight: 0.8}
+      - {tag: AI-301, direction: down, weight: 0.8}
+      - {tag: PI-501, direction: up, weight: 0.5}
+
+  # TEST ONLY (urea): enough to exercise matching on the urea plant until track A adds the real ones.
+  - id: co2-compressor-capacity-loss
+    plant: UREA
+    generic: capacity-loss
+    name: CO2 compressor capacity loss
+    description: The compressor delivers less CO2 at the same guide-vane opening.
+    equipment: [K-100]
+    signature:
+      - {tag: PIC-100.PV, direction: up, weight: 1.0}
+      - {tag: PIC-100.OP, direction: up, weight: 1.0}
+      - {tag: FI-101, direction: down, weight: 0.8}
+      - {tag: FI-103, direction: up, weight: 0.5}
