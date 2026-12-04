@@ -1,0 +1,400 @@
+# DRAFT registry for plant UREA, written by the onboarding agent for human review.
+# Not reviewed. Items carry sources and confidence; see UREA.draft.review.md.
+plant: UREA
+units:
+- id: co2_compression
+  name: CO2 compression
+  function: Compresses CO2 from the ammonia plant's suction header and sends it to the HP stripper.
+  equipment:
+  - id: FV-101
+    name: CO2 compressor capacity element (guide vanes), driven by PIC-100
+    class: control_valve
+    criticality: medium
+    tags:
+    - PIC-100.SP
+    - PIC-100.OP
+    - PIC-100.MODE
+    - FV-101.POS
+    confidence: 0.5
+    sources:
+    - seed:FV-101
+    - tags:PIC-100.OP
+    - tags:FV-101.POS
+    - doc:PROCESS_DESCRIPTION.md#Feeds
+  - id: K-101
+    name: CO2 compressor
+    class: compressor
+    criticality: high
+    tags:
+    - FI-100
+    - PIC-100.PV
+    - FI-101
+    - FI-103
+    components:
+    - id: bearings
+      name: Compressor bearings
+      type: bearing
+      tags: []
+      confidence: 0.5
+      sources:
+      - seed:K-101
+    - id: seals
+      name: Compressor shaft seals
+      type: seal
+      tags: []
+      confidence: 0.5
+      sources:
+      - seed:K-101
+    confidence: 0.95
+    sources:
+    - seed:K-101
+    - tags:PIC-100.PV
+    - doc:PROCESS_DESCRIPTION.md#Feeds
+    - doc:PROCESS_DESCRIPTION.md#Design basis
+  confidence: 0.85
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Feeds
+  - seed:K-101
+  - seed:FV-101
+- id: nh3_supply
+  name: NH3 storage and supply
+  function: Stores NH3 from the ammonia plant and supplies fresh NH3 under ratio control to the HP carbamate condenser.
+  equipment:
+  - id: T-100
+    name: NH3 storage
+    class: storage_tank
+    criticality: medium
+    tags:
+    - FI-104
+    - LI-100
+    confidence: 0.95
+    sources:
+    - seed:T-100
+    - tags:LI-100
+    - tags:FI-104
+    - doc:PROCESS_DESCRIPTION.md#Feeds
+  - id: FV-102
+    name: Fresh NH3 control valve (FIC-102)
+    class: control_valve
+    criticality: medium
+    tags:
+    - FIC-102.PV
+    - FIC-102.SP
+    - FIC-102.OP
+    - FIC-102.MODE
+    - FV-102.POS
+    - AIC-201.SP
+    - AIC-201.OP
+    - AIC-201.MODE
+    confidence: 0.95
+    sources:
+    - seed:FV-102
+    - tags:FIC-102.OP
+    - tags:FV-102.POS
+  confidence: 0.85
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Feeds
+  - seed:T-100
+  - seed:FV-102
+- id: hp_synthesis
+  name: HP synthesis loop
+  function: Forms carbamate and converts it to urea at about 140 bar, stripping the reactor effluent with CO2 and condensing
+    the stripper gas with LP steam generation.
+  equipment:
+  - id: E-201
+    name: HP stripper
+    class: heat_exchanger
+    criticality: high
+    tags:
+    - LIC-301.PV
+    - FI-301
+    confidence: 0.9
+    sources:
+    - seed:E-201
+    - tags:LIC-301.PV
+    - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+  - id: FV-301
+    name: HP steam to stripper control valve (FIC-301)
+    class: control_valve
+    criticality: medium
+    tags:
+    - FIC-301.PV
+    - FIC-301.SP
+    - FIC-301.OP
+    - FIC-301.MODE
+    confidence: 0.95
+    sources:
+    - seed:FV-301
+    - tags:FIC-301.OP
+  - id: LV-301
+    name: Stripper bottoms let-down valve (LIC-301)
+    class: control_valve
+    criticality: medium
+    tags:
+    - LIC-301.SP
+    - LIC-301.OP
+    - LIC-301.MODE
+    confidence: 0.95
+    sources:
+    - seed:LV-301
+    - tags:LIC-301.OP
+  - id: E-202
+    name: HP carbamate condenser
+    class: heat_exchanger
+    criticality: high
+    tags:
+    - PIC-201.PV
+    confidence: 0.95
+    sources:
+    - seed:E-202
+    - tags:FIC-102.PV
+    - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+  - id: D-401
+    name: HP condenser LP steam drum
+    class: vessel
+    criticality: medium
+    tags:
+    - PI-401
+    - TI-401
+    - FI-401
+    confidence: 0.85
+    sources:
+    - seed:D-401
+    - tags:PI-401
+    - tags:TI-401
+    - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+  - id: PV-401
+    name: Condenser steam drum export valve (PIC-201)
+    class: control_valve
+    criticality: medium
+    tags:
+    - PIC-201.SP
+    - PIC-201.OP
+    - PIC-201.MODE
+    - PV-401.POS
+    confidence: 0.95
+    sources:
+    - seed:PV-401
+    - tags:PIC-201.OP
+    - tags:PV-401.POS
+    - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+  - id: R-201
+    name: Urea reactor
+    class: reactor
+    criticality: high
+    tags:
+    - AIC-201.PV
+    - TI-200
+    components:
+    - id: bottom
+      name: Reactor bottom stage
+      type: section
+      tags:
+      - TI-201
+      confidence: 0.9
+      sources:
+      - tags:TI-201
+      - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+    - id: middle
+      name: Reactor middle stage
+      type: section
+      tags:
+      - TI-202
+      confidence: 0.9
+      sources:
+      - tags:TI-202
+      - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+    - id: top
+      name: Reactor top (outlet) stage
+      type: section
+      tags:
+      - TI-203
+      confidence: 0.9
+      sources:
+      - tags:TI-203
+      - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+    confidence: 0.95
+    sources:
+    - seed:R-201
+    - tags:TI-201
+    - tags:AIC-201.PV
+    - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+  confidence: 0.9
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#HP synthesis loop (about 140 bar)
+  - seed:R-201
+  - seed:E-201
+  - seed:E-202
+- id: lp_recirculation
+  name: LP recirculation
+  function: Decomposes the remaining carbamate at about 4 bar, condenses it with process water and pumps it back to the HP
+    section.
+  equipment:
+  - id: E-501
+    name: LP decomposer / LP carbamate condenser (proposed id)
+    class: heat_exchanger
+    criticality: medium
+    tags: []
+    confidence: 0.4
+    sources:
+    - seed:notes
+    - doc:PROCESS_DESCRIPTION.md#LP recirculation
+    - doc:PROCESS_DESCRIPTION.md#Design basis
+    - tags:FIC-502.PV
+  - id: FV-502
+    name: Process water control valve (FIC-502)
+    class: control_valve
+    criticality: low
+    tags:
+    - FIC-502.PV
+    - FIC-502.SP
+    - FIC-502.OP
+    - FIC-502.MODE
+    confidence: 0.95
+    sources:
+    - seed:FV-502
+    - tags:FIC-502.OP
+  - id: T-501
+    name: Carbamate tank
+    class: storage_tank
+    criticality: medium
+    tags:
+    - LIC-501.PV
+    - FI-501
+    confidence: 0.95
+    sources:
+    - seed:T-501
+    - tags:LIC-501.PV
+    - doc:PROCESS_DESCRIPTION.md#LP recirculation
+  - id: LV-501
+    name: Carbamate recycle final element (LIC-501), described as carbamate pump
+    class: control_valve
+    criticality: medium
+    tags:
+    - LIC-501.SP
+    - LIC-501.OP
+    - LIC-501.MODE
+    confidence: 0.7
+    sources:
+    - seed:LV-501
+    - tags:LIC-501.OP
+  confidence: 0.85
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#LP recirculation
+  - seed:T-501
+- id: evaporation
+  name: Evaporation
+  function: Buffers the urea solution and concentrates it to a 99.7 wt% melt in a vacuum evaporator.
+  equipment:
+  - id: T-601
+    name: Urea solution tank
+    class: storage_tank
+    criticality: medium
+    tags:
+    - LIC-601.PV
+    - FI-601
+    confidence: 0.95
+    sources:
+    - seed:T-601
+    - tags:LIC-601.PV
+    - doc:PROCESS_DESCRIPTION.md#LP recirculation
+  - id: LV-601
+    name: Evaporator feed valve (LIC-601)
+    class: control_valve
+    criticality: medium
+    tags:
+    - LIC-601.SP
+    - LIC-601.OP
+    - LIC-601.MODE
+    confidence: 0.95
+    sources:
+    - seed:LV-601
+    - tags:LIC-601.OP
+  - id: E-701
+    name: Vacuum evaporator
+    class: heat_exchanger
+    criticality: high
+    tags:
+    - TIC-701.PV
+    - PIC-701.PV
+    - FI-701
+    - FI-702
+    - AI-701
+    - AI-702
+    confidence: 0.95
+    sources:
+    - seed:E-701
+    - tags:TIC-701.PV
+    - doc:PROCESS_DESCRIPTION.md#Evaporation
+  - id: TV-701
+    name: Evaporator LP steam valve (TIC-701)
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-701.SP
+    - TIC-701.OP
+    - TIC-701.MODE
+    confidence: 0.95
+    sources:
+    - seed:TV-701
+    - tags:TIC-701.OP
+  - id: PV-701
+    name: Evaporator vacuum valve (PIC-701)
+    class: control_valve
+    criticality: medium
+    tags:
+    - PIC-701.SP
+    - PIC-701.OP
+    - PIC-701.MODE
+    confidence: 0.95
+    sources:
+    - seed:PV-701
+    - tags:PIC-701.OP
+  confidence: 0.85
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Evaporation
+  - seed:T-601
+  - seed:E-701
+feeds:
+- from: FV-101
+  to: K-101
+- from: K-101
+  to: E-201
+- from: T-100
+  to: FV-102
+- from: FV-102
+  to: E-202
+- from: R-201
+  to: E-201
+- from: FV-301
+  to: E-201
+- from: E-201
+  to: E-202
+- from: E-202
+  to: R-201
+- from: E-202
+  to: D-401
+- from: D-401
+  to: PV-401
+- from: E-201
+  to: LV-301
+- from: LV-301
+  to: E-501
+- from: FV-502
+  to: E-501
+- from: E-501
+  to: T-501
+- from: T-501
+  to: LV-501
+- from: LV-501
+  to: E-202
+- from: E-501
+  to: T-601
+- from: T-601
+  to: LV-601
+- from: LV-601
+  to: E-701
+- from: TV-701
+  to: E-701
+- from: E-701
+  to: PV-701

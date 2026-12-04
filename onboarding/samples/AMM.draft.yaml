@@ -1,0 +1,346 @@
+# DRAFT registry for plant AMM, written by the onboarding agent for human review.
+# Not reviewed. Items carry sources and confidence; see AMM.draft.review.md.
+plant: AMM
+units:
+- id: makeup
+  name: Makeup gas
+  function: Compresses fresh H2/N2 makeup gas and meters it into the synthesis loop at the separator.
+  equipment:
+  - id: K-401
+    name: Makeup gas compressor
+    class: compressor
+    criticality: high
+    tags:
+    - AI-101
+    - AI-102
+    - AI-103
+    - JI-101
+    - AIC-502.SP
+    - AIC-502.OP
+    - AIC-502.MODE
+    components:
+    - id: bearing
+      name: Compressor bearings
+      type: bearing
+      tags: []
+      confidence: 0.5
+      sources:
+      - seed:K-401
+    - id: seal
+      name: Compressor shaft seals
+      type: seal
+      tags: []
+      confidence: 0.5
+      sources:
+      - seed:K-401
+    confidence: 0.9
+    sources:
+    - seed:K-401
+    - tags:JI-101
+  - id: FV-101
+    name: Makeup gas flow control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - FIC-101.PV
+    - FIC-101.SP
+    - FIC-101.OP
+    - FIC-101.MODE
+    confidence: 0.95
+    sources:
+    - seed:FV-101
+    - tags:FIC-101.OP
+  confidence: 0.8
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Unit and flowsheet
+  - seed:K-401
+  - seed:FV-101
+  - tags:FIC-101.PV
+- id: recycle
+  name: Recycle compression
+  function: Recirculates separator vapour to the converter and sets the converter feed flow through compressor speed.
+  equipment:
+  - id: K-402
+    name: Recycle compressor
+    class: compressor
+    criticality: high
+    tags:
+    - SIC-201.PV
+    - SIC-201.SP
+    - FI-201
+    - JI-201
+    components:
+    - id: bearing
+      name: Compressor bearings
+      type: bearing
+      tags: []
+      confidence: 0.5
+      sources:
+      - seed:K-402
+    - id: seal
+      name: Compressor shaft seals
+      type: seal
+      tags: []
+      confidence: 0.5
+      sources:
+      - seed:K-402
+    confidence: 0.95
+    sources:
+    - seed:K-402
+    - doc:PROCESS_DESCRIPTION.md#Recycle compressor
+    - tags:SIC-201.PV
+  confidence: 0.9
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Unit and flowsheet
+  - doc:PROCESS_DESCRIPTION.md#Recycle compressor
+  - seed:K-402
+- id: synthesis
+  name: Ammonia converter
+  function: Converts H2 and N2 to ammonia over three quench-cooled adiabatic catalyst beds with feed/effluent preheat.
+  equipment:
+  - id: R-501
+    name: Three-bed quench ammonia converter
+    class: reactor
+    criticality: high
+    tags:
+    - PI-201
+    - TI-300
+    - AI-301
+    components:
+    - id: bed1
+      name: Catalyst bed 1
+      type: catalyst_bed
+      tags:
+      - TIC-301.PV
+      - TI-311
+      - TI-312
+      confidence: 0.95
+      sources:
+      - doc:PROCESS_DESCRIPTION.md#Converter
+      - tags:TIC-301.PV
+      - tags:TI-311
+      - tags:TI-312
+    - id: bed2
+      name: Catalyst bed 2
+      type: catalyst_bed
+      tags:
+      - TIC-302.PV
+      - TI-321
+      - TI-322
+      confidence: 0.95
+      sources:
+      - doc:PROCESS_DESCRIPTION.md#Converter
+      - tags:TIC-302.PV
+      - tags:TI-321
+      - tags:TI-322
+    - id: bed3
+      name: Catalyst bed 3
+      type: catalyst_bed
+      tags:
+      - TIC-303.PV
+      - TI-331
+      - TI-332
+      confidence: 0.95
+      sources:
+      - doc:PROCESS_DESCRIPTION.md#Converter
+      - tags:TIC-303.PV
+      - tags:TI-331
+    confidence: 0.95
+    sources:
+    - seed:R-501
+    - doc:PROCESS_DESCRIPTION.md#Converter
+  - id: TV-301
+    name: Bed 1 quench valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-301.SP
+    - TIC-301.OP
+    - TIC-301.MODE
+    - TV-301.POS
+    confidence: 0.95
+    sources:
+    - seed:TV-301
+    - tags:TIC-301.OP
+    - doc:PROCESS_DESCRIPTION.md#Converter
+  - id: TV-302
+    name: Bed 2 quench valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-302.SP
+    - TIC-302.OP
+    - TIC-302.MODE
+    - TV-302.POS
+    confidence: 0.95
+    sources:
+    - seed:TV-302
+    - tags:TIC-302.OP
+    - doc:PROCESS_DESCRIPTION.md#Converter
+  - id: TV-303
+    name: Bed 3 quench valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-303.SP
+    - TIC-303.OP
+    - TIC-303.MODE
+    - TV-303.POS
+    confidence: 0.95
+    sources:
+    - seed:TV-303
+    - tags:TIC-303.OP
+    - doc:PROCESS_DESCRIPTION.md#Converter
+  - id: H-502
+    name: Feed/effluent preheater
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-301
+    - TI-401
+    confidence: 0.95
+    sources:
+    - seed:H-502
+    - doc:PROCESS_DESCRIPTION.md#Converter
+  confidence: 0.9
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Converter
+  - seed:R-501
+  - seed:H-502
+- id: heat_recovery
+  name: Effluent heat recovery and cooling
+  function: Cools converter effluent by raising LP steam, heating recycle gas and finally rejecting heat to cooling water.
+  equipment:
+  - id: H-501
+    name: LP steam generator
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-402
+    - FI-401
+    confidence: 0.9
+    sources:
+    - seed:H-501
+    - doc:PROCESS_DESCRIPTION.md#Heat recovery and separation
+    - tags:FI-401
+  - id: E-503
+    name: Gas/gas interchanger
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-403
+    confidence: 0.9
+    sources:
+    - seed:E-503
+    - doc:PROCESS_DESCRIPTION.md#Heat recovery and separation
+    - tags:TI-403
+  - id: H-583
+    name: Water cooler
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-404
+    - TI-405
+    - TI-406
+    confidence: 0.95
+    sources:
+    - seed:H-583
+    - doc:PROCESS_DESCRIPTION.md#Heat recovery and separation
+    - tags:TI-404
+  confidence: 0.9
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Heat recovery and separation
+  - seed:H-501
+  - seed:E-503
+  - seed:H-583
+- id: separation
+  name: Ammonia separation, product and purge
+  function: Separates condensed liquid ammonia from loop gas, withdraws it on level control and purges inerts.
+  equipment:
+  - id: V-502
+    name: Ammonia separator
+    class: vessel
+    criticality: high
+    tags:
+    - PI-501
+    - TI-501
+    - LIC-501.PV
+    - FI-502
+    - AI-501
+    - AIC-502.PV
+    - AI-503
+    confidence: 0.95
+    sources:
+    - seed:V-502
+    - doc:PROCESS_DESCRIPTION.md#Heat recovery and separation
+    - tags:LIC-501.PV
+  - id: LV-501
+    name: Liquid ammonia product level valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - LIC-501.SP
+    - LIC-501.OP
+    - LIC-501.MODE
+    - LV-501.POS
+    confidence: 0.95
+    sources:
+    - seed:LV-501
+    - tags:LIC-501.OP
+  - id: FV-503
+    name: Purge gas flow control valve
+    class: control_valve
+    criticality: low
+    tags:
+    - FIC-503.PV
+    - FIC-503.SP
+    - FIC-503.OP
+    - FIC-503.MODE
+    confidence: 0.95
+    sources:
+    - seed:FV-503
+    - tags:FIC-503.OP
+  confidence: 0.9
+  sources:
+  - doc:PROCESS_DESCRIPTION.md#Heat recovery and separation
+  - doc:PROCESS_DESCRIPTION.md#Unit and flowsheet
+  - seed:V-502
+feeds:
+- from: K-401
+  to: FV-101
+- from: FV-101
+  to: V-502
+- from: V-502
+  to: K-402
+- from: K-402
+  to: E-503
+- from: E-503
+  to: H-502
+- from: E-503
+  to: TV-301
+- from: E-503
+  to: TV-302
+- from: E-503
+  to: TV-303
+- from: H-502
+  to: R-501
+- from: TV-301
+  to: R-501
+- from: TV-302
+  to: R-501
+- from: TV-303
+  to: R-501
+- from: R-501
+  to: H-502
+- from: H-502
+  to: H-501
+- from: H-501
+  to: E-503
+- from: E-503
+  to: H-583
+- from: H-583
+  to: V-502
+- from: V-502
+  to: LV-501
+- from: V-502
+  to: FV-503

@@ -39,8 +39,9 @@ def test_validator_checks_kpis(tmp_path):
     good = {"id": "prod", "plant": plant, "name": "Production", "category": "production", "units": "t/d",
             "expression": f"{{{tag}}} * 24"}
     (root / "kpis.yaml").write_text(yaml.safe_dump({"kpis": [good]}))
-    sim = {plant: {t for u in reg.units for e in u.equipment for t in e.tags + [x for c in e.components
-                                                                                 for x in c.tags]}}
+    sim = {code: {t for u in r.units for e in u.equipment for t in e.tags + [x for c in e.components
+                                                                              for x in c.tags]}
+           for code, r in load_pack(root).registries.items()}
     assert validate_pack(load_pack(root), sim).ok
 
     bad = [good,                                                                 # duplicate id
