@@ -28,8 +28,8 @@ so be explicit about what you are unsure of.
 
 Rules for the registry:
 1. Equipment ids: use the equipment numbers from the seed whenever the seed has them. Seed rows labelled \
-"control valve driven by <loop>" are control valves. If the documents clearly describe equipment the seed lacks \
-and that you need, propose an id that follows the plant's numbering, give it confidence 0.5 or lower and say so \
+"control valve driven by <loop>" are control valves. If the documents or the seed notes clearly describe \
+equipment that has no number (or that the seed lacks) and that you need, propose an id that follows the plant's numbering, give it confidence 0.5 or lower and say so \
 in the review list. Do not invent equipment no source supports.
 2. Equipment class: one code from the class list. Criticality: high for main rotating machines and the main \
 process vessels and reactors, medium otherwise, low for minor items.
@@ -92,6 +92,41 @@ class DraftResult:
     errors_by_attempt: list[list[str]] = field(default_factory=list)
 
 
+def output_schema() -> dict:
+    """JSON schema sent to the model: DraftOutput, with `sources` and `confidence` required on every registry item
+    (they are optional in the pack format, which also holds reviewed registries). Numeric bounds and defaults are
+    dropped (not supported by structured outputs); the response is validated against DraftOutput afterwards."""
+    schema = DraftOutput.model_json_schema()
+
+    def clean(node):
+        if isinstance(node, dict):
+            for k in ("minimum", "maximum", "default", "title"):
+                node.pop(k, None)
+            for v in node.values():
+                clean(v)
+        elif isinstance(node, list):
+            for v in node:
+                clean(v)
+
+    clean(schema)
+    for d in schema.get("$defs", {}).values():
+        props = d.get("properties", {})
+        if "sources" in props and "confidence" in props:
+            props["confidence"] = {"type": "number", "description": "0 to 1"}
+            d["required"] = sorted(set(d.get("required", [])) | {"sources", "confidence"})
+    return schema
+
+
+def missing_provenance(reg: PlantRegistry) -> list[str]:
+    errors = []
+    for u in reg.units:
+        items = [(f"unit {u.id}", u)] + [(f"equipment {e.id}", e) for e in u.equipment] + \
+            [(f"component {e.id}/{c.id}", c) for e in u.equipment for c in e.components]
+        errors += [f"{name} has no sources or no confidence" for name, it in items
+                   if not it.sources or it.confidence is None]
+    return errors
+
+
 def assemble(out: DraftOutput) -> tuple[PlantRegistry, list[str]]:
     """Put each tag on its owner. Returns the registry and any assignment errors."""
     reg = copy.deepcopy(out.registry)
@@ -135,8 +170,8 @@ def claude_caller(budget, effort: str = "high") -> Caller:
         with client.messages.stream(
             model=MODEL, max_tokens=64000,
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            messages=messages, thinking={"type": "adaptive"}, output_config={"effort": effort},
-            output_format=DraftOutput,
+            messages=messages, thinking={"type": "adaptive"},
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": output_schema()}},
         ) as stream:
             msg = stream.get_final_message()
         usd = budget.charge(msg.model, msg.usage, note=f"onboarding draft ({msg.stop_reason})")
@@ -145,7 +180,7 @@ def claude_caller(budget, effort: str = "high") -> Caller:
             raise RuntimeError(f"model declined: {msg.stop_details}")
         if msg.stop_reason == "max_tokens":
             return None, text, usd
-        return getattr(msg, "parsed_output", None) or DraftOutput.model_validate_json(text), text, usd
+        return DraftOutput.model_validate_json(text), text, usd
 
     return call
 
@@ -175,7 +210,7 @@ def draft(pack: Pack, inp: OnboardingInputs, call: Caller, max_attempts: int = M
             out.registry.plant = inp.plant
             reg, errors = assemble(out)
             report = check(pack, inp.plant, reg, sim_tags)
-            report.errors[:0] = errors
+            report.errors[:0] = errors + missing_provenance(reg)
         history.append(list(report.errors))
         if report.ok:
             return DraftResult(reg, out.tag_assignments, out.review, report, attempt, usd, history)

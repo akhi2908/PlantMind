@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from onboarding.agent import DraftFailed, DraftOutput, TagAssignment, draft
+from onboarding.agent import (DraftFailed, DraftOutput, TagAssignment, assemble, draft, missing_provenance,
+                             output_schema)
 from onboarding.compare import compare, load_registry, tag_owners
 from onboarding.draft import registry_yaml, review_md
 from onboarding.inputs import OnboardingInputs, default_documents, gather, render
@@ -25,10 +26,12 @@ def _reference_output(plant="AMM") -> DraftOutput:
         owners.update({t: e.id for t in e.tags})
         owners.update({t: f"{e.id}/{c.id}" for c in e.components for t in c.tags})
     reg = ref.model_copy(deep=True)
-    for e in (e for u in reg.units for e in u.equipment):
-        e.tags = []
-        for c in e.components:
-            c.tags = []
+    for u in reg.units:
+        u.sources, u.confidence = ["doc:test"], 0.8
+        for e in u.equipment:
+            e.tags, e.sources, e.confidence = [], ["seed:" + e.id], 0.9
+            for c in e.components:
+                c.tags, c.sources, c.confidence = [], ["doc:test"], 0.5
     return DraftOutput(registry=reg, review=[],
                        tag_assignments=[TagAssignment(tag=t, owner=o, confidence=0.9, sources=["seed"])
                                         for t, o in owners.items()])
@@ -60,6 +63,17 @@ def test_feedback_loop_fixes_errors():
     text = registry_yaml(res, "DRAFT")
     assert text.startswith("# DRAFT") and "class:" in text
     assert "| " in review_md(res, "AMM")
+
+
+def test_schema_requires_provenance_and_loop_checks_it():
+    schema = output_schema()
+    eq = schema["$defs"]["EquipmentSpec"]
+    assert {"sources", "confidence"} <= set(eq["required"]) and "minimum" not in str(schema)
+    out = _reference_output()
+    out.registry.units[0].equipment[0].sources = []
+    reg, _ = assemble(out)
+    assert missing_provenance(reg) == [f"equipment {out.registry.units[0].equipment[0].id} has no sources or no "
+                                       "confidence"]
 
 
 def test_gives_up_after_max_attempts():

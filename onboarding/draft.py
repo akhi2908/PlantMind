@@ -24,12 +24,23 @@ from onboarding.inputs import gather
 BUDGET = Budget("onboarding", cap_usd=5)
 
 
+def _provenance_last(d: dict) -> dict:
+    """Readable order for reviewers: the item first, its sources and confidence after."""
+    return {k: v for k, v in d.items() if k not in ("sources", "confidence")} | \
+        {k: d[k] for k in ("confidence", "sources") if k in d}
+
+
 def registry_yaml(res: DraftResult, header: str) -> str:
     data = res.registry.model_dump(by_alias=True, exclude_none=True, mode="json")
-    for u in data["units"]:
-        for e in u["equipment"]:
+    for i, u in enumerate(data["units"]):
+        for j, e in enumerate(u["equipment"]):
             if not e.get("components"):
                 e.pop("components", None)
+            e["components"] = [_provenance_last(c) for c in e.get("components", [])] or None
+            if e["components"] is None:
+                del e["components"]
+            u["equipment"][j] = _provenance_last(e)
+        data["units"][i] = _provenance_last(u)
     comment = "".join(f"# {line}\n" if line else "#\n" for line in header.splitlines())
     return comment + yaml.safe_dump(data, sort_keys=False, width=120, allow_unicode=True)
 

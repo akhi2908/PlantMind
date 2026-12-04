@@ -56,7 +56,9 @@ class Pack:
 def load_pack(root: str | Path) -> Pack:
     root = Path(root)
     manifest = PackManifest(**_yaml(root / "pack.yaml"))
-    registries = {p.code: PlantRegistry(**_yaml(root / "registry" / f"{p.code}.yaml")) for p in manifest.plants}
+    # A plant may have no registry yet while it is being onboarded; the validator reports it.
+    registries = {p.code: PlantRegistry(**_yaml(f)) for p in manifest.plants
+                  if (f := root / "registry" / f"{p.code}.yaml").exists()}
     fm_path = root / "failure_modes.yaml"
     fms = FailureModesFile(**_yaml(fm_path)) if fm_path.exists() else FailureModesFile(failure_modes=[])
     kpi_path = root / "kpis.yaml"
@@ -138,6 +140,9 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
     codes = [p.code for p in pack.manifest.plants]
     if len(set(codes)) != len(codes):
         rep.errors.append("duplicate plant codes in pack.yaml")
+    for c in codes:
+        if c not in pack.registries:
+            rep.errors.append(f"plant {c} has no registry (registry/{c}.yaml)")
     for feed in pack.manifest.feeds:
         for c in (feed.from_plant, feed.to_plant):
             if c not in codes:
