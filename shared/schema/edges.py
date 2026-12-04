@@ -38,6 +38,10 @@ class EdgeType(StrEnum):
     FITS = "fits"                    # spare part > equipment/component
     PROPOSED_FOR = "proposed_for"    # proposal > case
     RESULTED_IN = "resulted_in"      # proposal > work order (after approval)
+    EXPLAINED_BY = "explained_by"    # alert > what explains it: the setpoint/mode tag of an operator change, or an
+                                     # earlier alert it follows from (e.g. in a feeding plant). props: kind
+                                     # ('operator_action' | 'upstream_alert'), event_time, lag_minutes, and for
+                                     # operator actions previous, value
 
 
 ASSETS = {N.PLANT, N.UNIT, N.EQUIPMENT, N.COMPONENT}
@@ -64,6 +68,7 @@ EDGE_ENDPOINTS: dict[EdgeType, set[tuple[NodeType, NodeType]]] = {
     EdgeType.FITS: {(N.SPARE_PART, N.EQUIPMENT), (N.SPARE_PART, N.COMPONENT)},
     EdgeType.PROPOSED_FOR: {(N.PROPOSAL, N.CASE)},
     EdgeType.RESULTED_IN: {(N.PROPOSAL, N.WORK_ORDER)},
+    EdgeType.EXPLAINED_BY: {(N.ALERT, N.TAG), (N.ALERT, N.ALERT)},
 }
 
 
