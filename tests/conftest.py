@@ -1,4 +1,5 @@
-"""Test fixtures. DB tests use a separate database (plantmind_test), reset once per test session.
+"""Test fixtures. DB tests use a separate database, `<dev database>_test` (e.g. plantmind_test), reset once
+per test session.
 
 Start the database first: docker compose up -d db
 """
@@ -13,7 +14,7 @@ import pandas as pd
 import psycopg
 import pytest
 
-from shared.db import connect, migrate, reset
+from shared.db import connect, ensure_database, migrate, reset
 from shared.schema.nodes import TagRole
 from shared.schema.timeseries import TagSpec
 from simulator_service.adapters.base import RunData
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "packs" / "ammonia_urea"
 DEFAULT_AMM_RUN = ROOT.parent / "ProcessSimulator" / "AmmoniaSim" / "runs" / "demo"
 ADMIN_URL = os.environ.get("PLANTMIND_DATABASE_URL", "postgresql://plantmind:plantmind@localhost:5433/plantmind")
-TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + "/plantmind_test"
+TEST_URL = ADMIN_URL + "_test"
 
 
 def amm_run_dir() -> Path | None:
@@ -42,9 +43,7 @@ def amm_run() -> Path:
 @pytest.fixture(scope="session")
 def db_url() -> str:
     try:
-        with psycopg.connect(ADMIN_URL, autocommit=True) as c:
-            if not c.execute("SELECT 1 FROM pg_database WHERE datname = 'plantmind_test'").fetchone():
-                c.execute("CREATE DATABASE plantmind_test")
+        ensure_database(TEST_URL)
     except psycopg.OperationalError:
         pytest.skip("database not running (docker compose up -d db)")
     with connect(TEST_URL) as c:

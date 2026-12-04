@@ -1,6 +1,6 @@
 """Postgres connections and migrations. One database holds time series, graph and text chunks.
 
-    python -m shared.db migrate      # apply shared/migrations/*.sql in order
+    python -m shared.db migrate      # create the database if needed, apply shared/migrations/*.sql in order
 """
 from __future__ import annotations
 
@@ -21,6 +21,15 @@ def database_url() -> str:
 
 def connect(url: str | None = None, autocommit: bool = True) -> psycopg.Connection:
     return psycopg.connect(url or database_url(), autocommit=autocommit, row_factory=dict_row)
+
+
+def ensure_database(url: str | None = None) -> None:
+    """Create the database named in the URL if it doesn't exist (each parallel track uses its own)."""
+    url = url or database_url()
+    base, name = url.rsplit("/", 1)
+    with psycopg.connect(f"{base}/postgres", autocommit=True) as c:
+        if not c.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+            c.execute(f'CREATE DATABASE "{name}"')
 
 
 def migrate(conn: psycopg.Connection) -> list[str]:
@@ -46,6 +55,7 @@ def reset(conn: psycopg.Connection) -> None:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "migrate"
+    ensure_database()
     with connect() as c:
         if cmd == "reset":
             reset(c)
