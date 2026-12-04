@@ -4,15 +4,18 @@
 """
 from __future__ import annotations
 
+import ast
+import math
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
-from shared.schema.pack import (EquipmentClass, FailureModesFile, GenericFailureMode, PackManifest,
-                                PlantRegistry)
+from shared.schema.pack import (EquipmentClass, FailureModesFile, GenericFailureMode, KpisFile, KpiSpec,
+                                PackManifest, PlantRegistry)
 
 STANDARD = Path(__file__).parent / "standard"
 
@@ -36,6 +39,7 @@ class Pack:
     manifest: PackManifest
     registries: dict[str, PlantRegistry]
     failure_modes: FailureModesFile
+    kpis: KpisFile = field(default_factory=lambda: KpisFile(kpis=[]))
 
     @property
     def name(self) -> str:
@@ -55,7 +59,65 @@ def load_pack(root: str | Path) -> Pack:
     registries = {p.code: PlantRegistry(**_yaml(root / "registry" / f"{p.code}.yaml")) for p in manifest.plants}
     fm_path = root / "failure_modes.yaml"
     fms = FailureModesFile(**_yaml(fm_path)) if fm_path.exists() else FailureModesFile(failure_modes=[])
-    return Pack(root, manifest, registries, fms)
+    kpi_path = root / "kpis.yaml"
+    kpis = KpisFile(**_yaml(kpi_path)) if kpi_path.exists() else KpisFile(kpis=[])
+    return Pack(root, manifest, registries, fms, kpis)
+
+
+# ---------- KPI expressions ----------
+
+_TAG_REF = re.compile(r"\{([^{}]+)\}")
+_FUNCS = {"min": min, "max": max, "abs": abs}
+_ALLOWED = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Name, ast.Load, ast.Call, ast.Add, ast.Sub,
+            ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd)
+
+
+class KpiExpressionError(ValueError):
+    pass
+
+
+def _compile_kpi(kpi: KpiSpec) -> tuple[ast.Expression, dict[str, tuple[str, str]]]:
+    """Parse a KPI expression. Returns the AST and {placeholder: (plant, tag)}."""
+    refs: dict[str, tuple[str, str]] = {}
+
+    def sub(m: re.Match) -> str:
+        plant, _, tag = m[1].strip().rpartition(":")
+        name = f"_t{len(refs)}"
+        refs[name] = (plant or kpi.plant, tag)
+        return name
+
+    try:
+        tree = ast.parse(_TAG_REF.sub(sub, kpi.expression), mode="eval")
+    except SyntaxError as e:
+        raise KpiExpressionError(f"KPI {kpi.id}: cannot parse expression: {e.msg}") from None
+    for node in ast.walk(tree):
+        if not isinstance(node, _ALLOWED):
+            raise KpiExpressionError(f"KPI {kpi.id}: {type(node).__name__} is not allowed in an expression")
+        if isinstance(node, ast.Name) and node.id not in refs and node.id not in _FUNCS:
+            raise KpiExpressionError(f"KPI {kpi.id}: unknown name {node.id!r} (write tags in braces)")
+        if isinstance(node, ast.Call) and not (isinstance(node.func, ast.Name) and node.func.id in _FUNCS):
+            raise KpiExpressionError(f"KPI {kpi.id}: only min, max and abs may be called")
+        if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
+            raise KpiExpressionError(f"KPI {kpi.id}: only numbers may appear as constants")
+    if not refs:
+        raise KpiExpressionError(f"KPI {kpi.id}: expression uses no tags")
+    return tree, refs
+
+
+def kpi_tags(kpi: KpiSpec) -> list[tuple[str, str]]:
+    """(plant, tag) pairs a KPI reads, in order of first use."""
+    return list(dict.fromkeys(_compile_kpi(kpi)[1].values()))
+
+
+def evaluate_kpi(kpi: KpiSpec, values: dict[tuple[str, str], float]) -> float:
+    """Evaluate a KPI on one set of time-aligned values keyed by (plant, tag). NaN if a value is missing or
+    the result is undefined (e.g. division by zero)."""
+    tree, refs = _compile_kpi(kpi)
+    env = {name: values.get(key, math.nan) for name, key in refs.items()}
+    try:
+        return float(eval(compile(tree, kpi.id, "eval"), {"__builtins__": {}, **_FUNCS}, env))
+    except (ZeroDivisionError, OverflowError, ValueError):
+        return math.nan
 
 
 @dataclass
@@ -134,6 +196,24 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
             for term in fm.signature:
                 if term.tag not in simulator_tags.get(fm.plant, set()):
                     rep.errors.append(f"failure mode {fm.id}: signature tag {term.tag} is not a simulator tag")
+    seen_kpi = set()
+    for kpi in pack.kpis.kpis:
+        if kpi.id in seen_kpi:
+            rep.errors.append(f"duplicate KPI {kpi.id}")
+        seen_kpi.add(kpi.id)
+        if kpi.plant not in equipment_by_plant:
+            rep.errors.append(f"KPI {kpi.id}: unknown plant {kpi.plant}")
+            continue
+        try:
+            refs = kpi_tags(kpi)
+        except KpiExpressionError as e:
+            rep.errors.append(str(e))
+            continue
+        for plant, tag in refs:
+            if plant not in equipment_by_plant:
+                rep.errors.append(f"KPI {kpi.id}: unknown plant {plant} in {{{plant}:{tag}}}")
+            elif simulator_tags is not None and tag not in simulator_tags.get(plant, set()):
+                rep.errors.append(f"KPI {kpi.id}: tag {plant}:{tag} is not a simulator tag")
     return rep
 
 

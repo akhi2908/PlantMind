@@ -2,6 +2,18 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-04: KPI section of the pack format (track A)
+
+**Decision.** KPIs live in an optional `kpis.yaml` in the pack (`KpisFile` in `shared/schema/pack.py`). Each KPI
+has a plant, category (production, efficiency, energy, quality, emissions), units, `better` (higher or lower), an
+optional target, an `aggregate` over the reporting period, and an `expression`: arithmetic over tags in braces
+(`{FI-702} * 24`, `{AMM:FI-401}` for another plant's tag; functions min, max, abs only). `shared.packs` parses
+expressions with a whitelisted AST (`kpi_tags`, `evaluate_kpi`) and the validator checks plants and tags.
+
+**Consequences.** KPIs that need more than arithmetic on time-aligned tag values (e.g. lab-only quantities or
+cumulative counters) need a format change later. Evaluating KPIs over time (which resample, which period) belongs
+to analytics.
+
 ## 2026-12-04: Running phase 1
 
 **Decision.** Phase 1 runs as three Claude Code sessions the user opens, one per track, each in its own git worktree, branch and database (`plantmind_a/b/c`; tests use `<database>_test`). Briefs are in `docs/tracks/`. Each track owns some contracts and changes them in a small PR that merges first. The user merges PRs. LLM spend for offline jobs goes through `shared.llm_budget` (a ledger and a cap per job): docgen $10, onboarding $5 to start. Prices: Opus 5.5 at $4 / $20 per million tokens, batch half.
