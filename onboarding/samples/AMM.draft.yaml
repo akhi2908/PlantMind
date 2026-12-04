@@ -1,0 +1,252 @@
+# DRAFT registry for plant AMM, written by the onboarding agent for human review.
+# Not reviewed. Items carry sources and confidence; see AMM.draft.review.md.
+plant: AMM
+units:
+- sources: []
+  id: makeup
+  name: Makeup gas
+  function: Compresses fresh H2/N2 makeup gas and meters it into the synthesis loop at the separator.
+  equipment:
+  - sources: []
+    id: K-401
+    name: Makeup gas compressor
+    class: compressor
+    criticality: high
+    tags:
+    - AI-101
+    - AI-102
+    - AI-103
+    - JI-101
+    - AIC-502.SP
+    - AIC-502.OP
+    - AIC-502.MODE
+    components:
+    - sources: []
+      id: brg
+      name: Compressor bearings
+      type: bearing
+      tags: []
+    - sources: []
+      id: seal
+      name: Compressor shaft seal
+      type: seal
+      tags: []
+  - sources: []
+    id: FV-101
+    name: Makeup gas flow control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - FIC-101.PV
+    - FIC-101.SP
+    - FIC-101.OP
+    - FIC-101.MODE
+- sources: []
+  id: recycle
+  name: Recycle compression
+  function: Recirculates separator vapour around the loop as converter feed, with flow set by compressor speed.
+  equipment:
+  - sources: []
+    id: K-402
+    name: Recycle compressor
+    class: compressor
+    criticality: high
+    tags:
+    - SIC-201.PV
+    - SIC-201.SP
+    - FI-201
+    - JI-201
+    components:
+    - sources: []
+      id: brg
+      name: Compressor bearings
+      type: bearing
+      tags: []
+    - sources: []
+      id: seal
+      name: Compressor shaft seal
+      type: seal
+      tags: []
+- sources: []
+  id: synthesis
+  name: Ammonia converter
+  function: Converts H2 and N2 to NH3 over three adiabatic quench-cooled catalyst beds with feed/effluent preheat.
+  equipment:
+  - sources: []
+    id: TV-301
+    name: Quench 1 control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-301.SP
+    - TIC-301.OP
+    - TIC-301.MODE
+    - TV-301.POS
+  - sources: []
+    id: TV-302
+    name: Quench 2 control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-302.SP
+    - TIC-302.OP
+    - TIC-302.MODE
+    - TV-302.POS
+  - sources: []
+    id: TV-303
+    name: Quench 3 control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - TIC-303.SP
+    - TIC-303.OP
+    - TIC-303.MODE
+    - TV-303.POS
+  - sources: []
+    id: H-502
+    name: Feed/effluent preheater
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-301
+    - TI-401
+  - sources: []
+    id: R-501
+    name: Three-bed quench converter
+    class: reactor
+    criticality: high
+    tags:
+    - PI-201
+    - TI-300
+    - TI-332
+    - AI-301
+    components:
+    - sources: []
+      id: bed1
+      name: Catalyst bed 1
+      type: catalyst_bed
+      tags:
+      - TIC-301.PV
+      - TI-311
+      - TI-312
+    - sources: []
+      id: bed2
+      name: Catalyst bed 2
+      type: catalyst_bed
+      tags:
+      - TIC-302.PV
+      - TI-321
+      - TI-322
+    - sources: []
+      id: bed3
+      name: Catalyst bed 3
+      type: catalyst_bed
+      tags:
+      - TIC-303.PV
+      - TI-331
+- sources: []
+  id: heat_recovery
+  name: Effluent heat recovery and cooling
+  function: Cools the converter effluent by raising LP steam, heating recycle gas and cooling water so that ammonia condenses.
+  equipment:
+  - sources: []
+    id: H-501
+    name: Steam generator
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-402
+    - FI-401
+  - sources: []
+    id: E-503
+    name: Interchanger
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-403
+  - sources: []
+    id: H-583
+    name: Water cooler
+    class: heat_exchanger
+    criticality: medium
+    tags:
+    - TI-404
+    - TI-405
+    - TI-406
+- sources: []
+  id: separation
+  name: Ammonia separation
+  function: Separates condensed liquid ammonia product from loop gas and purges inerts.
+  equipment:
+  - sources: []
+    id: V-502
+    name: Ammonia separator
+    class: vessel
+    criticality: high
+    tags:
+    - PI-501
+    - TI-501
+    - LIC-501.PV
+    - FI-502
+    - AI-501
+    - AIC-502.PV
+    - AI-503
+  - sources: []
+    id: LV-501
+    name: Liquid ammonia product level control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - LIC-501.SP
+    - LIC-501.OP
+    - LIC-501.MODE
+    - LV-501.POS
+  - sources: []
+    id: FV-503
+    name: Purge gas flow control valve
+    class: control_valve
+    criticality: medium
+    tags:
+    - FIC-503.PV
+    - FIC-503.SP
+    - FIC-503.OP
+    - FIC-503.MODE
+feeds:
+- from: K-401
+  to: FV-101
+- from: FV-101
+  to: V-502
+- from: V-502
+  to: K-402
+- from: K-402
+  to: E-503
+- from: E-503
+  to: H-502
+- from: E-503
+  to: TV-301
+- from: E-503
+  to: TV-302
+- from: E-503
+  to: TV-303
+- from: H-502
+  to: R-501
+- from: TV-301
+  to: R-501
+- from: TV-302
+  to: R-501
+- from: TV-303
+  to: R-501
+- from: R-501
+  to: H-502
+- from: H-502
+  to: H-501
+- from: H-501
+  to: E-503
+- from: E-503
+  to: H-583
+- from: H-583
+  to: V-502
+- from: V-502
+  to: LV-501
+- from: V-502
+  to: FV-503
