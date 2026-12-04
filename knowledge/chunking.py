@@ -169,7 +169,7 @@ def embedding_text(title: str, chunk: Chunk) -> str:
     return f"{head}\n{chunk.text}"
 
 
-# ---------------------------------------------------------------- storage
+# ---------------------------------------------------------------- database
 
 def replace_chunks(conn: psycopg.Connection, doc_id: str, title: str, chunks: list[Chunk],
                    embedder: Embedder | None = None) -> int:
