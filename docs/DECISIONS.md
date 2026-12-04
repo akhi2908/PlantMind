@@ -148,6 +148,22 @@ Small decisions taken while building phase 0, not covered by the plan:
 
 **Consequences.** Subtle faults may be detected late or missed; detectors are tuned against the demo run's trends. Strategy outputs need their own logic (rules, models or an LLM over alert and work-order history). Changing which faults the demo shows means generating a new run upstream.
 
+## 2026-12-04: Alert explanations and remaining life in the schema (contract change, track B)
+
+**Context.** Track B labels alerts that follow operator setpoint or mode changes as expected responses, attributes
+alerts in a downstream plant to events or alerts in the feeding plant, separates data-quality and control-loop
+alerts from process alerts, and estimates remaining life on cases. Operator events are not graph nodes.
+
+**Decision.** `AlertProps` gains `category` (process, data_quality, control_loop; default process) and
+`explanation` (expected_response, upstream_plant, or None = unexplained). A new edge `explained_by` links an alert
+to the setpoint or mode tag of the operator change that explains it (props: kind, event_time, previous, value,
+lag_minutes) or to an earlier alert it follows from (e.g. in the feeding plant). `CaseProps` gains
+`remaining_life` (trend extrapolation to a limit, estimated at a stated plant time from past data only).
+
+**Consequences.** Explained alerts stay visible but open no case. Operator events stay derived from SP/MODE tags;
+the edge points at the tag and carries the event time. All new fields are optional, so existing writers are
+unaffected.
+
 ## Upstream requests (ProcessSimulator)
 
 - **Live mode** (ROADMAP option B): plants step in real time and accept setpoint changes. Until then, replay with a time shift (option A).

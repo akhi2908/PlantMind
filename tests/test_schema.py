@@ -67,3 +67,26 @@ def test_edge_endpoints():
         Edge(src="eq:AMM:R-501", dst="unit:AMM:loop", type=EdgeType.CONTAINS, provenance=from_pack("p"))
     with pytest.raises(ValidationError):
         Edge(src="case:CASE-000001", dst="fm:fouling", type=EdgeType.SUSPECTS, provenance=from_agent("a", 0.5))
+
+
+def test_alert_explanation_and_case_remaining_life():
+    a = from_analytic("x", 0.5)
+    n = Node(id="alert:ALR-000001", type=NodeType.ALERT, provenance=a, event_time=T,
+             props={"severity": "low", "detector": "x", "message": "m"})
+    assert n.props["category"] == "process" and n.props["explanation"] is None
+    Node(id="alert:ALR-000002", type=NodeType.ALERT, provenance=a, event_time=T,
+         props={"severity": "low", "detector": "x", "message": "m", "category": "data_quality",
+                "explanation": "upstream_plant"})
+    with pytest.raises(ValidationError):
+        Node(id="alert:ALR-000003", type=NodeType.ALERT, provenance=a, event_time=T,
+             props={"severity": "low", "detector": "x", "message": "m", "explanation": "because"})
+    Edge(src="alert:ALR-000002", dst="alert:ALR-000001", type=EdgeType.EXPLAINED_BY, provenance=a,
+         props={"kind": "upstream_alert", "lag_minutes": 12})
+    Edge(src="alert:ALR-000002", dst="tag:AMM:FIC-101.SP", type=EdgeType.EXPLAINED_BY, provenance=a)
+    with pytest.raises(ValidationError):
+        Edge(src="alert:ALR-000002", dst="eq:AMM:R-501", type=EdgeType.EXPLAINED_BY, provenance=a)
+    c = Node(id="case:CASE-000001", type=NodeType.CASE, provenance=a, event_time=T,
+             props={"title": "t", "remaining_life": {"tag_id": "tag:AMM:TI-404", "limit": 40.0, "estimated_at": T,
+                                                     "reaches_limit_at": T, "hours_left": 0.0,
+                                                     "rate_per_day": 1.5, "method": "linear"}})
+    assert c.typed_props().remaining_life.limit == 40.0

@@ -112,11 +112,38 @@ class DocumentProps(_Props):
     uri: str | None = Field(default=None, description="Source file, relative to the repo root, e.g. for citations")
 
 
+class AlertCategory(StrEnum):
+    PROCESS = "process"              # the process deviates from normal
+    DATA_QUALITY = "data_quality"    # the measurement is bad (outage, stuck value, spikes), not the process
+    CONTROL_LOOP = "control_loop"    # a control loop misbehaves (valve at its limit, oscillation)
+
+
+class AlertExplanation(StrEnum):
+    EXPECTED_RESPONSE = "expected_response"   # follows an operator setpoint or mode change; not a fault
+    UPSTREAM_PLANT = "upstream_plant"         # follows an event or alert in a feeding plant
+
+
 class AlertProps(_Props):
     severity: Severity
     detector: str
     message: str
     cleared_at: datetime | None = Field(default=None, description="Plant time the condition returned to normal")
+    category: AlertCategory = AlertCategory.PROCESS
+    explanation: AlertExplanation | None = Field(
+        default=None, description="Why this is not a fault here; None = unexplained. See `explained_by` edges")
+
+
+class RemainingLife(BaseModel):
+    """Trend extrapolation of a degrading tag to a limit, made at `estimated_at` (plant time) from past data."""
+    model_config = ConfigDict(extra="forbid")
+
+    tag_id: str
+    limit: float = Field(description="Value at which the equipment needs action, in the tag's units")
+    estimated_at: datetime
+    reaches_limit_at: datetime | None = Field(description="Predicted plant time; None if not trending towards it")
+    hours_left: float | None = None
+    rate_per_day: float = Field(description="Fitted trend, tag units per day")
+    method: str
 
 
 class CaseStatus(StrEnum):
@@ -130,6 +157,7 @@ class CaseProps(_Props):
     status: CaseStatus = CaseStatus.OPEN
     summary: str | None = None
     closed_at: datetime | None = None
+    remaining_life: RemainingLife | None = None
 
 
 class WorkOrderStatus(StrEnum):
