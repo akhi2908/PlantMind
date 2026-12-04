@@ -13,6 +13,15 @@ expressions with a whitelisted AST (`kpi_tags`, `evaluate_kpi`) and the validato
 **Consequences.** KPIs that need more than arithmetic on time-aligned tag values (e.g. lab-only quantities or
 cumulative counters) need a format change later. Evaluating KPIs over time (which resample, which period) belongs
 to analytics.
+## 2026-12-04: Document embeddings and chunk contract (track C)
+
+**Decision.** Text chunks are embedded locally with `BAAI/bge-small-en-v1.5` through `fastembed` (ONNX, no torch,
+free at search time): 384 dimensions, cosine distance, HNSW index (migration `002_chunks_embedding.sql`). Chunks
+gain a `section` column (heading path, e.g. `Maintenance > Intervals`) so search hits can be cited by section.
+Document nodes gain an optional `uri` prop (source file path relative to the repo).
+
+**Consequences.** The model (~130 MB) downloads on first use and should be baked into the Docker image. A different
+model means a new migration and re-embedding every chunk.
 
 ## 2026-12-04: Running phase 1
 
