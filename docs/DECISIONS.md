@@ -2,6 +2,10 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-04: Urea registry review closed
+
+**Decision.** The urea carbamate recycle pump uses the number on the drawing and in the tag list, `LV-501` (class pump), replacing the invented `P-501`. The unnumbered LP decomposer / condenser keeps `E-501`, now confirmed. No registry items carry onboarding confidence any more.
+
 ## 2026-12-04: Equipment ends on plant-to-plant feeds (track A)
 
 **Decision.** A `pack.yaml` feed may name `from_equipment` and `to_equipment` (equipment ids in the source and
