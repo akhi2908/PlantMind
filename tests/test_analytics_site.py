@@ -69,11 +69,11 @@ def test_site_loads_both_plants(site):
 def test_fouling_case_opens_on_time(site):
     c, _ = site
     view, start, _ = _alerts(c)
-    cases = {n.props["title"]: (n.event_time - start).total_seconds() / 86400
-             for n in view.find_nodes(NodeType.CASE)}
-    day = next(d for t, d in cases.items() if "fouling" in t)
-    assert 26.0 <= day <= 26.6, cases
-    case = next(n for n in view.find_nodes(NodeType.CASE) if "fouling" in n.props["title"])
+    # The ammonia cooler-fouling case: the one that suspects that failure mode (other plants have fouling too).
+    case = next(n for n in view.find_nodes(NodeType.CASE)
+                if any(nb.id == "fm:AMM:cooler-fouling" for _, nb in view.neighbors(n.id, [EdgeType.SUSPECTS], "out")))
+    day = (case.event_time - start).total_seconds() / 86400
+    assert 26.0 <= day <= 26.6, day
     rl = case.props["remaining_life"]
     assert rl and rl["rate_per_day"] > 0 and rl["hours_left"] is not None
 
