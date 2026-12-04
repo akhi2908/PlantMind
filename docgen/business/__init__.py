@@ -33,7 +33,8 @@ def spare_parts(f: PlantFacts, cfg: dict, seed: int) -> list[dict]:
     part names a component type, else the equipment."""
     rng = np.random.default_rng([seed, sum(map(ord, f.plant))])
     rows = []
-    for cls, parts in cfg["spare_parts"].items():
+    catalog = {**cfg["spare_parts"], **cfg.get("spare_parts_by_plant", {}).get(f.plant, {})}
+    for cls, parts in catalog.items():
         items = f.equipment_of_class(cls)
         if not items:
             continue
