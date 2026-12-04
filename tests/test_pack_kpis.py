@@ -76,3 +76,21 @@ def test_pack_kpis_on_run_data():
         assert math.isfinite(v), k.id
         if k.category == "production" and k.target:
             assert abs(v / k.target - 1) < 0.05, (k.id, v)
+
+
+def test_plant_feeds_may_name_equipment(tmp_path):
+    root = tmp_path / "pack"
+    shutil.copytree(PACK, root)
+    pack = load_pack(root)
+    a, b = (p.code for p in pack.manifest.plants[:2]) if len(pack.manifest.plants) > 1 else (None, None)
+    if a is None:
+        pytest.skip("pack has one plant")
+    eq_a = pack.registries[a].units[0].equipment[0].id
+    eq_b = pack.registries[b].units[0].equipment[0].id
+    m = yaml.safe_load((root / "pack.yaml").read_text())
+    m["feeds"] = [{"from": a, "to": b, "what": "x", "from_equipment": eq_a, "to_equipment": eq_b},
+                  {"from": a, "to": b, "what": "y", "to_equipment": eq_b},
+                  {"from": a, "to": b, "what": "z", "from_equipment": "NOPE-1"}]
+    (root / "pack.yaml").write_text(yaml.safe_dump(m))
+    errors = validate_pack(load_pack(root)).errors
+    assert errors == [f"pack feed 'z' refers to unknown equipment {a}:NOPE-1"], errors

@@ -2,6 +2,12 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-04: Equipment ends on plant-to-plant feeds (track A)
+
+**Decision.** A `pack.yaml` feed may name `from_equipment` and `to_equipment` (equipment ids in the source and
+destination plants' registries); either may be left out when that end isn't modelled. The validator checks they
+exist. Ingest can add an equipment-to-equipment `feeds` edge across plants next to the plant-level one.
+
 ## 2026-12-04: Onboarding agent choices (track A)
 
 - **One structured-output call per attempt**, up to three attempts. The model returns the hierarchy (registry

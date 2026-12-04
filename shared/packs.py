@@ -184,6 +184,10 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
                 rep.errors.append(f"{code}: simulator tag {t} is not assigned to any equipment")
             for t in sorted(tag_owner.keys() - sim):
                 rep.errors.append(f"{code}: registry tag {t} is not produced by the simulator")
+    for feed in pack.manifest.feeds:
+        for plant, eq in ((feed.from_plant, feed.from_equipment), (feed.to_plant, feed.to_equipment)):
+            if eq is not None and plant in equipment_by_plant and eq not in equipment_by_plant[plant]:
+                rep.errors.append(f"pack feed {feed.what!r} refers to unknown equipment {plant}:{eq}")
     seen_fm = set()
     for fm in pack.failure_modes.failure_modes:
         if (fm.plant, fm.id) in seen_fm:
