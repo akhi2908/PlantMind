@@ -52,3 +52,27 @@ def test_validator_checks_kpis(tmp_path):
     (root / "kpis.yaml").write_text(yaml.safe_dump({"kpis": [good] + bad}))
     errors = validate_pack(load_pack(root), sim).errors
     assert len(errors) == 5, errors
+
+
+def test_pack_kpis_on_run_data():
+    """Every pack KPI evaluates to a number on the runs' first day; production is near its design target."""
+    import pandas as pd
+
+    from shared.packs import simulator_tags_for
+    from simulator_service.adapters.plantsim import ADAPTERS
+
+    pack = load_pack(PACK)
+    try:
+        simulator_tags_for(pack)
+    except (LookupError, FileNotFoundError):
+        pytest.skip("simulator runs not found")
+    values = {}
+    for p in pack.manifest.plants:
+        run = ADAPTERS[p.adapter].open_run(pack.run_dir(p.code))
+        pts = run.points[(run.points.quality == 0) & (run.points.timestamp < run.start + pd.Timedelta(days=1))]
+        values.update({(p.code, t): v for t, v in pts.groupby("tag").value.mean().items()})
+    for k in pack.kpis.kpis:
+        v = evaluate_kpi(k, values)
+        assert math.isfinite(v), k.id
+        if k.category == "production" and k.target:
+            assert abs(v / k.target - 1) < 0.05, (k.id, v)
