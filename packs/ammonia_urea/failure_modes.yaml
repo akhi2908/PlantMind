@@ -1,6 +1,7 @@
 # Process-specific failure modes and their detection signatures. Written from generic process knowledge and
 # the simulator's fault table (causes and evidence tags per fault type), never from a run's answer key.
-# Phase 0 has the two the thin slice needs; track A completes the list for both plants.
+# Signatures follow the process physics in each plant's PROCESS_DESCRIPTION.md: the direction each tag moves
+# while the failure develops, with controllers in AUTO. Weights rank how specific a tag is to this failure.
 failure_modes:
   - id: cooler-fouling
     plant: AMM
@@ -36,3 +37,281 @@ failure_modes:
       - {tag: TI-312, direction: down, weight: 0.8}
       - {tag: AI-301, direction: down, weight: 0.8}
       - {tag: PI-501, direction: up, weight: 0.5}
+
+  # ---------- ammonia plant, added in track A ----------
+  - id: catalyst-ageing
+    plant: AMM
+    generic: catalyst-deactivation
+    name: Converter catalyst ageing
+    description: >-
+      Slow, permanent loss of catalyst activity. Each bed approaches equilibrium less closely, so bed temperature
+      rises and converter outlet ammonia fall, and the loop pressure creeps up at constant makeup. Unlike poisoning,
+      the makeup gas stays clean and all beds are affected.
+    severity: medium
+    equipment: [R-501]
+    symptoms: [bed outlet temperatures falling, converter outlet ammonia down, loop pressure rising, makeup oxygenates normal]
+    typical_causes: [thermal sintering, accumulated poisoning, end of catalyst life]
+    signature:
+      - {tag: AI-301, direction: down, weight: 1.0}
+      - {tag: TI-312, direction: down, weight: 0.7}
+      - {tag: TI-322, direction: down, weight: 0.7}
+      - {tag: TI-332, direction: down, weight: 0.6}
+      - {tag: PI-501, direction: up, weight: 0.5}
+
+  - id: makeup-ratio-upset
+    plant: AMM
+    generic: feed-upset
+    name: Makeup gas H2/N2 ratio upset
+    description: >-
+      The front end delivers makeup gas off the 3:1 hydrogen to nitrogen ratio. Because the loop consumes them at
+      exactly 3:1, the excess accumulates, the loop ratio drifts, conversion falls and the loop pressure rises
+      until the ratio controller's trim on the front-end air catches up.
+    severity: medium
+    equipment: [K-401, R-501]
+    symptoms: [makeup H2/N2 ratio away from 3, loop gas ratio drifting, ratio trim output moving, conversion down, loop pressure up]
+    typical_causes: [front-end air flow upset, secondary reformer upset, ratio analyser fault in the front end]
+    signature:
+      - {tag: AI-101, direction: up, weight: 1.0}
+      - {tag: AIC-502.PV, direction: up, weight: 0.8}
+      - {tag: AI-301, direction: down, weight: 0.5}
+      - {tag: PI-501, direction: up, weight: 0.5}
+
+  - id: separator-level-bias
+    plant: AMM
+    generic: transmitter-bias
+    name: Separator level transmitter reading high
+    description: >-
+      The separator level transmitter drifts high. The level controller sees a level above setpoint and opens the
+      product valve, drawing the true level down while the indicated level stays on setpoint; product flow
+      rises for a while. If the true level falls far enough, gas can blow through to the product line.
+    severity: high
+    equipment: [V-502]
+    symptoms: [product valve opening with level on setpoint, product flow up without a production change, true level falling]
+    typical_causes: [transmitter calibration drift, impulse line problem, density change of the liquid]
+    signature:
+      - {tag: LIC-501.OP, direction: up, weight: 1.0}
+      - {tag: LV-501.POS, direction: up, weight: 1.0}
+      - {tag: FI-502, direction: up, weight: 0.6}
+
+  - id: quench-valve-1-stiction
+    plant: AMM
+    generic: valve-stiction
+    name: Bed 1 quench valve stiction
+    description: >-
+      The bed 1 quench valve sticks and then jumps, so the bed 1 inlet temperature loop cycles. Through the
+      preheater feedback the cycle can reach the other beds.
+    severity: medium
+    equipment: [TV-301]
+    symptoms: [bed 1 inlet temperature cycling, valve position moving in steps, controller output sawtooth]
+    typical_causes: [packing friction, actuator wear, deposits on the stem]
+    signature:
+      - {tag: TV-301.POS, direction: oscillating, weight: 1.0}
+      - {tag: TIC-301.PV, direction: oscillating, weight: 0.8}
+      - {tag: TIC-301.OP, direction: oscillating, weight: 0.8}
+
+  - id: quench-valve-2-stiction
+    plant: AMM
+    generic: valve-stiction
+    name: Bed 2 quench valve stiction
+    description: The bed 2 quench valve sticks and then jumps, so the bed 2 inlet temperature loop cycles.
+    severity: medium
+    equipment: [TV-302]
+    symptoms: [bed 2 inlet temperature cycling, valve position moving in steps, controller output sawtooth]
+    typical_causes: [packing friction, actuator wear, deposits on the stem]
+    signature:
+      - {tag: TV-302.POS, direction: oscillating, weight: 1.0}
+      - {tag: TIC-302.PV, direction: oscillating, weight: 0.8}
+      - {tag: TIC-302.OP, direction: oscillating, weight: 0.8}
+
+  - id: quench-valve-3-stiction
+    plant: AMM
+    generic: valve-stiction
+    name: Bed 3 quench valve stiction
+    description: The bed 3 quench valve sticks and then jumps, so the bed 3 inlet temperature loop cycles.
+    severity: medium
+    equipment: [TV-303]
+    symptoms: [bed 3 inlet temperature cycling, valve position moving in steps, controller output sawtooth]
+    typical_causes: [packing friction, actuator wear, deposits on the stem]
+    signature:
+      - {tag: TV-303.POS, direction: oscillating, weight: 1.0}
+      - {tag: TIC-303.PV, direction: oscillating, weight: 0.8}
+      - {tag: TIC-303.OP, direction: oscillating, weight: 0.8}
+
+  - id: product-valve-stiction
+    plant: AMM
+    generic: valve-stiction
+    name: Product level valve stiction
+    description: The product level valve sticks and then jumps, so the separator level and product flow cycle.
+    severity: medium
+    equipment: [LV-501]
+    symptoms: [separator level cycling, product flow cycling, valve position moving in steps]
+    typical_causes: [packing friction, actuator wear, flashing damage to the trim]
+    signature:
+      - {tag: LV-501.POS, direction: oscillating, weight: 1.0}
+      - {tag: LIC-501.PV, direction: oscillating, weight: 0.8}
+      - {tag: FI-502, direction: oscillating, weight: 0.6}
+
+  - id: recycle-compressor-degradation
+    plant: AMM
+    generic: capacity-loss
+    name: Recycle compressor performance loss
+    description: >-
+      Internal wear or fouling of the recycle compressor reduces the flow it delivers at a given speed and raises
+      the power it draws. Less circulation lowers ammonia production per pass and the loop pressure rises.
+    severity: medium
+    equipment: [K-402]
+    symptoms: [converter feed flow down at constant speed, compressor power up per unit flow, loop pressure rising]
+    typical_causes: [impeller fouling, seal or labyrinth wear, recycle valve passing]
+    signature:
+      - {tag: FI-201, direction: down, weight: 1.0}
+      - {tag: JI-201, direction: up, weight: 0.6}
+      - {tag: PI-501, direction: up, weight: 0.4}
+
+  - id: steam-generator-fouling
+    plant: AMM
+    generic: fouling
+    name: Steam generator fouling
+    description: >-
+      Fouling in the waste-heat steam generator lowers its duty: less steam is raised and the converter effluent
+      leaves it warmer, which loads the interchanger and the water cooler downstream.
+    severity: medium
+    equipment: [H-501]
+    symptoms: [less steam raised, gas outlet temperature rising, downstream exchangers warmer]
+    typical_causes: [boiler-water scaling, poor blowdown, water-side deposits]
+    signature:
+      - {tag: FI-401, direction: down, weight: 1.0}
+      - {tag: TI-402, direction: up, weight: 1.0}
+      - {tag: TI-403, direction: up, weight: 0.5}
+
+  - id: preheater-fouling
+    plant: AMM
+    generic: fouling
+    name: Feed/effluent preheater fouling
+    description: >-
+      Fouling in the feed/effluent preheater lowers its duty, so the feed to bed 1 arrives colder and the
+      effluent leaves it hotter. The bed 1 inlet controller closes its quench valve to hold temperature until it
+      runs out of range.
+    severity: medium
+    equipment: [H-502]
+    symptoms: [preheater cold outlet temperature falling, hot outlet temperature rising, bed 1 quench valve closing]
+    typical_causes: [deposits from oil carry-over, catalyst dust]
+    signature:
+      - {tag: TI-301, direction: down, weight: 1.0}
+      - {tag: TI-401, direction: up, weight: 0.8}
+      - {tag: TIC-301.OP, direction: down, weight: 0.6}
+
+  # ---------- urea plant ----------
+  - id: stripper-efficiency-loss
+    plant: UREA
+    name: HP stripper efficiency loss
+    description: >-
+      The HP stripper decomposes less of the carbamate at the same steam flow (poor liquid distribution, fouled
+      tubes). More undecomposed carbamate leaves with the bottoms, so the LP section and the carbamate recycle
+      grow, and less heat reaches the condenser with the stripper gas.
+    severity: high
+    equipment: [E-201]
+    symptoms: [larger carbamate recycle, more stripper bottoms flow, less LP steam raised in the condenser]
+    typical_causes: [liquid distributor fouling or blockage, tube-side scaling, uneven CO2 distribution]
+    signature:
+      - {tag: FI-501, direction: up, weight: 1.0}
+      - {tag: FI-301, direction: up, weight: 0.7}
+      - {tag: FI-401, direction: down, weight: 0.5}
+      - {tag: LIC-501.OP, direction: up, weight: 0.4}
+
+  - id: condenser-fouling
+    plant: UREA
+    generic: fouling
+    name: HP carbamate condenser fouling
+    description: >-
+      Fouling lowers the HP carbamate condenser's heat transfer. To condense the same gas, the synthesis pressure
+      controller opens the drum's steam export valve, lowering the drum pressure and temperature. When the valve
+      runs out of range, synthesis pressure rises and more gas condenses in the reactor, which runs hotter.
+    severity: high
+    equipment: [E-202]
+    symptoms: [steam export valve opening, drum pressure and temperature falling, synthesis pressure rising, reactor bottom hotter]
+    typical_causes: [shell-side scaling, tube-side deposits, inerts blanketing]
+    signature:
+      - {tag: PV-401.POS, direction: up, weight: 1.0}
+      - {tag: PI-401, direction: down, weight: 0.8}
+      - {tag: TI-401, direction: down, weight: 0.6}
+      - {tag: PIC-201.PV, direction: up, weight: 0.5}
+      - {tag: TI-201, direction: up, weight: 0.4}
+
+  - id: nh3-flowmeter-bias
+    plant: UREA
+    generic: transmitter-bias
+    name: Fresh NH3 flowmeter reading low
+    description: >-
+      The fresh NH3 flowmeter drifts low, so its controller sends more NH3 than it shows. The reactor N/C ratio
+      rises until the ratio analyser controller trims the NH3 setpoint down; the NH3 valve sits further open than
+      the indicated flow needs.
+    severity: medium
+    equipment: [FV-102]
+    symptoms: [reactor N/C ratio rising, ratio trim output falling, NH3 valve opening at the same indicated flow, storage drawn down faster]
+    typical_causes: [flowmeter calibration drift, partial blockage of the element, flashing at the meter]
+    signature:
+      - {tag: AIC-201.PV, direction: up, weight: 1.0}
+      - {tag: AIC-201.OP, direction: down, weight: 0.8}
+      - {tag: FV-102.POS, direction: up, weight: 0.6}
+      - {tag: LI-100, direction: down, weight: 0.3}
+
+  - id: co2-compressor-capacity-loss
+    plant: UREA
+    generic: capacity-loss
+    name: CO2 compressor capacity loss
+    description: >-
+      The CO2 compressor delivers less at the same guide-vane opening. The suction pressure controller opens the
+      guide vanes to hold the header; once they run out of range the header pressure rises, CO2 is vented and less
+      reaches the stripper. Unlike a cut in CO2 from the ammonia plant, the CO2 arriving does not fall.
+    severity: high
+    equipment: [K-101]
+    symptoms: [guide vanes opening, suction pressure rising, CO2 vented, fresh CO2 to the stripper down, CO2 arriving unchanged]
+    typical_causes: [impeller fouling, interstage cooler fouling, seal wear, guide-vane linkage fault]
+    signature:
+      - {tag: FI-103, direction: up, weight: 1.0}
+      - {tag: PIC-100.PV, direction: up, weight: 0.8}
+      - {tag: FV-101.POS, direction: up, weight: 0.6}
+      - {tag: FI-101, direction: down, weight: 0.6}
+
+  - id: biuret-excursion
+    plant: UREA
+    name: High biuret in urea melt
+    description: >-
+      Biuret forms in hot melt and grows with residence time, roughly doubling every 10 K. A hotter evaporator or
+      longer holdup pushes the lab biuret result above specification.
+    severity: medium
+    equipment: [E-701]
+    symptoms: [lab biuret rising, melt temperature high, melt drier than usual]
+    typical_causes: [melt temperature setpoint too high, low throughput (long residence), steam valve passing]
+    signature:
+      - {tag: AI-702, direction: up, weight: 1.0}
+      - {tag: TIC-701.PV, direction: up, weight: 0.5}
+      - {tag: AI-701, direction: up, weight: 0.3}
+
+  - id: evaporator-vacuum-loss
+    plant: UREA
+    name: Evaporator vacuum loss
+    description: >-
+      Air leakage or a vacuum system problem raises the evaporator pressure. The vacuum valve opens to hold it;
+      once it can't, the melt holds more water and its concentration falls.
+    severity: medium
+    equipment: [E-701]
+    symptoms: [evaporator pressure rising, vacuum valve opening, melt concentration falling]
+    typical_causes: [air in-leakage, ejector steam problem, condenser cooling-water shortfall]
+    signature:
+      - {tag: PIC-701.PV, direction: up, weight: 1.0}
+      - {tag: PIC-701.OP, direction: up, weight: 0.6}
+      - {tag: AI-701, direction: down, weight: 0.8}
+
+  - id: stripper-steam-valve-stiction
+    plant: UREA
+    generic: valve-stiction
+    name: Stripper steam valve stiction
+    description: The stripper steam valve sticks and then jumps, so the HP steam flow loop cycles.
+    severity: medium
+    equipment: [FV-301]
+    symptoms: [steam flow cycling, controller output sawtooth]
+    typical_causes: [packing friction, actuator wear]
+    signature:
+      - {tag: FIC-301.PV, direction: oscillating, weight: 1.0}
+      - {tag: FIC-301.OP, direction: oscillating, weight: 0.8}
