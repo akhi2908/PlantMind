@@ -12,9 +12,21 @@ export PLANTMIND_AMM_RUN=../ProcessSimulator/AmmoniaSim/runs/demo   # a ProcessS
 .venv/bin/python -m shared.packs validate packs/ammonia_urea         # registry vs simulator tags
 .venv/bin/python -m simulator_service.writer packs/ammonia_urea      # load the run, shifted to today
 .venv/bin/python -m knowledge.ingest.registry packs/ammonia_urea     # registry + failure modes -> graph
+.venv/bin/python -m knowledge.ingest.documents packs/ammonia_urea    # committed documents -> graph + chunks
 .venv/bin/python -m analytics.run                                    # alerts and cases -> graph
 export ANTHROPIC_API_KEY=...                                         # for the chat panel
 .venv/bin/uvicorn agents.api:app --port 8000                         # open http://localhost:8000
+```
+
+## Documents (docgen)
+
+Generated documents are committed under `packs/<pack>/documents/`, so ingest needs no LLM. To regenerate:
+
+```
+.venv/bin/python -m docgen prompts  packs/ammonia_urea   # write prompts to var/docgen/, estimate cost (free)
+.venv/bin/python -m docgen generate packs/ammonia_urea   # Message Batches for missing bodies (docgen budget, $10 cap)
+.venv/bin/python -m docgen build    packs/ammonia_urea   # assemble manuals, SOPs, P&ID, business data, index (free)
+.venv/bin/python -m shared.llm_budget                    # spend so far
 ```
 
 ## Tests

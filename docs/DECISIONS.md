@@ -31,6 +31,35 @@ expressions with a whitelisted AST (`kpi_tags`, `evaluate_kpi`) and the validato
 **Consequences.** KPIs that need more than arithmetic on time-aligned tag values (e.g. lab-only quantities or
 cumulative counters) need a format change later. Evaluating KPIs over time (which resample, which period) belongs
 to analytics.
+## 2026-12-04: Static documents (track C)
+
+Small decisions taken while building docgen and document ingest:
+
+- **Inputs.** Docgen reads the pack (registry, failure modes, `docgen/` config and prompts), the run's tag
+  dictionary and `PROCESS_DESCRIPTION.md` (agent-facing per ProcessSimulator's data contract), and the HMI layout
+  through the adapter's `registry_seed`. Never `key/`, scenarios or analytics output.
+- **Commissioning baseline.** SOP and manual normal values come from the first 24 h of the run (good-quality
+  median and 5-95 % band), labelled as the commissioning baseline, so documents agree with the trends.
+- **Controlled tables come from the pack, not the LLM.** Maintenance intervals are pack config, inserted into the
+  manual at a marker. The superseded revision (`doc:AMM:MAN-COMPRESSOR@A`) is the same body with the older
+  interval table (bearing inspection 32,000 h vs 16,000 h in rev B) and its own revision history; its text does not
+  say it is superseded, only the graph does (`status`, `supersedes` edge).
+- **Document ids** are plant-scoped where the document is: `doc:AMM:MAN-<CLASS>@<rev>` (one manual per equipment
+  class), `doc:AMM:SOP-<UNIT>@<rev>`, `doc:AMM:AMM-PID-001@A`, `doc:AMM:BUS-SPARES@A`; site-wide business documents
+  have no plant (`doc:BUS-BUDGET-2026@A`, `doc:BUS-PRICES@A`).
+- **Manifest.** Docgen writes `packs/<pack>/documents/index.yaml` (model in `knowledge/ingest/manifest.py`); ingest
+  reads only that and the files it names. Raw LLM bodies are committed (`documents/<PLANT>/raw/`) so assembly can be
+  re-run for free.
+- **Provenance.** Documents and spare parts are written as `source=human`, `actor=docs:<pack>`, confidence 1: they
+  stand for the site's own controlled records. Re-ingest deletes and rewrites everything by that actor.
+- **Spare parts** are nodes `part:<PLANT>:<CLASS>-<code>`, one per part type and class, with `fits` edges to the
+  matching components (by component type) or else the equipment.
+- **Search** (`knowledge/search.py`) fuses vector similarity and Postgres full-text rank (reciprocal rank fusion),
+  then keeps only chunks whose document node is visible in the caller's `GraphView`, so search obeys the session
+  clock without SQL on `nodes`. Filters: `node_ids`, `doc_types`, `include_superseded`. Hits carry status and
+  revision so agents can flag conflicting revisions.
+- **Prices** are monthly from 2025-01 for 36 months (covers the demo clock in any load month until end 2027).
+
 ## 2026-12-04: Document embeddings and chunk contract (track C)
 
 **Decision.** Text chunks are embedded locally with `BAAI/bge-small-en-v1.5` through `fastembed` (ONNX, no torch,
