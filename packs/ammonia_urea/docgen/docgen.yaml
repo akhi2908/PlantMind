@@ -11,6 +11,12 @@ plants:
     # Commissioning baseline for SOP values: first hours of the run (steady operation), good quality only.
     baseline_hours: 24
     drawing_number: AMM-PID-001
+  UREA:
+    process_description: PROCESS_DESCRIPTION.md
+    unit_dir_env: PLANTMIND_UREA_UNIT
+    baseline_hours: 24
+    drawing_number: UREA-PID-001
+    drop_sections: [Data files, Instrument classes]
 
 llm:
   model: claude-opus-5-5
@@ -29,41 +35,71 @@ manuals:
     revision: B
     doc_date: 2025-04-10
     intervals:
-      - {task: Vibration analysis and bearing temperature review (online monitoring), interval: Weekly}
-      - {task: Lube oil sample analysis, interval: 1 month}
-      - {task: Dry gas seal panel check (primary vent flow and seal gas differential pressure), interval: Daily round}
-      - {task: Journal and thrust bearing inspection, interval: "16,000 operating hours"}
-      - {task: Coupling alignment check, interval: "16,000 operating hours or after any machine move"}
-      - {task: Dry gas seal cartridge replacement, interval: "48,000 operating hours or on seal alarm"}
+      - {task: "Vibration analysis and bearing temperature review (online monitoring)", interval: Weekly}
+      - {task: "Lube oil sample analysis", interval: 1 month}
+      - {task: "Dry gas seal panel check (primary vent flow and seal gas differential pressure)", interval: Daily round}
+      - {task: "Journal and thrust bearing inspection", interval: "16,000 operating hours"}
+      - {task: "Coupling alignment check", interval: "16,000 operating hours or after any machine move"}
+      - {task: "Dry gas seal cartridge replacement", interval: "48,000 operating hours or on seal alarm"}
       - {task: "Major overhaul (rotor, diaphragms, labyrinths)", interval: "6 years, at turnaround"}
   control_valve:
     intervals:
       - {task: "Valve signature test (stroke, deadband, stiction) from the DCS", interval: 6 months}
-      - {task: Packing inspection and adjustment, interval: 12 months}
-      - {task: Positioner calibration, interval: 12 months}
-      - {task: Trim and seat inspection, interval: "4 years, at turnaround"}
+      - {task: "Packing inspection and adjustment", interval: 12 months}
+      - {task: "Positioner calibration", interval: 12 months}
+      - {task: "Trim and seat inspection", interval: "4 years, at turnaround"}
   reactor:
     intervals:
-      - {task: Bed temperature profile review against design, interval: Daily}
-      - {task: Thermocouple cross-check and replacement of failed elements, interval: 12 months}
-      - {task: Catalyst activity assessment (approach to equilibrium per bed), interval: 3 months}
-      - {task: Pressure shell external inspection, interval: "4 years, at turnaround"}
-      - {task: Catalyst replacement, interval: "10 to 15 years, by activity trend"}
+      - {task: "Bed temperature profile review against design", interval: Daily}
+      - {task: "Thermocouple cross-check and replacement of failed elements", interval: 12 months}
+      - {task: "Catalyst activity assessment (approach to equilibrium per bed)", interval: 3 months}
+      - {task: "Pressure shell external inspection", interval: "4 years, at turnaround"}
+      - {task: "Catalyst replacement", interval: "10 to 15 years, by activity trend"}
   heat_exchanger:
     intervals:
-      - {task: Duty and approach temperature trend review, interval: Weekly}
-      - {task: Cooling water quality and treatment check, interval: Weekly}
-      - {task: Tube bundle cleaning (water side), interval: "2 years or when duty falls below 85 % of design"}
-      - {task: Eddy-current tube inspection, interval: "4 years, at turnaround"}
+      - {task: "Duty and approach temperature trend review", interval: Weekly}
+      - {task: "Cooling water quality and treatment check", interval: Weekly}
+      - {task: "Tube bundle cleaning (water side)", interval: "2 years or when duty falls below 85 % of design"}
+      - {task: "Eddy-current tube inspection", interval: "4 years, at turnaround"}
   vessel:
     intervals:
-      - {task: Level instrument cross-check (gauge glass against transmitter), interval: Weekly}
-      - {task: Demister differential pressure review, interval: Monthly}
-      - {task: Internal visual inspection, interval: "4 years, at turnaround"}
+      - {task: "Level instrument cross-check (gauge glass against transmitter)", interval: Weekly}
+      - {task: "Demister differential pressure review", interval: Monthly}
+      - {task: "Internal visual inspection", interval: "4 years, at turnaround"}
+  pump:
+    intervals:
+      - {task: "Vibration and bearing temperature route", interval: Monthly}
+      - {task: "Mechanical seal and flush plan check", interval: Daily round}
+      - {task: "Lube oil change", interval: "4,000 operating hours"}
+      - {task: "Performance check against the pump curve (flow, head, power)", interval: 6 months}
+      - {task: "Overhaul (impeller, wear rings, bearings, seal)", interval: "24,000 operating hours or by condition"}
+  storage_tank:
+    intervals:
+      - {task: "Level transmitter cross-check against independent high-level switch", interval: Monthly}
+      - {task: "Relief valve and vent system inspection", interval: 12 months}
+      - {task: "External thickness survey and insulation inspection", interval: 2 years}
+      - {task: "Internal inspection", interval: "10 years or per inspection plan"}
+
+# Per-plant overrides of the class tables above, where the service differs.
+manuals_by_plant:
+  UREA:
+    reactor:
+      intervals:
+        - {task: "Leak detection system check (weep holes, NH3 detection on liner)", interval: Daily round}
+        - {task: "Temperature profile review (bottom, middle, top)", interval: Daily}
+        - {task: "Liner corrosion monitoring (corrosion coupons and passivation air check)", interval: Monthly}
+        - {task: "Internal inspection of liner and trays", interval: "4 years, at turnaround"}
+    heat_exchanger:
+      intervals:
+        - {task: "Duty and approach temperature trend review", interval: Weekly}
+        - {task: "Passivation air flow and steam condensate conductivity check", interval: Daily}
+        - {task: "Tube inspection (eddy current, ferrite, wall thickness)", interval: "4 years, at turnaround"}
+        - {task: "Shell-side cleaning (steam or cooling side)", interval: "4 years or when duty falls below 85 % of design"}
 
 # Deliberate inconsistency: an older revision of one manual stays in the document system, marked superseded.
 superseded:
   - class: compressor
+    plant: AMM
     revision: A
     doc_date: 2021-09-01
     author: OEM documentation
@@ -103,10 +139,27 @@ business:
     vessel:
       - {code: DEMIST, name: Demister pad, unit_cost: 11000, lead_time_days: 42, stock: 1}
       - {code: LT-DP, name: Level transmitter, unit_cost: 4200, lead_time_days: 21, stock: 1}
+    pump:
+      - {code: MSEAL, name: Mechanical seal cartridge, unit_cost: 9800, lead_time_days: 56, stock: 1}
+      - {code: BRG-SET, name: Bearing set, unit_cost: 2400, lead_time_days: 21, stock: 2}
+      - {code: IMP, name: Impeller with wear rings, unit_cost: 16500, lead_time_days: 98, stock: 0}
+    storage_tank:
+      - {code: PSV, name: "Relief valve (spare, certified)", unit_cost: 6200, lead_time_days: 35, stock: 1}
+      - {code: LT-RAD, name: Radar level transmitter, unit_cost: 5100, lead_time_days: 28, stock: 1}
+  spare_parts_by_plant:
+    UREA:
+      reactor:
+        - {code: TC-MULTI, name: Multipoint thermocouple assembly, unit_cost: 7800, lead_time_days: 60, stock: 1}
+        - {code: TRAY-SET, name: Sieve tray section set, unit_cost: 38000, lead_time_days: 120, stock: 0}
+        - {code: LINER-RPR, name: Liner repair kit (25-22-2 plate and weld consumables), unit_cost: 12500, lead_time_days: 75, stock: 1}
+      heat_exchanger:
+        - {code: GSK-SET, name: Channel and shell gasket set, unit_cost: 3400, lead_time_days: 28, stock: 2}
+        - {code: FERRULE, name: Liquid distributor ferrule set, unit_cost: 5600, lead_time_days: 63, stock: 1}
+        - {code: TUBE-PLG, name: Tube plug kit, unit_cost: 1100, lead_time_days: 21, stock: 4}
   budget:
     year: 2026
     # Annual maintenance budget per plant, split by category (fractions); monthly actuals randomised.
-    plants: {AMM: 6800000}
+    plants: {AMM: 6800000, UREA: 5200000}
     split: {preventive: 0.38, corrective: 0.22, predictive: 0.08, turnaround_reserve: 0.25, spares: 0.07}
   prices:
     start: 2025-01

@@ -39,7 +39,7 @@ def build_plant(dg: Docgen, f: PlantFacts) -> tuple[list[DocEntry], list[str]]:
         if not rp.exists():
             problems.append(f"no body yet for {rp.stem}")
             continue
-        write(out, assemble_manual(rp.read_text(), versions[0], versions, dg.config, cls))
+        write(out, assemble_manual(rp.read_text(), versions[0], versions, dg.config, f.plant, cls))
         docs += versions
     for e in sop_entries(f):
         rp = raw[f"{f.plant}-{e.id.split(':')[-1].split('@')[0]}"]

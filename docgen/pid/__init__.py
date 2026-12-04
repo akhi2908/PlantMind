@@ -19,6 +19,12 @@ def build(f: PlantFacts) -> dict:
     eq_pos = {e.id: (e.x, e.y) for e in seed.equipment if e.x is not None}
     tag_pos = {t.tag: (t.x, t.y) for t in seed.tags if t.x is not None}
 
+    # Equipment the drawing doesn't place goes beside the centre of the equipment it connects to.
+    for i, eid in enumerate(e for e in f.equipment if e not in eq_pos):
+        nb = [eq_pos[o] for x in f.registry.feeds for a, o in ((x.from_eq, x.to_eq), (x.to_eq, x.from_eq))
+              if a == eid and o in eq_pos]
+        if nb:
+            eq_pos[eid] = (sum(p[0] for p in nb) / len(nb) + 90, sum(p[1] for p in nb) / len(nb) + 90 + 40 * i)
     owner: dict[str, str] = {}
     equipment = []
     for i, (eid, (unit, e)) in enumerate(f.equipment.items()):
@@ -67,6 +73,10 @@ def _symbol(e: dict) -> str:
         return (f'<polygon points="{x-s},{y-s} {x+s},{y+s} {x+s},{y-s} {x-s},{y+s}" class="eq"/>'
                 f'<line x1="{x}" y1="{y}" x2="{x}" y2="{y-s*1.8}" class="eqi"/>'
                 f'<path d="M{x-s},{y-s*1.8} A{s},{s} 0 0 1 {x+s},{y-s*1.8} Z" class="eq"/>')
+    if c == "pump":
+        r = h * 0.8
+        return (f'<circle cx="{x}" cy="{y}" r="{r}" class="eq"/>'
+                f'<polygon points="{x-r*0.5},{y-r*0.6} {x+r*0.7},{y} {x-r*0.5},{y+r*0.6}" class="eqi"/>')
     if c in ("reactor", "column"):
         return f'<rect x="{x-h*0.8}" y="{y-h*2.2}" width="{h*1.6}" height="{h*4.4}" rx="{h*0.7}" class="eq"/>'
     if c in ("vessel", "storage_tank"):
@@ -101,10 +111,14 @@ def render_svg(p: dict, revision: str, date: str, company: str) -> str:
             s.append(f'<line x1="{ins["x"]}" y1="{ins["y"]}" x2="{vx}" y2="{vy - 25}" class="sig"/>')
     for eq in p["equipment"]:
         s.append(_symbol(eq))
-        tall = eq["class"] in ("reactor", "column")
-        ly = eq["y"] - SYMBOL * 1.25 - 22 if tall else eq["y"] + SYMBOL * (1.75 if eq["class"] == "vessel" else 1.25)
-        s.append(f'<text x="{eq["x"]}" y="{ly}" text-anchor="middle" class="lab">{e(eq["id"])}</text>')
-        s.append(f'<text x="{eq["x"]}" y="{ly + 15}" text-anchor="middle" class="sub">{e(eq["name"])}</text>')
+        if eq["class"] == "control_valve":       # label to the right: controller bubbles sit below valves
+            lx, ly, anchor = eq["x"] + 30, eq["y"] + 2, "start"
+        else:
+            tall = eq["class"] in ("reactor", "column")
+            lx, anchor = eq["x"], "middle"
+            ly = eq["y"] - SYMBOL * 1.25 - 22 if tall else eq["y"] + SYMBOL * (1.75 if eq["class"] == "vessel" else 1.25)
+        s.append(f'<text x="{lx}" y="{ly}" text-anchor="{anchor}" class="lab">{e(eq["id"])}</text>')
+        s.append(f'<text x="{lx}" y="{ly + 15}" text-anchor="{anchor}" class="sub">{e(eq["name"])}</text>')
     for ins in p["instruments"]:
         if ins["x"] is None or ins["readback"]:
             continue

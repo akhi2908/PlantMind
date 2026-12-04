@@ -68,6 +68,13 @@ Small decisions taken while building docgen and document ingest:
   then keeps only chunks whose document node is visible in the caller's `GraphView`, so search obeys the session
   clock without SQL on `nodes`. Filters: `node_ids`, `doc_types`, `include_superseded`. Hits carry status and
   revision so agents can flag conflicting revisions.
+- **Urea documents (after the urea registry merged).** Class tables that differ by service are overridden per
+  plant (`manuals_by_plant`, `spare_parts_by_plant` in `docgen.yaml`; e.g. the urea reactor has no catalyst), the
+  superseded revision is limited to the ammonia compressor manual (`superseded[].plant`), and the generator's
+  run-file sections of the process description are left out of prompts (`drop_sections`). The pack has no
+  urea-specific failure modes yet, so urea manuals cover generic failure modes plus the writer's own knowledge.
+- **Search scope.** With both plants in, a symptom query that names no plant can rank the other plant's manual
+  first. Agents should pass the equipment they investigate as `node_ids`.
 - **Prices** are monthly from 2025-01 for 36 months (covers the demo clock in any load month until end 2027).
 
 ## 2026-12-04: Document embeddings and chunk contract (track C)
