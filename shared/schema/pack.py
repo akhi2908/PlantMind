@@ -43,9 +43,13 @@ class PlantSpec(_Strict):
 
 
 class FeedSpec(_Strict):
+    """A plant-to-plant feed. `from_equipment` / `to_equipment` (equipment ids in the from / to plant's registry)
+    pin it to equipment where the registry has it; leave one out when that end isn't modelled."""
     from_plant: str = Field(alias="from")
     to_plant: str = Field(alias="to")
     what: str
+    from_equipment: str | None = None
+    to_equipment: str | None = None
 
 
 class PackManifest(_Strict):

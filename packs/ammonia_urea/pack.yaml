@@ -15,5 +15,6 @@ plants:
     adapter: plantsim
     run_env: PLANTMIND_UREA_RUN
 feeds:
-  - {from: AMM, to: UREA, what: ammonia product to NH3 storage}
-  - {from: AMM, to: UREA, what: CO2 to the CO2 compressor suction header}
+  # Equipment ends where the registry has them. CO2 comes from the ammonia front end, which isn't modelled yet.
+  - {from: AMM, to: UREA, what: ammonia product to NH3 storage, from_equipment: V-502, to_equipment: T-100}
+  - {from: AMM, to: UREA, what: CO2 to the CO2 compressor suction header, to_equipment: K-101}
