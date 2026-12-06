@@ -36,7 +36,7 @@ def test_superseded_manual_differs_only_where_configured():
     mk = lambda rev, d, st: DocEntry(id=f"doc:MAN-PUMP@{rev}", doc_type="manual", title="Pump", revision=rev,
                                      doc_date=d, author="a", status=st, file=f"MAN-PUMP@{rev}.md", describes=[])
     b, a = mk("B", date(2024, 1, 1), DocStatus.CURRENT), mk("A", date(2020, 1, 1), DocStatus.SUPERSEDED)
-    out = assemble_manual(f"## 4. Maintenance\n### 4.1 Intervals\n{MARKER}\n\nText.", b, [b, a], cfg, "pump")
+    out = assemble_manual(f"## 4. Maintenance\n### 4.1 Intervals\n{MARKER}\n\nText.", b, [b, a], cfg, "XP", "pump")
     assert "| Bearing check | 1 y |" in out["MAN-PUMP@B.md"] and "| Bearing check | 3 y |" in out["MAN-PUMP@A.md"]
     assert "| Seal check | 2 y |" in out["MAN-PUMP@A.md"]
     assert "Bearing check now yearly" in out["MAN-PUMP@B.md"] and "Bearing check now yearly" not in out["MAN-PUMP@A.md"]

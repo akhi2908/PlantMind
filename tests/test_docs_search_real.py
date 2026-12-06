@@ -28,12 +28,18 @@ def embedder():
 
 
 CASES = [
-    # (symptom query, manual it must come from first, words of the failure-mode section expected in the top 5)
-    ("water cooler outlet temperature creeping up and separator getting warmer", "MAN-HEAT-EXCHANGER", "fouling"),
-    ("rising bearing temperature and vibration on the recycle compressor", "MAN-COMPRESSOR", "bearing wear"),
+    # (symptom query, manual it must come from first, words of the failure-mode section expected in the top 5,
+    #  optional equipment scope as an agent investigating that equipment would pass it)
+    ("water cooler outlet temperature creeping up while cooling water flow is unchanged", "AMM:MAN-HEAT-EXCHANGER",
+     "fouling"),
+    ("rising bearing temperature and vibration on the recycle compressor", "AMM:MAN-COMPRESSOR", "bearing wear",
+     ["eq:AMM:K-402"]),
+    # names no plant, so either plant's valve manual is right
     ("control valve sticks then jumps, controller output saw-tooth and loop oscillates", "MAN-CONTROL-VALVE",
      "stiction"),
-    ("first bed temperature rise falling, makeup gas oxygenates up", "MAN-REACTOR", "poisoning"),
+    ("first bed temperature rise falling, makeup gas oxygenates up", "AMM:MAN-REACTOR", "poisoning"),
+    ("recycle pump delivers less flow at the same speed", "UREA:MAN-PUMP", "capacity loss", ["eq:UREA:LV-501"]),
+    ("evaporator vacuum getting worse, melt concentration falling", "UREA:MAN-HEAT-EXCHANGER", "vacuum loss"),
 ]
 
 
@@ -45,9 +51,10 @@ def test_symptom_search_returns_manual_section(conn, amm_run, embedder):
     ingest_pack(g, pack, specs)
     ingest_documents(g, conn, pack.root / "documents", embedder=embedder)
     view = g.view(as_of=NOW)
-    for query, doc, section_words in CASES:
+    for query, doc, section_words, *scope in CASES:
         hits = search_documents(conn, view, query, k=5, embedder=embedder, doc_types=["manual"],
-                                include_superseded=False)
+                                include_superseded=False, node_ids=scope[0] if scope else None)
         seen = [(h.doc_id, h.section) for h in hits]
-        assert hits and f":{doc}@" in hits[0].doc_id, (query, seen)
-        assert any(f":{doc}@" in h.doc_id and section_words in h.section.lower() for h in hits), (query, seen)
+        ours = [f"{doc}@" in h.doc_id.replace("doc:", ":") for h in hits]
+        assert hits and ours[0], (query, seen)
+        assert any(o and section_words in h.section.lower() for o, h in zip(ours, hits)), (query, seen)

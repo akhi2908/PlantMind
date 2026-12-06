@@ -20,6 +20,8 @@ class PlantDocgen(_S):
     process_description: str | None = None
     unit_dir_env: str | None = None
     baseline_hours: float = 24
+    drop_sections: list[str] = Field(default_factory=list,
+                                     description="Level-2 headings of the process description left out of prompts")
     drawing_number: str
 
 
@@ -49,6 +51,7 @@ class ManualSpec(_S):
 
 class Superseded(_S):
     equipment_class: str = Field(alias="class")
+    plant: str | None = Field(default=None, description="Only this plant's manual; None = every plant")
     revision: str
     doc_date: date
     author: str
@@ -63,12 +66,21 @@ class DocgenConfig(_S):
     llm: LlmSettings = LlmSettings()
     manual_defaults: DocMeta
     manuals: dict[str, ManualSpec] = Field(default_factory=dict)
+    manuals_by_plant: dict[str, dict[str, ManualSpec]] = Field(
+        default_factory=dict, description="Per-plant overrides of `manuals`, by plant code then class")
     superseded: list[Superseded] = Field(default_factory=list)
     sop_defaults: DocMeta
     business: dict[str, Any] = Field(default_factory=dict)
 
-    def manual_meta(self, equipment_class: str) -> DocMeta:
-        m = self.manuals.get(equipment_class, ManualSpec())
+    def manual_spec(self, plant: str, equipment_class: str) -> ManualSpec:
+        return self.manuals_by_plant.get(plant, {}).get(equipment_class) \
+            or self.manuals.get(equipment_class, ManualSpec())
+
+    def superseded_for(self, plant: str, equipment_class: str) -> list[Superseded]:
+        return [s for s in self.superseded if s.equipment_class == equipment_class and s.plant in (None, plant)]
+
+    def manual_meta(self, plant: str, equipment_class: str) -> DocMeta:
+        m = self.manual_spec(plant, equipment_class)
         d = self.manual_defaults
         return DocMeta(revision=m.revision or d.revision, doc_date=m.doc_date or d.doc_date,
                        author=m.author or d.author)

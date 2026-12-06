@@ -198,6 +198,227 @@ documents:
   describes:
   - plant:AMM
   supersedes: null
+- id: doc:UREA:MAN-COMPRESSOR@B
+  doc_type: manual
+  title: Compressor operation and maintenance manual, Urea plant
+  revision: B
+  doc_date: '2025-04-10'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-COMPRESSOR@B.md
+  attachments: []
+  describes:
+  - eq:UREA:K-101
+  supersedes: null
+- id: doc:UREA:MAN-STORAGE-TANK@A
+  doc_type: manual
+  title: Storage tank operation and maintenance manual, Urea plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-STORAGE-TANK@A.md
+  attachments: []
+  describes:
+  - eq:UREA:T-100
+  supersedes: null
+- id: doc:UREA:MAN-CONTROL-VALVE@A
+  doc_type: manual
+  title: Control valve operation and maintenance manual, Urea plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-CONTROL-VALVE@A.md
+  attachments: []
+  describes:
+  - eq:UREA:FV-102
+  - eq:UREA:FV-301
+  - eq:UREA:LV-301
+  - eq:UREA:PV-401
+  - eq:UREA:FV-502
+  - eq:UREA:LV-601
+  - eq:UREA:TV-701
+  - eq:UREA:PV-701
+  supersedes: null
+- id: doc:UREA:MAN-HEAT-EXCHANGER@A
+  doc_type: manual
+  title: Heat exchanger operation and maintenance manual, Urea plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-HEAT-EXCHANGER@A.md
+  attachments: []
+  describes:
+  - eq:UREA:E-201
+  - eq:UREA:E-202
+  - eq:UREA:E-501
+  - eq:UREA:E-701
+  supersedes: null
+- id: doc:UREA:MAN-VESSEL@A
+  doc_type: manual
+  title: Vessel operation and maintenance manual, Urea plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-VESSEL@A.md
+  attachments: []
+  describes:
+  - eq:UREA:D-401
+  - eq:UREA:T-501
+  - eq:UREA:T-601
+  supersedes: null
+- id: doc:UREA:MAN-REACTOR@A
+  doc_type: manual
+  title: Reactor (vessel with catalyst or reaction) operation and maintenance manual, Urea plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-REACTOR@A.md
+  attachments: []
+  describes:
+  - eq:UREA:R-201
+  supersedes: null
+- id: doc:UREA:MAN-PUMP@A
+  doc_type: manual
+  title: Pump operation and maintenance manual, Urea plant
+  revision: A
+  doc_date: '2024-03-15'
+  author: OEM documentation, reviewed by Reliability Engineering
+  status: current
+  file: UREA/manuals/MAN-PUMP@A.md
+  attachments: []
+  describes:
+  - eq:UREA:LV-501
+  supersedes: null
+- id: doc:UREA:SOP-CO2-COMPRESSION@C
+  doc_type: sop
+  title: 'Standard operating procedure: CO2 compression, Urea plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: UREA/sops/SOP-CO2-COMPRESSION@C.md
+  attachments: []
+  describes:
+  - unit:UREA:co2_compression
+  - eq:UREA:K-101
+  supersedes: null
+- id: doc:UREA:SOP-NH3-SUPPLY@C
+  doc_type: sop
+  title: 'Standard operating procedure: NH3 storage and supply, Urea plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: UREA/sops/SOP-NH3-SUPPLY@C.md
+  attachments: []
+  describes:
+  - unit:UREA:nh3_supply
+  - eq:UREA:T-100
+  - eq:UREA:FV-102
+  supersedes: null
+- id: doc:UREA:SOP-HP-SYNTHESIS@C
+  doc_type: sop
+  title: 'Standard operating procedure: HP synthesis loop, Urea plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: UREA/sops/SOP-HP-SYNTHESIS@C.md
+  attachments: []
+  describes:
+  - unit:UREA:hp_synthesis
+  - eq:UREA:E-201
+  - eq:UREA:FV-301
+  - eq:UREA:LV-301
+  - eq:UREA:E-202
+  - eq:UREA:D-401
+  - eq:UREA:PV-401
+  - eq:UREA:R-201
+  supersedes: null
+- id: doc:UREA:SOP-LP-RECIRCULATION@C
+  doc_type: sop
+  title: 'Standard operating procedure: LP recirculation, Urea plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: UREA/sops/SOP-LP-RECIRCULATION@C.md
+  attachments: []
+  describes:
+  - unit:UREA:lp_recirculation
+  - eq:UREA:E-501
+  - eq:UREA:FV-502
+  - eq:UREA:T-501
+  - eq:UREA:LV-501
+  supersedes: null
+- id: doc:UREA:SOP-EVAPORATION@C
+  doc_type: sop
+  title: 'Standard operating procedure: Evaporation, Urea plant'
+  revision: C
+  doc_date: '2025-08-20'
+  author: Operations, approved by Production Manager
+  status: current
+  file: UREA/sops/SOP-EVAPORATION@C.md
+  attachments: []
+  describes:
+  - unit:UREA:evaporation
+  - eq:UREA:T-601
+  - eq:UREA:LV-601
+  - eq:UREA:E-701
+  - eq:UREA:TV-701
+  - eq:UREA:PV-701
+  supersedes: null
+- id: doc:UREA:UREA-PID-001@A
+  doc_type: pid
+  title: 'P&ID UREA-PID-001: Urea plant'
+  revision: A
+  doc_date: '2025-08-20'
+  author: Engineering, drawing office
+  status: current
+  file: UREA/pid/UREA-PID-001@A.md
+  attachments:
+  - UREA/pid/UREA-PID-001@A.svg
+  - UREA/pid/UREA-PID-001@A.json
+  describes:
+  - plant:UREA
+  - eq:UREA:K-101
+  - eq:UREA:T-100
+  - eq:UREA:FV-102
+  - eq:UREA:E-201
+  - eq:UREA:FV-301
+  - eq:UREA:LV-301
+  - eq:UREA:E-202
+  - eq:UREA:D-401
+  - eq:UREA:PV-401
+  - eq:UREA:R-201
+  - eq:UREA:E-501
+  - eq:UREA:FV-502
+  - eq:UREA:T-501
+  - eq:UREA:LV-501
+  - eq:UREA:T-601
+  - eq:UREA:LV-601
+  - eq:UREA:E-701
+  - eq:UREA:TV-701
+  - eq:UREA:PV-701
+  supersedes: null
+- id: doc:UREA:BUS-SPARES@A
+  doc_type: business_data
+  title: Critical spare parts stock list, Urea plant
+  revision: A
+  doc_date: '2026-01-05'
+  author: Finance and Maintenance Planning
+  status: current
+  file: business/UREA-spare-parts.md
+  attachments:
+  - business/UREA-spare-parts.csv
+  describes:
+  - plant:UREA
+  supersedes: null
 - id: doc:BUS-BUDGET-2026@A
   doc_type: business_data
   title: Maintenance budget 2026
@@ -211,6 +432,7 @@ documents:
   describes:
   - site:demo
   - plant:AMM
+  - plant:UREA
   supersedes: null
 - id: doc:BUS-PRICES@A
   doc_type: business_data
@@ -228,3 +450,5 @@ documents:
 spare_parts:
 - plant: AMM
   file: business/AMM-spare-parts.csv
+- plant: UREA
+  file: business/UREA-spare-parts.csv

@@ -132,6 +132,10 @@ class PlantFacts:
             parts.append(f"### Unit {u.id}: {u.name}" + (f". {u.function}" if u.function else ""))
             parts += [self.equipment_block(e) for e in u.equipment]
             parts.append("")
+        site_feeds = [x for x in self.dg.pack.manifest.feeds if self.plant in (x.from_plant, x.to_plant)]
+        if site_feeds:
+            parts += ["Links to other plants on the site: " + "; ".join(
+                f"{x.from_plant} -> {x.to_plant}: {x.what}" for x in site_feeds), ""]
         if self.registry.feeds:
             parts += ["Process flow between equipment: "
                       + "; ".join(f"{f.from_eq} -> {f.to_eq}" for f in self.registry.feeds), ""]

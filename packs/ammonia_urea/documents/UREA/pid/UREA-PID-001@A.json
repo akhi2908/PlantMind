@@ -1,0 +1,792 @@
+{
+ "drawing": "UREA-PID-001",
+ "plant": "UREA",
+ "plant_name": "Urea plant",
+ "equipment": [
+  {
+   "id": "K-101",
+   "name": "CO2 compressor",
+   "class": "compressor",
+   "unit": "co2_compression",
+   "x": 320.0,
+   "y": 130.0,
+   "components": [
+    "Compressor bearings",
+    "Compressor shaft seals"
+   ]
+  },
+  {
+   "id": "T-100",
+   "name": "NH3 storage",
+   "class": "storage_tank",
+   "unit": "nh3_supply",
+   "x": 40.0,
+   "y": 420.0,
+   "components": []
+  },
+  {
+   "id": "FV-102",
+   "name": "Fresh NH3 control valve (FIC-102)",
+   "class": "control_valve",
+   "unit": "nh3_supply",
+   "x": 300.0,
+   "y": 600.0,
+   "components": []
+  },
+  {
+   "id": "E-201",
+   "name": "HP stripper",
+   "class": "heat_exchanger",
+   "unit": "hp_synthesis",
+   "x": 560.0,
+   "y": 150.0,
+   "components": []
+  },
+  {
+   "id": "FV-301",
+   "name": "HP steam to stripper control valve (FIC-301)",
+   "class": "control_valve",
+   "unit": "hp_synthesis",
+   "x": 680.0,
+   "y": 390.0,
+   "components": []
+  },
+  {
+   "id": "LV-301",
+   "name": "Stripper bottoms let-down valve (LIC-301)",
+   "class": "control_valve",
+   "unit": "hp_synthesis",
+   "x": 595.0,
+   "y": 560.0,
+   "components": []
+  },
+  {
+   "id": "E-202",
+   "name": "HP carbamate condenser",
+   "class": "heat_exchanger",
+   "unit": "hp_synthesis",
+   "x": 820.0,
+   "y": 230.0,
+   "components": []
+  },
+  {
+   "id": "D-401",
+   "name": "HP condenser LP steam drum",
+   "class": "vessel",
+   "unit": "hp_synthesis",
+   "x": 880.0,
+   "y": 150.0,
+   "components": []
+  },
+  {
+   "id": "PV-401",
+   "name": "Condenser steam drum export valve (PIC-201)",
+   "class": "control_valve",
+   "unit": "hp_synthesis",
+   "x": 1150.0,
+   "y": 172.0,
+   "components": []
+  },
+  {
+   "id": "R-201",
+   "name": "Urea reactor",
+   "class": "reactor",
+   "unit": "hp_synthesis",
+   "x": 1400.0,
+   "y": 120.0,
+   "components": [
+    "Reactor bottom stage",
+    "Reactor middle stage",
+    "Reactor top (outlet) stage"
+   ]
+  },
+  {
+   "id": "E-501",
+   "name": "LP decomposer and carbamate condenser",
+   "class": "heat_exchanger",
+   "unit": "lp_recirculation",
+   "x": 238.75,
+   "y": 1053.75,
+   "components": []
+  },
+  {
+   "id": "FV-502",
+   "name": "Process water control valve (FIC-502)",
+   "class": "control_valve",
+   "unit": "lp_recirculation",
+   "x": 500.0,
+   "y": 735.0,
+   "components": []
+  },
+  {
+   "id": "T-501",
+   "name": "Carbamate tank",
+   "class": "vessel",
+   "unit": "lp_recirculation",
+   "x": 600.0,
+   "y": 820.0,
+   "components": []
+  },
+  {
+   "id": "LV-501",
+   "name": "Carbamate recycle pump (variable speed)",
+   "class": "pump",
+   "unit": "lp_recirculation",
+   "x": 860.0,
+   "y": 900.0,
+   "components": []
+  },
+  {
+   "id": "T-601",
+   "name": "Urea solution tank",
+   "class": "vessel",
+   "unit": "evaporation",
+   "x": 1100.0,
+   "y": 740.0,
+   "components": []
+  },
+  {
+   "id": "LV-601",
+   "name": "Evaporator feed valve (LIC-601)",
+   "class": "control_valve",
+   "unit": "evaporation",
+   "x": 1360.0,
+   "y": 940.0,
+   "components": []
+  },
+  {
+   "id": "E-701",
+   "name": "Vacuum evaporator",
+   "class": "heat_exchanger",
+   "unit": "evaporation",
+   "x": 1560.0,
+   "y": 680.0,
+   "components": []
+  },
+  {
+   "id": "TV-701",
+   "name": "Evaporator LP steam valve (TIC-701)",
+   "class": "control_valve",
+   "unit": "evaporation",
+   "x": 1760.0,
+   "y": 820.0,
+   "components": []
+  },
+  {
+   "id": "PV-701",
+   "name": "Evaporator vacuum valve (PIC-701)",
+   "class": "control_valve",
+   "unit": "evaporation",
+   "x": 1760.0,
+   "y": 640.0,
+   "components": []
+  }
+ ],
+ "lines": [
+  {
+   "from": "K-101",
+   "to": "E-201"
+  },
+  {
+   "from": "T-100",
+   "to": "FV-102"
+  },
+  {
+   "from": "FV-102",
+   "to": "E-202"
+  },
+  {
+   "from": "R-201",
+   "to": "E-201"
+  },
+  {
+   "from": "FV-301",
+   "to": "E-201"
+  },
+  {
+   "from": "E-201",
+   "to": "E-202"
+  },
+  {
+   "from": "E-202",
+   "to": "R-201"
+  },
+  {
+   "from": "E-202",
+   "to": "D-401"
+  },
+  {
+   "from": "D-401",
+   "to": "PV-401"
+  },
+  {
+   "from": "E-201",
+   "to": "LV-301"
+  },
+  {
+   "from": "LV-301",
+   "to": "E-501"
+  },
+  {
+   "from": "FV-502",
+   "to": "E-501"
+  },
+  {
+   "from": "E-501",
+   "to": "T-501"
+  },
+  {
+   "from": "T-501",
+   "to": "LV-501"
+  },
+  {
+   "from": "LV-501",
+   "to": "E-202"
+  },
+  {
+   "from": "E-501",
+   "to": "T-601"
+  },
+  {
+   "from": "T-601",
+   "to": "LV-601"
+  },
+  {
+   "from": "LV-601",
+   "to": "E-701"
+  },
+  {
+   "from": "TV-701",
+   "to": "E-701"
+  },
+  {
+   "from": "E-701",
+   "to": "PV-701"
+  }
+ ],
+ "instruments": [
+  {
+   "id": "FI-100",
+   "tags": [
+    "FI-100"
+   ],
+   "on": [
+    "K-101"
+   ],
+   "x": 40.0,
+   "y": 250.0,
+   "readback": false,
+   "description": "CO2 from the ammonia plant"
+  },
+  {
+   "id": "PIC-100",
+   "tags": [
+    "PIC-100.MODE",
+    "PIC-100.OP",
+    "PIC-100.PV",
+    "PIC-100.SP"
+   ],
+   "on": [
+    "K-101"
+   ],
+   "x": 260.0,
+   "y": 300.0,
+   "readback": false,
+   "description": "CO2 compressor suction pressure"
+  },
+  {
+   "id": "FV-101",
+   "tags": [
+    "FV-101.POS"
+   ],
+   "on": [
+    "K-101"
+   ],
+   "x": 375.0,
+   "y": 75.0,
+   "readback": false,
+   "description": "CO2 compressor capacity (guide vanes)"
+  },
+  {
+   "id": "FI-101",
+   "tags": [
+    "FI-101"
+   ],
+   "on": [
+    "K-101"
+   ],
+   "x": 440.0,
+   "y": 230.0,
+   "readback": false,
+   "description": "Fresh CO2 to the HP stripper"
+  },
+  {
+   "id": "FI-103",
+   "tags": [
+    "FI-103"
+   ],
+   "on": [
+    "K-101"
+   ],
+   "x": 130.0,
+   "y": 90.0,
+   "readback": false,
+   "description": "CO2 vented from the suction header"
+  },
+  {
+   "id": "FI-104",
+   "tags": [
+    "FI-104"
+   ],
+   "on": [
+    "T-100"
+   ],
+   "x": 60.0,
+   "y": 345.0,
+   "readback": false,
+   "description": "NH3 from the ammonia plant to storage"
+  },
+  {
+   "id": "LI-100",
+   "tags": [
+    "LI-100"
+   ],
+   "on": [
+    "T-100"
+   ],
+   "x": 230.0,
+   "y": 470.0,
+   "readback": false,
+   "description": "NH3 storage inventory"
+  },
+  {
+   "id": "FIC-102",
+   "tags": [
+    "FIC-102.MODE",
+    "FIC-102.OP",
+    "FIC-102.PV",
+    "FIC-102.SP"
+   ],
+   "on": [
+    "FV-102"
+   ],
+   "x": 300.0,
+   "y": 670.0,
+   "readback": false,
+   "description": "Fresh NH3 flow to the HP condenser"
+  },
+  {
+   "id": "FV-102",
+   "tags": [
+    "FV-102.POS"
+   ],
+   "on": [
+    "FV-102"
+   ],
+   "x": 355.0,
+   "y": 545.0,
+   "readback": true,
+   "description": "NH3 valve position"
+  },
+  {
+   "id": "AIC-201",
+   "tags": [
+    "AIC-201.MODE",
+    "AIC-201.OP",
+    "AIC-201.PV",
+    "AIC-201.SP"
+   ],
+   "on": [
+    "R-201"
+   ],
+   "x": 1520.0,
+   "y": 200.0,
+   "readback": false,
+   "description": "Reactor outlet N/C ratio"
+  },
+  {
+   "id": "PIC-201",
+   "tags": [
+    "PIC-201.MODE",
+    "PIC-201.OP",
+    "PIC-201.PV",
+    "PIC-201.SP"
+   ],
+   "on": [
+    "E-202"
+   ],
+   "x": 1150.0,
+   "y": 225.0,
+   "readback": false,
+   "description": "Synthesis pressure"
+  },
+  {
+   "id": "PV-401",
+   "tags": [
+    "PV-401.POS"
+   ],
+   "on": [
+    "PV-401"
+   ],
+   "x": 1205.0,
+   "y": 117.0,
+   "readback": true,
+   "description": "Condenser steam export valve position"
+  },
+  {
+   "id": "TI-200",
+   "tags": [
+    "TI-200"
+   ],
+   "on": [
+    "E-202"
+   ],
+   "x": 1300.0,
+   "y": 380.0,
+   "readback": false,
+   "description": "Reactor inlet (condenser outlet) temperature"
+  },
+  {
+   "id": "TI-201",
+   "tags": [
+    "TI-201"
+   ],
+   "on": [
+    "R-201"
+   ],
+   "x": 1520.0,
+   "y": 430.0,
+   "readback": false,
+   "description": "Reactor bottom section temperature"
+  },
+  {
+   "id": "TI-202",
+   "tags": [
+    "TI-202"
+   ],
+   "on": [
+    "R-201"
+   ],
+   "x": 1520.0,
+   "y": 360.0,
+   "readback": false,
+   "description": "Reactor middle section temperature"
+  },
+  {
+   "id": "TI-203",
+   "tags": [
+    "TI-203"
+   ],
+   "on": [
+    "R-201"
+   ],
+   "x": 1520.0,
+   "y": 290.0,
+   "readback": false,
+   "description": "Reactor top (outlet) temperature"
+  },
+  {
+   "id": "PI-401",
+   "tags": [
+    "PI-401"
+   ],
+   "on": [
+    "D-401"
+   ],
+   "x": 900.0,
+   "y": 120.0,
+   "readback": false,
+   "description": "Condenser steam drum pressure"
+  },
+  {
+   "id": "TI-401",
+   "tags": [
+    "TI-401"
+   ],
+   "on": [
+    "D-401"
+   ],
+   "x": 980.0,
+   "y": 120.0,
+   "readback": false,
+   "description": "Condenser steam drum temperature"
+  },
+  {
+   "id": "FI-401",
+   "tags": [
+    "FI-401"
+   ],
+   "on": [
+    "D-401"
+   ],
+   "x": 1230.0,
+   "y": 120.0,
+   "readback": false,
+   "description": "LP steam export from the condenser drum"
+  },
+  {
+   "id": "FIC-301",
+   "tags": [
+    "FIC-301.MODE",
+    "FIC-301.OP",
+    "FIC-301.PV",
+    "FIC-301.SP"
+   ],
+   "on": [
+    "FV-301"
+   ],
+   "x": 700.0,
+   "y": 460.0,
+   "readback": false,
+   "description": "HP steam to the stripper"
+  },
+  {
+   "id": "LIC-301",
+   "tags": [
+    "LIC-301.MODE",
+    "LIC-301.OP",
+    "LIC-301.PV",
+    "LIC-301.SP"
+   ],
+   "on": [
+    "E-201",
+    "LV-301"
+   ],
+   "x": 500.0,
+   "y": 520.0,
+   "readback": false,
+   "description": "Stripper bottom level"
+  },
+  {
+   "id": "FI-301",
+   "tags": [
+    "FI-301"
+   ],
+   "on": [
+    "E-201"
+   ],
+   "x": 640.0,
+   "y": 650.0,
+   "readback": false,
+   "description": "Stripper bottoms to LP section"
+  },
+  {
+   "id": "LIC-501",
+   "tags": [
+    "LIC-501.MODE",
+    "LIC-501.OP",
+    "LIC-501.PV",
+    "LIC-501.SP"
+   ],
+   "on": [
+    "T-501"
+   ],
+   "x": 800.0,
+   "y": 820.0,
+   "readback": false,
+   "description": "Carbamate tank level"
+  },
+  {
+   "id": "FI-501",
+   "tags": [
+    "FI-501"
+   ],
+   "on": [
+    "LV-501"
+   ],
+   "x": 980.0,
+   "y": 760.0,
+   "readback": false,
+   "description": "Carbamate recycle to the HP scrubber"
+  },
+  {
+   "id": "FIC-502",
+   "tags": [
+    "FIC-502.MODE",
+    "FIC-502.OP",
+    "FIC-502.PV",
+    "FIC-502.SP"
+   ],
+   "on": [
+    "E-501"
+   ],
+   "x": 480.0,
+   "y": 820.0,
+   "readback": false,
+   "description": "Process water to the LP carbamate condenser"
+  },
+  {
+   "id": "LIC-601",
+   "tags": [
+    "LIC-601.MODE",
+    "LIC-601.OP",
+    "LIC-601.PV",
+    "LIC-601.SP"
+   ],
+   "on": [
+    "LV-601",
+    "T-601"
+   ],
+   "x": 1270.0,
+   "y": 800.0,
+   "readback": false,
+   "description": "Urea solution tank level"
+  },
+  {
+   "id": "FI-601",
+   "tags": [
+    "FI-601"
+   ],
+   "on": [
+    "T-601"
+   ],
+   "x": 1440.0,
+   "y": 940.0,
+   "readback": false,
+   "description": "Urea solution to the evaporator"
+  },
+  {
+   "id": "TIC-701",
+   "tags": [
+    "TIC-701.MODE",
+    "TIC-701.OP",
+    "TIC-701.PV",
+    "TIC-701.SP"
+   ],
+   "on": [
+    "E-701",
+    "TV-701"
+   ],
+   "x": 1760.0,
+   "y": 760.0,
+   "readback": false,
+   "description": "Evaporator melt temperature"
+  },
+  {
+   "id": "PIC-701",
+   "tags": [
+    "PIC-701.MODE",
+    "PIC-701.OP",
+    "PIC-701.PV",
+    "PIC-701.SP"
+   ],
+   "on": [
+    "E-701",
+    "PV-701"
+   ],
+   "x": 1760.0,
+   "y": 570.0,
+   "readback": false,
+   "description": "Evaporator pressure"
+  },
+  {
+   "id": "FI-701",
+   "tags": [
+    "FI-701"
+   ],
+   "on": [
+    "E-701"
+   ],
+   "x": 1840.0,
+   "y": 860.0,
+   "readback": false,
+   "description": "LP steam to the evaporator"
+  },
+  {
+   "id": "FI-702",
+   "tags": [
+    "FI-702"
+   ],
+   "on": [
+    "E-701"
+   ],
+   "x": 1850.0,
+   "y": 990.0,
+   "readback": false,
+   "description": "Urea melt to finishing"
+  },
+  {
+   "id": "AI-701",
+   "tags": [
+    "AI-701"
+   ],
+   "on": [
+    "E-701"
+   ],
+   "x": 1700.0,
+   "y": 990.0,
+   "readback": false,
+   "description": "Urea melt concentration"
+  },
+  {
+   "id": "AI-702",
+   "tags": [
+    "AI-702"
+   ],
+   "on": [
+    "E-701"
+   ],
+   "x": 2000.0,
+   "y": 990.0,
+   "readback": false,
+   "description": "Urea melt biuret (lab)"
+  }
+ ],
+ "loops": [
+  {
+   "loop": "PIC-100",
+   "measured": "PIC-100.PV",
+   "final_element": "K-101"
+  },
+  {
+   "loop": "FIC-102",
+   "measured": "FIC-102.PV",
+   "final_element": "FV-102"
+  },
+  {
+   "loop": "AIC-201",
+   "measured": "AIC-201.PV",
+   "final_element": "R-201"
+  },
+  {
+   "loop": "PIC-201",
+   "measured": "PIC-201.PV",
+   "final_element": "E-202"
+  },
+  {
+   "loop": "FIC-301",
+   "measured": "FIC-301.PV",
+   "final_element": "FV-301"
+  },
+  {
+   "loop": "LIC-301",
+   "measured": "LIC-301.PV",
+   "final_element": "LV-301"
+  },
+  {
+   "loop": "LIC-501",
+   "measured": "LIC-501.PV",
+   "final_element": "T-501"
+  },
+  {
+   "loop": "FIC-502",
+   "measured": "FIC-502.PV",
+   "final_element": "E-501"
+  },
+  {
+   "loop": "LIC-601",
+   "measured": "LIC-601.PV",
+   "final_element": "LV-601"
+  },
+  {
+   "loop": "TIC-701",
+   "measured": "TIC-701.PV",
+   "final_element": "TV-701"
+  },
+  {
+   "loop": "PIC-701",
+   "measured": "PIC-701.PV",
+   "final_element": "PV-701"
+  }
+ ]
+}

@@ -10,14 +10,21 @@ from docgen.catalog import LlmJob
 from docgen.context import PlantFacts
 
 
-def _clean_description(text: str) -> str:
-    """Drop the generator banner of the process description; documents describe the plant, not a model of it."""
-    return "\n".join(line for line in text.splitlines() if not line.startswith("_Generated"))
+def _clean_description(text: str, drop_sections: list[str]) -> str:
+    """Drop the generator banner and the configured sections of the process description; documents describe the
+    plant, not a model of it."""
+    out, skipping = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            skipping = line[3:].strip() in drop_sections
+        if not skipping and not line.startswith("_Generated"):
+            out.append(line)
+    return "\n".join(out)
 
 
 def system_blocks(f: PlantFacts) -> list[dict]:
     dg = f.dg
-    ctx = f.context_markdown().replace(f.process_description, _clean_description(f.process_description)) \
+    ctx = f.context_markdown().replace(f.process_description, _clean_description(f.process_description, dg.config.plants[f.plant].drop_sections)) \
         if f.process_description else f.context_markdown()
     text = dg.prompt("system").format(company=dg.config.company, plant_context=ctx)
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]

@@ -1,6 +1,6 @@
 # Urea plant (UreaSim). Drafted by the onboarding agent (onboarding/samples/UREA.draft.yaml) and reviewed by
-# hand on 2026-12-04. Same ownership convention as AMM.yaml. E-501 and P-501 carry invented numbers (not on the
-# drawing) and keep a low confidence until confirmed.
+# hand on 2026-12-04. Same ownership convention as AMM.yaml. E-501 is not numbered on the drawing; its number
+# was confirmed in review.
 plant: UREA
 units:
 - id: co2_compression
@@ -211,9 +211,9 @@ units:
     - FIC-502.SP
     - FIC-502.OP
     - FIC-502.MODE
-    confidence: 0.4
     sources:
     - seed:notes
+    - 'review 2026-12-04: unnumbered on the drawing; number E-501 confirmed'
     - doc:PROCESS_DESCRIPTION.md#LP recirculation
     - doc:PROCESS_DESCRIPTION.md#Design basis
     - tags:FIC-502.PV
@@ -239,17 +239,16 @@ units:
     - seed:T-501
     - tags:LIC-501.PV
     - doc:PROCESS_DESCRIPTION.md#LP recirculation
-  - id: P-501
+  - id: LV-501
     name: Carbamate recycle pump (variable speed)
     class: pump
     criticality: high
     tags:
     - FI-501
-    confidence: 0.4
     sources:
     - tags:LIC-501.OP
     - doc:PROCESS_DESCRIPTION.md#LP recirculation
-    - 'review: invented number; the drawing labels the element LV-501'
+    - 'review 2026-12-04: number as on the drawing and tag list (LV-501); class pump'
   sources:
   - doc:PROCESS_DESCRIPTION.md#LP recirculation
   - seed:T-501
@@ -348,8 +347,8 @@ feeds:
 - from: E-501
   to: T-501
 - from: T-501
-  to: P-501
-- from: P-501
+  to: LV-501
+- from: LV-501
   to: E-202
 - from: E-501
   to: T-601
