@@ -51,9 +51,14 @@ def search_documents(conn: psycopg.Connection, view: GraphView, query: str, *, k
     if node_ids:
         where = "WHERE c.node_ids && %s::text[]"
         args.append(list(node_ids))
-    vec_rows = conn.execute(
-        f"SELECT c.id FROM chunks c {where} ORDER BY c.embedding <=> %s::vector LIMIT %s",
-        (*args, to_vector(embedder.embed_query(query)), candidates)).fetchall()
+    # HNSW returns at most ef_search rows before the WHERE filter (default 40): widen it and let pgvector keep
+    # scanning until the filter is satisfied, so every search gets `candidates` true nearest chunks.
+    with conn.transaction():
+        conn.execute(f"SET LOCAL hnsw.ef_search = {max(int(candidates), 40)}")
+        conn.execute("SET LOCAL hnsw.iterative_scan = strict_order")
+        vec_rows = conn.execute(
+            f"SELECT c.id FROM chunks c {where} ORDER BY c.embedding <=> %s::vector LIMIT %s",
+            (*args, to_vector(embedder.embed_query(query)), candidates)).fetchall()
     fts = _fts_query(query)
     fts_rows = conn.execute(
         f"SELECT c.id FROM chunks c {where + (' AND' if where else 'WHERE')} "

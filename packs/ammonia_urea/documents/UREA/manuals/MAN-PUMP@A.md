@@ -14,168 +14,162 @@
 
 ### 1.1 Scope
 
-This manual covers operation and maintenance of the pumps (ISO 14224 class PU) in the urea plant (plant code UREA). One item is in scope:
+This manual covers the pump equipment class (ISO 14224 class PU) in the Urea plant (UREA). The class has one item:
 
 | Equipment | Description | Unit | Criticality |
 |---|---|---|---|
-| P-501 | Carbamate recycle pump (variable speed) | LP recirculation (lp_recirculation) | High |
+| LV-501 | Carbamate recycle pump (variable speed) | LP recirculation (lp_recirculation) | High |
 
-This manual does not cover the full start-up and shutdown sequence of the LP recirculation unit or the HP synthesis loop. Those are in the unit SOPs. Here you will find the equipment-specific information: what to watch on P-501, how P-501 interacts with its control loop and the HP synthesis loop, how to maintain it, and how to diagnose its common failure modes.
+The item number LV-501 follows the loop numbering of the carbamate tank level controller LIC-501. LV-501 is the final control element of that loop: the controller output sets the pump speed. There is no separate level control valve.
 
-### 1.2 Duty of P-501 in the urea plant
+The full start-up and shutdown sequences of the LP recirculation and HP synthesis units are in the unit SOPs. This manual covers only the pump-specific parts.
 
-P-501 returns the carbamate recovered in the LP section to the HP synthesis loop:
+### 1.2 Function in the process
 
-1. Stripper bottoms from the HP stripper E-201 are let down through LV-301 to the LP decomposer and carbamate condenser E-501. E-501 runs at about 4 bar.
-2. In E-501 the remaining carbamate decomposes. The released NH3 and CO2 are condensed with process water (FIC-502) and flow to the carbamate tank T-501.
-3. P-501 takes suction from T-501 and pumps the carbamate solution back into the HP section through the HP scrubber. It then joins the stripper gas and fresh NH3 in the HP carbamate condenser E-202. The recycle flow is measured by `FI-501`.
+LV-501 returns the carbamate recovered in the LP section to the HP synthesis loop:
 
-P-501 lifts the solution from about 4 bar in the LP section to the synthesis pressure of about 140 bar. The differential pressure is therefore in the order of 136 bar. Only this pump closes the mass balance of the recycle loop. If P-501 stops, carbamate accumulates in T-501 and the HP loop loses its recycle water and carbamate. For this reason P-501 is classed as high criticality.
+1. Stripper bottoms from the HP stripper E-201 are let down through LV-301 to the LP decomposer and carbamate condenser E-501, which runs at about 4 bar. The remaining carbamate decomposes there.
+2. The released NH3 and CO2 are condensed with process water (FIC-502) and drain to the carbamate tank T-501.
+3. LV-501 takes suction from T-501 and pumps the carbamate solution to the HP section, through the HP scrubber, into the HP carbamate condenser E-202 (flow FI-501).
 
-The pump runs on variable speed. Its speed demand comes from the carbamate tank level controller LIC-501 (`LIC-501.OP`). P-501 therefore pumps whatever carbamate the LP section produces and holds the T-501 level at setpoint.
+The pump raises the solution from LP decomposition pressure to above synthesis pressure, which is about 139 barg at PIC-201. It therefore works across the full pressure difference between the LP and HP sections. The carbamate recycle carries the water and the unconverted NH3 and CO2 that the HP stripper did not recover. If LV-501 stops, that material accumulates in T-501. The HP loop also loses part of its liquid feed, and with it part of its water and N/C balance.
+
+LV-501 is criticality high. A trip of LV-501 cannot be compensated within the LP section for long. Unless the pump is restored, an extended outage forces a load reduction or shutdown of the synthesis.
 
 ### 1.3 Design and construction typical for this service
 
-Carbamate recycle service is demanding:
+HP carbamate recycle pumps in CO2-stripping urea plants are usually multistage centrifugal pumps of barrel (double-casing) design. Some plants use reciprocating plunger pumps instead. The description below applies to the centrifugal barrel design with a variable-speed drive. Where LV-501 differs, the OEM manual governs.
 
-- **High head, moderate flow.** The design point is a few tens of t/h against about 136 bar differential. Recycle pumps for this duty are usually multistage, high-pressure centrifugal pumps of barrel (double-casing) design. Some plants use reciprocating plunger pumps. P-501 is speed-controlled by a variable-speed drive, normally an electric motor with a frequency converter.
-- **Corrosive fluid.** Ammonium carbamate solution is strongly corrosive to carbon steel and attacks austenitic stainless steels unless they are kept passive. Wetted parts are normally urea-grade austenitic or duplex stainless steels: casing, impellers, diffusers, shaft sleeves, wear rings and seal faces.
-- **Crystallisation.** Carbamate solution crystallises if it cools below its crystallisation point. Casing, suction and discharge lines are heat-traced or jacketed. Flushing connections with steam condensate or process water clear the pump before and after standstill.
-- **Toxic and hot fluid.** The solution releases NH3 on leakage. Shaft sealing is normally a double (pressurised) or tandem mechanical seal with an external barrier or flush system. The barrier fluid is typically clean condensate, sometimes with a quench on the atmospheric side.
-- **Reverse-flow protection.** A non-return valve on the discharge protects P-501 against reverse flow from the HP section on a trip. The discharge also has block valves for isolation.
-- **Minimum flow.** A minimum-flow (recirculation) arrangement back to T-501 is normally provided. It protects the pump when the level controller turns P-501 down.
+- **Casing:** forged barrel outer casing rated for the full discharge pressure, with a removable inner cartridge holding the stages. Wetted parts are made of corrosion-resistant austenitic or duplex stainless steel suitable for hot ammonium carbamate solution.
+- **Rotor:** multiple impellers on a single shaft with a balance drum or balance disc to take the axial thrust. Wear rings sit at the impeller eyes and the inter-stage bushings.
+- **Bearings:** hydrodynamic sleeve radial bearings and a tilting-pad thrust bearing with forced oil lubrication, or rolling-element bearings with oil-mist or ring-oil lubrication on smaller units.
+- **Shaft seals:** mechanical seals at both ends, usually in a cartridge arrangement. Clean flush liquid, typically steam condensate or process condensate, is injected so that carbamate does not reach the seal faces and crystallise there. A quench on the atmospheric side keeps the seal faces free of deposits.
+- **Drive:** electric motor with variable-frequency drive (VFD), or a steam turbine or hydraulic coupling. The speed is set by LIC-501.OP.
+- **Auxiliaries:** suction strainer, minimum-flow recirculation line back to T-501, discharge non-return valve, steam or condensate tracing and jacketing on the suction, discharge and recirculation lines, and flushing connections on the casing.
 
-### 1.4 Main components of P-501
+### 1.4 Components
 
-| Component | Function | Main wear or failure points |
+| Component | Function | Main degradation |
 |---|---|---|
-| Pump casing (barrel) and inner casing | Pressure containment | Corrosion, gasket leaks |
-| Rotor: shaft, impellers, balance drum or disc | Develops head, balances axial thrust | Erosion, corrosion, imbalance, balance-device wear |
-| Wear rings and throttle bushings | Limit internal recirculation | Clearance growth leads to capacity loss |
-| Radial and thrust bearings, lube oil system | Carry rotor loads | Bearing wear, oil contamination |
-| Mechanical seals with barrier or flush system | Seal shaft against process | Face wear, crystallisation on faces, barrier loss |
-| Coupling | Transmits drive torque | Misalignment, element wear |
-| Variable-speed drive (motor and frequency converter) | Sets speed from `LIC-501.OP` | Drive trips, overheating |
-| Suction strainer | Protects pump from debris and crystals | Blockage leads to low NPSH |
-| Discharge non-return valve and minimum-flow line | Reverse-flow and low-flow protection | Passing or sticking check valve |
-| Heat tracing and flushing connections | Prevent crystallisation | Tracing failure leads to blockage |
+| Barrel casing and inner cartridge | Pressure containment, stage housing | Corrosion, erosion, gasket leaks |
+| Impellers and diffusers | Develop head | Erosion, corrosion, cavitation damage |
+| Wear rings, inter-stage bushings | Limit internal recirculation | Clearance growth (capacity loss) |
+| Balance drum/disc | Axial thrust compensation | Wear, increased leak-off |
+| Radial and thrust bearings | Rotor support | Wear, oil contamination, overheating |
+| Mechanical seals with flush and quench | Shaft sealing against carbamate | Face wear, crystallisation, leakage |
+| Coupling | Torque transmission | Misalignment, wear of flexible elements |
+| Variable-speed drive | Speed control from LIC-501.OP | Drive faults, speed hunting |
+| Suction strainer | Protects pump from solids | Blockage by crystals or debris |
+| Minimum-flow line | Protects pump at low throughput | Valve failure, blockage by crystallisation |
 
 ## 2. Instrumentation and protection
 
-### 2.1 Tags associated with P-501
+### 2.1 Process tags
 
-The DCS tag directly assigned to P-501 is `FI-501`. The tags of the carbamate tank level loop and the neighbouring units are used with it to judge P-501 performance. The LP recirculation tags are on DCS node NODE-B; the HP synthesis tags are on NODE-A.
+LV-501 has one direct measurement in the DCS, the recycle flow FI-501. The carbamate tank level loop LIC-501 drives the pump speed, and its tags are the main way to see how LV-501 is performing. All tags below are on DCS node NODE-B.
 
 | Tag | Measures | Normal value (commissioning baseline) |
 |---|---|---|
-| `FI-501` | Carbamate recycle from P-501 to the HP scrubber | 36.3 t/h (normal band 34.6 to 38.0) |
-| `LIC-501.PV` | Carbamate tank T-501 level | 50.0 % (normal band 49.5 to 50.5) |
-| `LIC-501.SP` | Carbamate tank T-501 level setpoint | 50.0 % |
-| `LIC-501.OP` | P-501 speed demand from LIC-501 | No baseline given; record the running value |
+| `FI-501` | Carbamate recycle flow from LV-501 to the HP scrubber | 36.3 t/h (normal band 34.6 to 38.0) |
+| `LIC-501.PV` | Carbamate tank T-501 level (pump suction) | 50.0 % (normal band 49.5 to 50.5) |
+| `LIC-501.SP` | Carbamate tank level setpoint | 50.0 % |
+| `LIC-501.OP` | Carbamate pump LV-501 speed demand | No baseline given; trend against own history |
 | `LIC-501.MODE` | LIC-501 mode (0 MAN, 1 AUTO) | 1 (AUTO) in normal operation |
-| `FIC-502.PV` | Process water to the LP carbamate condenser E-501 | 20.6 t/h (normal band 20.1 to 21.1) |
-| `FI-301` | Stripper bottoms from E-201 to the LP section | 156.0 t/h (normal band 151.9 to 160.5) |
-| `FIC-301.PV` | HP steam to the HP stripper E-201 | 67.2 t/h (normal band 66.0 to 68.4) |
-| `PIC-201.PV` | Synthesis pressure (P-501 discharge side) | 139.0 barg (normal band 138.7 to 139.3) |
-| `AIC-201.PV` | Reactor outlet N/C ratio | 2.95 mol/mol (normal band 2.94 to 2.96) |
 
-P-501 has no DCS tags for these quantities:
+Related tags used to judge the load on LV-501:
 
-- vibration
-- bearing temperature
-- seal barrier pressure or level
-- discharge pressure
-- drive power or current
+| Tag | Relevance to LV-501 | Normal value (commissioning baseline) |
+|---|---|---|
+| `FIC-502.PV` | Process water into E-501; adds directly to the volume LV-501 must pump | 20.6 t/h (normal band 20.1 to 21.1) |
+| `FI-301` | Stripper bottoms to the LP section; sets the carbamate load arriving in T-501 | 156.0 t/h (normal band 151.9 to 160.5) |
+| `FIC-301.PV` | HP steam to the HP stripper E-201; lower stripping leaves more carbamate for recycle | 67.2 t/h (normal band 66.0 to 68.4) |
+| `PIC-201.PV` | Synthesis pressure; sets the discharge pressure LV-501 must overcome | 139.0 barg (normal band 138.7 to 139.3) |
 
-Read them from local gauges, the seal system instruments, the motor control centre or frequency converter display, and portable condition-monitoring equipment. Section 4 describes how to use them.
+### 2.2 Local and machine monitoring
 
-### 2.2 Alarms typical for this service
+The following are normally provided on a pump of this service. They do not have DCS tags in the plant reference. Read them locally, at the machine monitoring system, or with portable instruments:
 
-No alarm limits are given in this manual. The configured values are in the DCS alarm database and the safeguarding documentation. Typical alarms for a carbamate recycle pump are:
+- radial shaft vibration or bearing housing vibration on both bearings, and axial position of the thrust collar
+- bearing metal or oil drain temperatures
+- lube oil pressure, temperature and reservoir level
+- suction and discharge pressure gauges
+- seal flush and quench flows, and seal leakage detection on the atmospheric side
+- motor current and power, VFD speed feedback, and drive fault status
+- balance line pressure or leak-off flow
 
-| Alarm | Purpose |
-|---|---|
-| T-501 level high (`LIC-501.PV`) | P-501 is not keeping up with carbamate production, or P-501 has tripped |
-| T-501 level low (`LIC-501.PV`) | Risk of loss of suction head and cavitation in P-501 |
-| Recycle flow low (`FI-501`) | P-501 below minimum flow, loss of capacity or tripped |
-| Deviation between `LIC-501.PV` and `LIC-501.SP` | Level control not holding, often the first sign of a P-501 problem |
-| Seal barrier pressure or level abnormal (local or panel) | Seal leakage or barrier system fault |
-| High bearing temperature, high vibration (local or machine monitoring panel) | Bearing or rotor problem |
-| Drive fault | Frequency converter or motor protection operated |
+### 2.3 Alarms and trips typical for this service
 
-### 2.3 Trips and protective functions
+Limits are set in the site alarm and trip schedule and the OEM documents. They are not repeated here.
 
-The following functions are typical for this service. The safeguarding documentation gives the actual set of trips on P-501.
+| Function | Type | Purpose |
+|---|---|---|
+| Carbamate tank level high / low on T-501 | Alarm | Pump falling behind the LP section, or running the tank down |
+| Carbamate tank level low-low | Trip of LV-501 | Prevents dry running and cavitation |
+| Low recycle flow (FI-501) | Alarm, often with a delayed trip | Detects loss of delivery or a closed discharge path |
+| Minimum-flow protection | Automatic opening of the recirculation | Avoids overheating at low throughput |
+| High vibration / axial displacement | Alarm and trip | Bearing or rotor damage, thrust bearing failure |
+| High bearing temperature | Alarm and trip | Lubrication or bearing failure |
+| Low lube oil pressure | Alarm, trip, auxiliary pump start | Protects the bearings |
+| Low seal flush flow / high seal leakage | Alarm | Protects the mechanical seals from carbamate crystallisation |
+| Drive fault | Trip | Motor or VFD protection |
+| Discharge non-return valve | Mechanical | Prevents reverse flow from the HP loop through LV-501 on a trip |
 
-- **Low-low T-501 level trip.** Stops P-501 before it runs dry or cavitates heavily.
-- **High-high vibration or high-high bearing temperature trip.** Where machine protection is installed.
-- **Seal system trip.** On loss of barrier pressure, so that carbamate and NH3 do not escape to atmosphere.
-- **Drive protective trips.** Overcurrent, motor winding temperature, converter fault.
-- **Minimum-flow protection.** Recirculation to T-501 keeps P-501 above its minimum continuous flow.
-- **Discharge non-return valve.** A mechanical protection, not an isolation. It prevents reverse rotation and backflow from the HP section after a trip.
-
-A P-501 trip upsets the HP synthesis loop. The recycle to E-202 stops, the T-501 level rises and the water and carbamate balance of the synthesis shifts. Follow the unit SOP for loss of carbamate recycle. Load usually has to be reduced or the synthesis shut down if P-501 cannot be restarted quickly.
+A spare pump is often installed for this service, with auto-start on a trip of the running pump. Where a spare is installed, its standby condition is part of the protection. Keep it warmed and flushed, keep its lines traced, and keep it ready to start.
 
 ## 3. Normal operation
 
-### 3.1 What to watch on P-501
+### 3.1 What to watch
 
-During each shift, check on the DCS:
+Check these each shift on the DCS:
 
-- **`FI-501`** steady within 34.6 to 38.0 t/h at design load.
-- **`LIC-501.PV`** within 49.5 to 50.5 % of the 50.0 % setpoint, with `LIC-501.MODE` in AUTO.
-- **`LIC-501.OP`** steady. Note the value with the corresponding `FI-501`. The ratio of recycle flow to speed demand is the main DCS indicator of P-501 hydraulic condition (see 5.3).
-- **`FIC-502.PV`** at about 20.6 t/h. Process water is part of the liquid P-501 must pump.
+- **`FI-501`** within 34.6 to 38.0 t/h at design load. The flow follows the LP section load. It is not a controlled value.
+- **`LIC-501.PV`** close to `LIC-501.SP` (50.0 %), with `LIC-501.MODE` in AUTO.
+- **`LIC-501.OP`** steady, and well away from both ends of its range. A slow upward creep in `LIC-501.OP` without a matching rise in `FI-501` is the earliest sign of capacity loss on LV-501.
+- **Ratio of `FI-501` to `LIC-501.OP`**: trend it daily. At a given synthesis pressure it should be stable. A falling ratio means more speed is needed for the same flow.
 
-During the field round on P-501, check:
+Check these on each field round:
 
-- bearing housing temperature by hand-held instrument, and vibration and noise compared with the previous round
-- lube oil level and condition
-- seal barrier or flush system pressure and level, and any visible leakage or NH3 smell at the seals
-- discharge pressure on the local gauge
-- heat tracing in service on casing, suction and discharge
-- no carbamate crystals at flanges, drains or vents
-- motor and frequency converter showing normal current, with no alarms
+- vibration, bearing temperatures and lube oil conditions against the machine monitoring limits
+- seal flush and quench flows established, no visible leakage or crystal build-up at the seal glands
+- tracing and jacketing hot on suction, discharge and minimum-flow lines
+- suction strainer differential pressure, where fitted
+- standby pump warm, flushed and lined up
 
-### 3.2 How P-501 interacts with the level loop
+### 3.2 Interaction with the loop
 
-LIC-501 is a direct-acting PI controller (Kc 2.0 % per %, Ti 900 s). If the T-501 level rises, `LIC-501.OP` rises, P-501 speeds up and `FI-501` increases. The controller is tuned slowly so that it averages out small inflow changes. As a result:
+LIC-501 is direct-acting: a rising level in T-501 raises `LIC-501.OP` and hence the speed of LV-501. It is tuned slow (Kc 2.0 %/%, Ti 900 s). T-501 is therefore used as a surge volume, and the recycle flow changes gradually rather than following every disturbance from E-501.
 
-- At steady state, `FI-501` equals the liquid flow into T-501. That flow is the condensed carbamate from E-501 plus the process water from FIC-502.
-- A slow drift in `LIC-501.OP` with constant `FI-501` and constant level means P-501 needs more speed for the same flow. This is the typical capacity-loss signature.
-- Because Ti is long, a sudden loss of P-501 capacity first shows as a level rise in T-501. `LIC-501.OP` follows over several minutes.
-- If `LIC-501.OP` reaches 100 % and the level still rises, P-501 is at maximum speed and cannot keep up. Act at once (see 5.3).
+The flow LV-501 must deliver is set upstream:
 
-### 3.3 How P-501 interacts with the HP synthesis loop
+- **Stripper performance.** The HP steam to E-201 (FIC-301) is a fixed flow, not ratioed to load. If stripping efficiency falls (less steam, fouled tubes, higher load), more carbamate leaves in the stripper bottoms (`FI-301`), more is recovered in E-501, and LV-501 must pump a larger recycle. Expect `FI-501` to rise with load and to fall at reduced load.
+- **Process water.** All the water added at `FIC-502.PV` leaves through LV-501. Raising `FIC-502.SP` raises `FI-501`.
+- **Synthesis pressure.** LV-501 discharges against the HP loop. A higher `PIC-201.PV` raises the head required. On a centrifugal pump this lowers the flow at a given speed, and LIC-501 compensates with a higher `LIC-501.OP`.
 
-The recycle flow is set by upstream conditions, not by P-501:
+The recycle in turn affects the synthesis. It returns water, NH3 and CO2 to E-202. A sudden change in `FI-501` alters the reactor feed H/C and N/C ratios and the condenser duty. It shows a few minutes later in `AIC-201.PV`, `PIC-201.PV` and the reactor temperatures `TI-201` to `TI-203`. Avoid step changes to `LIC-501.OP` in MAN. Move the speed in small steps and watch the synthesis respond.
 
-- **Stripper efficiency.** More carbamate left in the E-201 bottoms means more decomposition in E-501 and a larger recycle through P-501. A drop in HP steam (`FIC-301.PV`) or a higher plant load raises `FI-501`.
-- **Throughput.** `FI-301` (156.0 t/h at baseline) sets the amount of stripper bottoms reaching the LP section.
-- **Process water.** A higher `FIC-502.PV` raises both the recycle flow and the water returned to the reactor. More water lowers equilibrium conversion in R-201.
+### 3.3 Operation in MAN
 
-On the discharge side, P-501 works against the synthesis pressure `PIC-201.PV` (139.0 barg). A rise in synthesis pressure reduces the flow P-501 delivers at a given speed, and the level controller compensates. A change in recycle flow changes the NH3, CO2 and water entering E-202. This can move the reactor N/C ratio (`AIC-201.PV`). AIC-201 trims the fresh NH3 slowly and its analyzer has a sample delay, so a step in `FI-501` may show as an N/C deviation some minutes later.
+Put LIC-501 in MAN only for pump changeover, tests or instrument faults. In MAN, the level in T-501 is no longer held. Watch `LIC-501.PV` continuously and return to AUTO as soon as the level is steady near the setpoint.
 
-### 3.4 Start-up notes specific to P-501
+### 3.4 Start-up notes specific to LV-501
 
-The unit SOP gives the full sequence. For P-501:
+1. Confirm the tracing and jacketing on the pump casing, the suction and discharge lines and the minimum-flow line are in service and hot. Cold carbamate crystallises and can seize the rotor or block the lines.
+2. Establish lube oil circulation, and confirm oil pressure and temperature are within OEM limits.
+3. Establish seal flush and quench flows before any carbamate is admitted to the casing.
+4. Flush the pump casing with condensate. Then fill it from T-501 and vent it fully.
+5. Confirm the discharge non-return valve and block valve are lined up. Open the minimum-flow recirculation.
+6. Start the drive at minimum speed in MAN. Confirm the direction of rotation after maintenance on the motor or drive.
+7. Raise the speed until the discharge pressure exceeds synthesis pressure and `FI-501` shows forward flow.
+8. When `LIC-501.PV` is steady near `LIC-501.SP`, switch LIC-501 to AUTO.
+9. Watch vibration, bearing temperatures and seal leakage closely during the first hours of running.
 
-1. **Heat tracing.** Confirm heat tracing is in service and the casing, suction and discharge lines are warm. A cold P-501 can contain crystallised carbamate.
-2. **Seal system.** Confirm the seal barrier or flush system is in service at its operating pressure before any process liquid enters the pump.
-3. **Lube oil.** Check lube oil level, and any auxiliary oil pump.
-4. **Flush and prime.** Flush the pump with condensate or process water as specified, then fill and vent it from T-501. Do not start P-501 with gas in the casing.
-5. **Level.** Confirm the T-501 level is high enough for suction head and the suction strainer is clean.
-6. **Minimum-flow path.** Confirm the minimum-flow line is open, and the discharge block valve is set as the SOP requires.
-7. **Start.** Start with `LIC-501.MODE` in MAN and a low `LIC-501.OP`. Raise speed until the discharge pressure exceeds synthesis pressure and `FI-501` begins to register forward flow through the non-return valve.
-8. **Transfer to AUTO.** When `FI-501` is stable and the T-501 level is controlled, put LIC-501 in AUTO.
-9. **First hour.** Check vibration, bearing temperature and seal behaviour locally during the first hour of operation.
+### 3.5 Shutdown notes specific to LV-501
 
-### 3.5 Shutdown notes specific to P-501
-
-1. Reduce the recycle with the plant as the SOP sets out. Put LIC-501 in MAN before stopping P-501, so the controller does not wind up.
-2. After stopping, confirm `FI-501` falls to zero and that the discharge non-return valve holds. The discharge pressure gauge should not stay at synthesis pressure on a depressurised pump once it is isolated, and the shaft must not rotate in reverse.
-3. Flush P-501 and its suction and discharge lines with condensate or process water before the solution cools. Keep heat tracing on until flushing is complete.
-4. Keep the seal barrier system in service until the pump is depressurised and drained.
+1. Reduce the speed of LV-501 gradually in MAN, coordinated with the LP section shutdown in the unit SOP.
+2. Stop the drive. Confirm the discharge non-return valve holds and that `FI-501` falls to zero without reverse flow.
+3. Close the discharge and suction block valves.
+4. Immediately flush the pump casing, suction and discharge lines with condensate to displace the carbamate. Do not leave carbamate standing in a stopped pump.
+5. Keep the seal flush and tracing in service until the pump is fully flushed. If the pump is to stay on standby, keep it warm.
 
 ## 4. Maintenance
 
@@ -189,341 +183,188 @@ The unit SOP gives the full sequence. For P-501:
 | Performance check against the pump curve (flow, head, power) | 6 months |
 | Overhaul (impeller, wear rings, bearings, seal) | 24,000 operating hours or by condition |
 
-### 4.2 Inspection methods and condition monitoring for P-501
+### 4.2 Condition monitoring of LV-501
 
-P-501 has only one DCS tag (`FI-501`). Its condition is therefore tracked by combining DCS trends with local measurements.
+Run condition monitoring on LV-501 in parallel with the preventive programme. Compare every result with its own trend from commissioning, not only with absolute limits.
 
-**Hydraulic performance (from DCS)**
+| Method | What it detects on LV-501 | Notes |
+|---|---|---|
+| Vibration (overall and spectrum) | Bearing wear, unbalance, misalignment, cavitation, rotor rub | Record at fixed speed; spectral analysis separates running-speed, vane-pass and bearing frequencies |
+| Bearing temperature trend | Bearing wear, lubrication failure | Compare against oil inlet temperature |
+| Lube oil analysis | Wear metals, water and process ingress, oxidation | Process ingress in oil indicates a seal or cooler problem |
+| Performance check | Capacity loss, internal wear | `FI-501` against `LIC-501.OP` and discharge pressure; compare with the OEM curve |
+| Motor power per unit flow | Internal recirculation, wear ring wear | Rising power at the same `FI-501` and discharge pressure |
+| Balance line leak-off | Balance drum wear | Rising leak-off reduces net delivery |
+| Seal leakage and flush flow | Seal wear, crystallisation | Visual and flow observation each round |
+| Thermography | Tracing failures, hot bearings, motor and VFD faults | Cold spots on traced lines point to crystallisation risk |
 
-- Trend `FI-501` against `LIC-501.OP` over weeks. At similar load and synthesis pressure, the flow delivered per percent of speed demand should stay constant.
-- Record the values at a reference condition: design load, `PIC-201.PV` about 139.0 barg, `FIC-502.PV` about 20.6 t/h. Compare later readings at the same condition.
-- A rising speed demand for the same `FI-501` indicates internal wear (see 5.3).
+The DCS performance indicator for LV-501 is the flow per unit speed demand, `FI-501` divided by `LIC-501.OP`. Evaluate it at steady load and at a similar `PIC-201.PV`. A sustained decline is the trigger for a detailed performance check.
 
-**Vibration**
+### 4.3 Isolation and safety precautions
 
-- Measure overall velocity and acceleration spectra on all bearing housings, in horizontal, vertical and axial directions, with a portable analyzer or the installed monitoring system.
-- Always measure at the same points and at a recorded speed. P-501 runs at variable speed, so compare readings at similar speeds.
-- Assess against the OEM limits and ISO 20816 (or ISO 10816) evaluation zones.
-- Look for bearing defect frequencies, running-speed harmonics (unbalance, misalignment) and vane-pass components (hydraulic problems).
+The carbamate solution handled by LV-501 is hot, corrosive and contains dissolved ammonia. The discharge side is connected to the HP synthesis loop at about 139 barg. Before any work on LV-501:
 
-**Bearing temperature and lubrication**
+- Isolate the suction and discharge with double block and bleed. On the discharge, never rely on the non-return valve alone. Isolate the minimum-flow, balance and seal flush lines as well.
+- Electrically isolate and lock out the drive, and the auxiliary lube oil pump where the work requires it. For a VFD, follow the drive manufacturer's discharge time before work on the electrics.
+- Depressurise to a closed drain. Flush with condensate until the drain is free of carbamate, then drain.
+- Confirm by gas test at the work location that NH3 is absent. Wear the respiratory and chemical protection required by the site permit when breaking containment. Residual ammonia can be released from crystals inside the casing as it is warmed.
+- Allow the casing to cool to a safe handling temperature.
+- Treat any solid deposit found in the casing, seals or strainer as carbamate. It releases NH3 and CO2 on heating or contact with water.
 
-- Measure bearing housing temperature with a contact probe or thermography, and note the trend.
-- Sample the lube oil for water, particles and wear metals.
-- Carbamate or NH3 in the oil indicates seal leakage on the bearing side.
+### 4.4 Inspection during overhaul
 
-**Seal system**
+When LV-501 is opened:
 
-- Log barrier or flush pressure, reservoir level and the top-up quantity.
-- A rising top-up rate means leakage to the process or to atmosphere (see 5.2).
+- Inspect impellers, diffusers and casing for erosion, corrosion and cavitation pitting. Pay particular attention to the first-stage impeller eye.
+- Measure wear ring, inter-stage bushing and balance drum clearances. Compare with OEM new clearances and replacement limits.
+- Check shaft runout and bearing journal condition. Inspect radial and thrust bearing pads for wiping, scoring and fatigue.
+- Inspect the mechanical seal faces, secondary seals and springs. Look for crystal deposits on the atmospheric side and in the flush ports.
+- Inspect the suction strainer. Clear the minimum-flow and balance lines of deposits.
+- Check the coupling and the alignment to the drive.
+- Renew all gaskets and seals on reassembly.
 
-**Drive**
+### 4.5 Acceptance criteria after work on LV-501
 
-- Log motor current or power from the frequency converter at the reference condition.
-- More power per t/h of `FI-501` at the same discharge pressure indicates a loss of hydraulic efficiency.
+Before returning LV-501 to normal duty, confirm:
 
-**Visual and thickness checks**
-
-- Inspect for carbamate deposits, external corrosion and tracing faults.
-- During shutdowns, check wall thickness at suction and discharge nozzles and in the casing where accessible.
-
-**Data quality**
-
-Before acting on a `FI-501` trend, check that it is real process data:
-
-- An outage on node NODE-B marks all LP section tags bad at once.
-- A stuck reading repeats the same value with good quality. Compare with `LIC-501.PV` and `LIC-501.OP`, which should still move.
-- A single-sample spike that returns at once is not a pump event.
-
-### 4.3 Isolation and safety precautions for work on P-501
-
-Carbamate solution is hot, corrosive and releases NH3. P-501 is connected to the synthesis loop at about 140 bar. Observe the following for any work on P-501:
-
-1. **Plan for the plant impact.** The asset register lists one carbamate recycle pump, P-501. Any work that requires P-501 to be isolated stops the carbamate recycle. Coordinate it with an HP synthesis shutdown or other operating arrangement defined in the unit SOP.
-2. **Positive isolation from the HP side.** Close the discharge block valve and the minimum-flow valve, and use double block and bleed or spades as the permit requires. Do not rely on the discharge non-return valve for isolation.
-3. **Isolate the suction from T-501.** Close and secure the suction valve.
-4. **Electrical isolation.** Isolate the motor at the switchgear and lock the frequency converter out. Prove zero energy before work starts.
-5. **Depressurise and drain.** Drain to the closed drain or recovery system, not to grade.
-6. **Flush.** Flush with condensate or process water until the drains run clean, to remove carbamate and NH3. Crystals left in the casing will block the pump and release NH3 when disturbed.
-7. **Seal system.** Depressurise and isolate the seal barrier or flush system before removing the seal.
-8. **Gas test.** Test for NH3 at the work location before opening the pump and during work.
-9. **Personal protective equipment.** Wear chemical-resistant gloves, face shield and protective clothing. Have respiratory protection suitable for NH3 available or worn as the permit requires. Know the location of the nearest safety shower.
-10. **Heat tracing.** Isolate heat tracing on the parts being worked on. Allow hot parts to cool before handling.
-11. **Lifting.** The barrel casing and rotor of a high-pressure multistage pump are heavy. Use approved lifting points and the OEM rotor-handling fixtures.
-
-### 4.4 Acceptance criteria after work on P-501
-
-Return P-501 to service only when all of the following are met:
-
-| Check | Acceptance |
-|---|---|
-| Alignment of drive and pump | Within OEM tolerances, checked after the pump is connected to its piping and after the run-in |
-| Seal system | Barrier or flush pressure stable at operating value, no visible leakage at the seals, no abnormal top-up |
-| Casing and flange joints | No leaks at operating pressure, gas test clear for NH3 |
-| Vibration | Within OEM limits and the acceptable zone of ISO 20816, no new spectral components compared with the last good reading |
-| Bearing temperature | Stabilised and consistent with previous good operation |
-| Hydraulic performance | `FI-501` against `LIC-501.OP` back to the recorded reference relationship at similar load and `PIC-201.PV` |
-| Level control | `LIC-501.PV` held at the 50.0 % setpoint within the normal band 49.5 to 50.5 % with LIC-501 in AUTO |
-| Non-return valve | Holds against synthesis pressure on stop, no reverse rotation |
-| Heat tracing and insulation | Restored and in service |
-| Records | Measured clearances, replaced parts and run-in readings entered in the maintenance system |
+1. Alignment readings are within OEM tolerance. Record them as hot alignment where the OEM requires it.
+2. No leakage at seals, casing joints or flanges after pressurising to operating pressure.
+3. Vibration and bearing temperatures are steady and within OEM limits after reaching operating temperature.
+4. With LIC-501 in AUTO at normal load, `LIC-501.PV` holds near `LIC-501.SP` (normal band 49.5 to 50.5 %).
+5. `FI-501` is within 34.6 to 38.0 t/h at design load.
+6. The ratio of `FI-501` to `LIC-501.OP` is at or better than its pre-overhaul value. After an internal overhaul, the ratio should be close to the commissioning value.
+7. Seal flush and quench flows are established, and tracing on all lines is in service.
+8. The standby pump changeover has been tested, where a spare is installed.
 
 ## 5. Failure modes and troubleshooting
 
-### 5.1 Bearing wear on P-501
+### 5.1 Bearing wear
 
-**Mechanism.** The radial and thrust bearings of P-501 degrade from fatigue, lubricant contamination (water, process liquid, particles), loss of lubrication, misalignment or high axial thrust. High axial thrust results from balance-drum or balance-disc wear. Carbamate leaking past the inboard seal into the bearing housing accelerates the damage.
-
-**Early symptoms.** The early signs do not show on the DCS. Look for:
-
-- rising vibration on the bearing housing, first in the high-frequency (acceleration) range and later as running-speed harmonics
-- rising bearing temperature
-- abnormal noise
-- discoloured or contaminated lube oil
-
-`FI-501` and `LIC-501.OP` stay normal until the damage is advanced.
-
-**How to confirm.**
-
-1. Take a vibration spectrum. Compare with previous readings at a similar speed and look for bearing defect frequencies.
-2. Measure housing temperature on both bearings.
-3. Take an oil sample for wear metals and water.
-4. Check axial displacement, where measured. Rising axial movement points to thrust-bearing or balance-device problems.
-
-**Typical causes.**
-
-- Lube oil contaminated by water or carbamate.
-- Low oil level.
-- Misalignment after maintenance or from pipe strain.
-- Worn balance device raising thrust load.
-- Prolonged operation far from the best efficiency point, either at low flow on minimum recirculation or at maximum speed.
-
-**Corrective action.**
-
-- Raise monitoring frequency and correct oil condition at once (change oil, find the water or carbamate source).
-- Check alignment and pipe strain.
-- Plan bearing replacement for the next opportunity when vibration or temperature trends upward.
-- If the trend accelerates, or local alarms reach trip levels, reduce plant load and stop P-501 in a controlled way according to the unit SOP.
-
-### 5.2 Seal leakage on P-501
-
-**Mechanism.** The mechanical seals of P-501 lose sealing through:
-
-- seal face wear
-- crystallisation of carbamate on the faces after a cold standstill or loss of flushing
-- elastomer damage from heat or chemical attack
-- thermal distortion
-- loss of barrier pressure
-
-Leakage can go inward (barrier fluid into the process) or outward (carbamate and NH3 to atmosphere or into the bearing housing).
+**Mechanism.** The radial and thrust bearings of LV-501 degrade through fatigue, abrasion from contaminated oil, loss of lubrication, or overload. Overload comes from misalignment, unbalance or excess axial thrust when the balance drum is worn. Process liquid entering the oil through a failed seal accelerates the wear.
 
 **Early symptoms.**
+- Rising overall vibration on the affected bearing, with bearing defect frequencies in the spectrum.
+- Rising bearing metal or oil drain temperature at constant oil inlet temperature.
+- Axial position drift if the thrust bearing is affected.
+- No early change on `FI-501` or `LIC-501.OP`. Bearing wear does not show in the process tags until it causes a trip.
 
-- A change in barrier or flush flow, or in the top-up of the barrier reservoir. Higher consumption indicates leakage across the inboard faces.
-- A rising reservoir level or pressure indicates process leaking into the barrier system.
-- NH3 smell near the pump, drips or white carbamate deposits at the seal gland.
-- Carbamate or NH3 in the bearing lube oil.
-- With a large leak, loss of capacity: `FI-501` falls for the same `LIC-501.OP`, or `LIC-501.OP` rises to hold `FI-501` and the T-501 level.
+**Confirmation.** Take a vibration spectrum and compare it with the baseline. Sample the lube oil for wear metals and water. Check oil pressure, temperature and level. Check alignment if the vibration is at running-speed multiples.
 
-**How to confirm.**
+**Typical causes.** Degraded or contaminated oil, cooler failure, low oil pressure, misalignment after maintenance, unbalance from impeller erosion or deposits, worn balance drum.
 
-1. Check the seal system gauges and reservoir level and record the top-up rate.
-2. Gas test around P-501 with a portable NH3 detector.
-3. Inspect the gland and drain for deposits.
-4. Analyse the barrier fluid for NH3 or urea if a sample point exists.
+**Corrective action.** Change or purify the oil and correct the lubrication fault. If vibration or temperature keeps rising, change over to the standby pump. Then take LV-501 out of service and replace the bearings. Correct the root cause: realign, balance the rotor, or restore the balance drum clearance. Do not run LV-501 into a bearing trip. The sudden loss of recycle upsets the synthesis.
 
-**Typical causes.**
+### 5.2 Seal leakage
 
-- Start-up without flushing after a cold standstill.
-- Loss of heat tracing.
-- Barrier system out of service or at too low a pressure.
-- Running P-501 dry or cavitating, which damages seal faces.
-- High vibration from a bearing or alignment problem.
-- End of seal life.
+**Mechanism.** The mechanical seals of LV-501 leak when the faces are worn, scored or cracked, or when the secondary seals harden. The most common cause in carbamate service is crystallisation. If the flush flow is lost or cold, carbamate reaches the seal chamber, crystallises between the faces and on the springs, and opens the faces.
 
-**Corrective action.**
+**Early symptoms.**
+- A change in seal flush or quench flow. Rising flush consumption at the same supply pressure indicates an inner seal opening up.
+- Visible leakage, vapour or white crystal deposits at the seal gland. The area smells of ammonia.
+- Seal leakage alarm from the seal drain.
+- Loss of capacity only with a large leak. A small fall in `FI-501` relative to `LIC-501.OP` is possible.
 
-- Restore barrier pressure and flushing.
-- If leakage to atmosphere is confirmed, cordon off the area, keep personnel out of the NH3 hazard zone and follow the site gas release procedure.
-- A small, stable leak may be held under increased monitoring until a planned stop.
-- A growing leak, or any leak with a toxic exposure risk, requires a controlled shutdown of P-501 and the recycle according to the unit SOP.
-- Replace the seal cartridge, and find the root cause before restarting.
+**Confirmation.** Inspect the gland and seal drain. Measure flush and quench flows and supply pressure. Gas-test for NH3 near the seal. Check that the flush liquid is clean and the tracing near the seal is hot.
 
-### 5.3 Capacity loss of P-501
+**Typical causes.** Loss or contamination of the seal flush, failed tracing, dry running, running at very low flow, excessive vibration, start-up without flush established, wear at end of life.
 
-**Mechanism.** P-501 delivers less flow or head than expected at a given speed. Causes include:
+**Corrective action.** Restore the flush and quench at once. If the leak persists or increases, change over to the standby pump and replace the seal cartridge. Treat any NH3 release under the site gas release procedure. After replacement, find and correct the cause of the flush failure.
 
-- internal recirculation through worn wear rings, throttle bushings or balance device
+### 5.3 Capacity loss
+
+**Mechanism.** LV-501 delivers less flow at a given speed and discharge pressure. Possible reasons:
+- internal recirculation through worn wear rings, bushings or balance drum
 - impeller erosion or corrosion
 - partial blockage of the suction strainer or impeller passages by crystals or debris
-- gas in the suction
-- a passing minimum-flow valve recirculating part of the flow back to T-501
+- cavitation at low suction head
+- recirculation back to T-501 through a passing minimum-flow valve
 
-**Early symptoms on the tags.** The level controller hides the loss at first by raising speed:
+**Early symptoms.**
+- `LIC-501.OP` creeps upward over days or weeks at steady load, while `FI-501` stays the same. The ratio of `FI-501` to `LIC-501.OP` falls.
+- Motor power rises for the same `FI-501`: higher power per unit flow.
+- At an advanced stage, `LIC-501.OP` reaches its upper limit. `LIC-501.PV` then rises above `LIC-501.SP` and keeps rising, and `FI-501` falls below 34.6 t/h at design load.
 
-- `LIC-501.OP` trends slowly upward while `FI-501` and `LIC-501.PV` stay at their normal values (36.3 t/h and 50.0 %).
-- Drive power per t/h of `FI-501` rises at the same `PIC-201.PV`.
-- When the speed margin is used up, `LIC-501.OP` reaches 100 %, `LIC-501.PV` rises above its normal band 49.5 to 50.5 % and `FI-501` falls below 34.6 t/h.
-- In the HP loop, less recycle reaches E-202. The water and carbamate balance shifts and `AIC-201.PV` may move from 2.95 mol/mol while AIC-201 trims the fresh NH3.
+**Confirmation.**
+1. Rule out a change in demand. Check that `FI-301`, `FIC-502.PV` and `FIC-301.PV` are within their normal bands and `PIC-201.PV` has not risen. A higher carbamate load or synthesis pressure raises `LIC-501.OP` without any pump fault.
+2. Rule out an instrument fault on `FI-501` (see 5.6).
+3. Read suction and discharge pressure and speed locally, and plot the operating point on the OEM curve.
+4. Check the strainer differential pressure, the minimum-flow valve and the balance leak-off.
 
-**How to confirm.**
+**Typical causes.** Wear of internal clearances, erosion, crystallised deposits, passing recirculation valve, low tank level giving cavitation.
 
-1. Rule out a change in duty before blaming P-501:
-   - A higher `PIC-201.PV` raises the head P-501 must deliver.
-   - Lower `FIC-301.PV` or higher `FI-301` increases the carbamate reaching the LP section.
-   - Higher `FIC-502.PV` increases the liquid to be pumped.
-2. Compare `FI-501` against `LIC-501.OP` with the recorded reference at a similar condition.
-3. Check the local discharge pressure, the suction strainer differential and the drive power.
-4. Check that the minimum-flow valve is closed or at its normal position.
-5. Cross-check `FI-501` itself. A drifting flow transmitter can look like a capacity loss. With the T-501 level steady, the pump outflow must equal the inflow to T-501, so a mass balance over the LP section (`FI-301`, `FIC-502.PV`, urea solution leaving to T-601) shows whether the `FI-501` reading is plausible.
+**Corrective action.** Clean the strainer and clear deposits by flushing with hot condensate. Repair a passing recirculation valve. If internal wear is confirmed, plan an overhaul on the standby pump. Restore clearances to OEM new values. Until then, keep enough margin on `LIC-501.OP` to absorb load changes. If needed, limit plant load or `FIC-502.SP` within the unit SOP.
 
-**Typical causes.**
+### 5.4 Crystallisation and blockage
 
-- Wear ring and bushing wear over time.
-- Erosion or corrosion of the impellers.
-- Suction strainer blocked by carbamate crystals.
-- Low T-501 level or a solution near its boiling point in the suction, which causes gas and cavitation.
-- Passing minimum-flow or check valve.
+**Mechanism.** Ammonium carbamate solution crystallises when it cools or when its concentration rises. In LV-501 this happens most often in stagnant or untraced sections: the standby pump, the minimum-flow line, instrument connections, seal chambers, and the casing after a stop without flushing.
 
-**Corrective action.**
+**Early symptoms.** A rotor that is hard to turn or will not start. High starting current or drive trips. Erratic or zero `FI-501` after a start. Seal leakage soon after start-up. Cold spots on traced lines.
 
-- Clean the suction strainer if its differential is high. This can only be done with P-501 isolated, so plan it with the HP loop.
-- Correct the T-501 level and check suction conditions.
-- Close a passing recirculation valve.
-- If wear is confirmed, plan an overhaul with replacement of wear rings, bushings and, if needed, impellers and balance device.
-- Until then, monitor `LIC-501.OP` margin closely and limit plant load so that P-501 keeps speed reserve.
+**Confirmation.** Check the tracing temperature by thermography or touch. Try to turn the rotor by hand after isolation. Check flow through the minimum-flow and flush lines.
 
-### 5.4 Cavitation and loss of suction on P-501
+**Typical causes.** Tracing or jacket failure, pump left full of carbamate after a stop, cold condensate used for flushing, standby pump not kept warm.
 
-**Mechanism.** The available suction head at P-501 falls below what the pump requires. Vapour forms in the impeller eye and collapses further in, eroding the impeller and causing vibration. Common reasons are:
+**Corrective action.** Restore the tracing. Warm the casing slowly and flush with hot condensate until the rotor turns freely and the drains run clear. Never force the rotor. Never start LV-501 against a crystallised casing.
 
-- low T-501 level
-- blocked suction strainer
-- a hot solution close to boiling
-- gas carried over from E-501
+### 5.5 Cavitation
 
-**Symptoms.**
+**Mechanism.** If the suction head at LV-501 falls below what the pump requires, vapour forms at the first-stage impeller eye. It erodes the impeller and causes noise, vibration and loss of delivery. In carbamate service, dissolved NH3 and CO2 lower the margin further, because they flash readily when the liquid is warmed or depressurised.
 
-- Erratic `FI-501` and an unsteady `LIC-501.OP`.
-- Crackling noise at the pump.
-- Broadband high-frequency vibration.
-- Fluctuating local discharge pressure.
-- In severe cases, seal damage (see 5.2).
+**Early symptoms.** Crackling noise, broadband vibration, fluctuating `FI-501` and discharge pressure, often with `LIC-501.PV` well below `LIC-501.SP`.
 
-**Confirmation and action.**
+**Confirmation.** Check `LIC-501.PV`, the strainer differential pressure and the suction pressure. Check whether the E-501 outlet is running hotter than normal, for example from too little process water (`FIC-502.PV` low).
 
-1. Check `LIC-501.PV` against its normal band and the strainer differential pressure.
-2. Check E-501 operation and process water flow (`FIC-502.PV`), since too little water leaves the solution near its vapour point.
-3. Restore level and suction conditions.
-4. Do not run P-501 for long periods in cavitation.
+**Corrective action.** Restore the tank level and the suction conditions, and clean the strainer. Do not run LV-501 at low level in MAN. Inspect the first-stage impeller at the next opportunity.
 
-### 5.5 Crystallisation and blockage of P-501
+### 5.6 Instrument and control faults affecting LV-501
 
-**Mechanism.** Carbamate solution crystallises in P-501 or its lines when it cools. This happens with heat tracing out of service, a stopped pump left unflushed, or stagnant sections such as the minimum-flow line and instrument connections.
+These faults look like pump faults but are not:
 
-**Symptoms.**
+- **Stuck `FI-501` reading.** The value repeats with good quality while `LIC-501.OP` and `LIC-501.PV` move. Cross-check with the motor power and the local discharge pressure.
+- **Single-sample spikes on `FI-501`.** Ignore these if the level and speed demand do not respond.
+- **NODE-B communication outage.** Every LP recirculation and evaporation tag is marked bad at once. Hold the current speed of LV-501 and run the pump on local indications until the node is restored. Do not trip LV-501 on bad quality alone.
+- **VFD not following demand.** The speed feedback differs from `LIC-501.OP`. Check the drive.
 
-- P-501 does not deliver flow on start-up: `FI-501` stays at zero while speed rises.
-- The rotor is hard to turn by hand.
-- High drive current.
-- Blocked drains and instrument impulse lines.
-
-**Confirmation and action.**
-
-1. Check tracing temperatures and flushing records.
-2. Do not force the start.
-3. Steam out or flush the pump and lines with hot condensate as the SOP describes, until the rotor turns freely.
-4. Repair the tracing.
-
-### 5.6 Discharge non-return valve failure on P-501
-
-**Mechanism.** The non-return valve on the P-501 discharge passes or sticks. A passing valve allows backflow from the synthesis loop at about 139 barg into a stopped P-501. This can cause reverse rotation, overpressure of the suction side and a release through the seals.
-
-**Symptoms.**
-
-- `FI-501` reading near zero or erratic with P-501 stopped.
-- Reverse rotation after a trip.
-- Suction pressure rising.
-- T-501 level rising faster than expected after a stop.
-- Seal leakage after stops.
-
-**Confirmation and action.**
-
-1. Close the discharge block valve at once after any trip where backflow is suspected.
-2. Inspect and repair the valve at the next opportunity.
-3. Test closure as part of the post-maintenance acceptance (see 4.4).
-
-### 5.7 Drive faults on P-501
-
-**Mechanism.** The motor or frequency converter trips or limits output, for example on overcurrent, overtemperature or a converter fault.
-
-**Symptoms.**
-
-- `FI-501` falls sharply while `LIC-501.OP` continues to rise.
-- The T-501 level rises.
-- A drive fault is shown locally or at the switchgear.
-
-**Confirmation and action.**
-
-1. Read the fault log in the converter.
-2. Check whether high current results from a mechanical cause (bearing failure, crystallisation, rubbing) before resetting.
-3. Restart P-501 only after the cause is found, and follow the unit SOP for loss of recycle meanwhile.
-
-### 5.8 Troubleshooting table for P-501
+### 5.7 Troubleshooting table
 
 | Symptom | Possible causes | Checks |
 |---|---|---|
-| `LIC-501.OP` rising slowly, `FI-501` and `LIC-501.PV` normal | Internal wear, partial strainer blockage, passing minimum-flow valve, higher synthesis pressure | `PIC-201.PV` trend, strainer differential, minimum-flow valve position, drive power per t/h |
-| `LIC-501.PV` above normal band with `LIC-501.OP` at 100 % | P-501 capacity exhausted, more carbamate from the LP section, higher `FIC-502.PV` | `FI-501` against reference, `FIC-301.PV`, `FI-301`, `FIC-502.PV` |
-| `FI-501` falls sharply, level rising | P-501 trip, drive fault, seal system trip, low-low level trip | Pump running status, drive fault log, seal system, local alarms |
-| `FI-501` erratic, `LIC-501.OP` unsteady | Cavitation, gas in suction, low T-501 level | `LIC-501.PV`, strainer differential, noise and vibration at P-501, E-501 operation |
-| `FI-501` flat with good quality while `LIC-501.OP` moves | Stuck transmitter reading | Compare with level and speed trends, check transmitter locally |
-| All LP section tags bad at the same time | Node NODE-B communication outage | DCS system status, confirm P-501 running locally |
-| Rising bearing vibration or temperature, flow normal | Bearing wear, lube contamination, misalignment, high axial thrust | Vibration spectrum, oil sample, alignment, axial position |
-| Barrier fluid consumption rising | Inboard seal leakage to process | Barrier pressure and reservoir trend, seal inspection |
-| NH3 smell or deposits at seal | Outboard seal leakage | Gas test, gland inspection, barrier pressure |
-| No flow on start-up, high current | Crystallised carbamate, closed valve, air-bound casing | Tracing temperatures, valve line-up, venting, rotor turns by hand |
-| Reverse rotation or pressure rise after stop | Passing discharge non-return valve | Close discharge block valve, inspect check valve |
-| `AIC-201.PV` deviating after a recycle change | Step change in `FI-501` shifting the HP loop balance | `FI-501` trend, `LIC-501.OP`, AIC-201 output response |
+| `LIC-501.OP` rising, `FI-501` unchanged, steady load | Internal wear, strainer blockage, passing minimum-flow valve, higher synthesis pressure | `PIC-201.PV`; local suction/discharge pressure on OEM curve; strainer ΔP; recirculation valve; power per unit flow |
+| `LIC-501.PV` rising with `LIC-501.OP` at upper limit | Capacity loss, drive speed limit, higher LP load | `FI-301`, `FIC-301.PV`, `FIC-502.PV` against baseline; VFD speed feedback; pump curve |
+| `FI-501` higher than normal, LV-501 healthy | More carbamate from the HP stripper, more process water | `FIC-301.PV`, `FI-301`, `FIC-502.PV`; HP stripper performance |
+| `FI-501` fluctuating, noise | Cavitation, low tank level, gas in suction | `LIC-501.PV`, suction pressure, strainer ΔP, E-501 conditions |
+| Rising vibration, rising bearing temperature | Bearing wear, misalignment, unbalance, oil problem | Vibration spectrum, oil analysis, oil pressure/temperature, alignment |
+| Axial position drift | Thrust bearing wear, balance drum wear | Axial probe trend, balance leak-off |
+| Seal leakage, ammonia odour, crystals at gland | Loss of flush, crystallisation, seal wear | Flush and quench flows, tracing, seal drain |
+| Pump will not start or trips on start | Crystallised casing, drive fault, interlock active | Rotor free to turn, tracing, drive status, level permissive |
+| `FI-501` flat with good quality | Stuck transmitter | Compare with `LIC-501.OP`, motor power, local pressure |
+| All NODE-B tags bad | DCS node outage | Local indications; hold the speed of LV-501 |
+| Reactor temperatures and `AIC-201.PV` disturbed after a pump event | Sudden change in carbamate recycle | `FI-501` trend; restore steady recycle in small steps |
 
 ## 6. Spare parts and consumables
 
-Critical spares for P-501 follow from its high criticality and from its role as the only listed carbamate recycle pump. Long-lead items should be agreed with the OEM and held according to the site spares policy.
+Typical critical spares for LV-501 and the pump class:
 
-**Rotating element and internals**
+| Item | Comment |
+|---|---|
+| Complete inner cartridge (rotor and stages) | Allows a fast exchange of internals for a barrel pump; strongly recommended for a high-criticality, single-service pump |
+| Mechanical seal cartridges (both ends) | Including faces, secondary seals and springs |
+| Radial and thrust bearings | Bearing pads, shells, or rolling-element bearings to OEM design |
+| Wear rings, inter-stage bushings, balance drum and sleeve | Matched sets to restore design clearances |
+| Impellers | At least the first-stage impeller, which sees the most cavitation and erosion |
+| Shaft sleeves and seal sleeves | |
+| Casing and cartridge gaskets, O-rings | Complete set per overhaul; materials suitable for carbamate service |
+| Coupling flexible elements or complete coupling | |
+| Suction strainer element | |
+| Discharge non-return valve internals | Disc, seat and springs |
+| Minimum-flow valve trim | |
+| Lube oil filter elements, auxiliary oil pump spares | |
+| VFD spare modules (power and control cards) | As recommended by the drive manufacturer |
+| Vibration and temperature probes, proximitor | For the machine monitoring system |
 
-- Complete spare rotor (cartridge or bundle) for the barrel pump, balanced and ready to install, to shorten the shutdown on major failure
-- Impellers, diffusers, wear rings, throttle bushings and balance drum or disc with its sleeve, in the original urea-grade material
-- Shaft sleeves and keys
+Consumables:
 
-**Bearings and lubrication**
-
-- Radial and thrust bearings, complete sets
-- Bearing housing seals and oil deflectors
-- Lube oil of the grade specified by the OEM, and oil filter elements where fitted
-
-**Sealing**
-
-- Mechanical seal cartridges for both ends, complete, and seal repair kits (faces, elastomers, springs)
-- Seal barrier or flush system spares: filters, check valves, level and pressure gauge parts
-- Casing, cover and nozzle gaskets and O-rings in materials suitable for carbamate service
-
-**Valves and piping items**
-
-- Discharge non-return valve internals (disc or plate, seat, hinge or spring)
-- Suction strainer elements and gaskets
-- Minimum-flow valve trim and packing
-
-**Drive**
-
-- Flexible coupling element set and coupling bolts
-- Frequency converter spare modules recommended by the manufacturer (power modules, control boards, cooling fans)
-- Motor bearings
-
-**Consumables**
-
-- Steam condensate or process water supply for flushing (utility, not stored)
-- Alignment shims
-- Thread lubricant and anti-seize compounds compatible with stainless steels
-- Heat tracing repair materials
-- Personal protective equipment for NH3 and carbamate work
+- turbine-grade lube oil to the OEM specification
+- clean condensate supply for seal flush, quench and casing flushing
+- tracing steam trap spares and insulation repair material for traced lines
+- gasket and seal kits, fastener sets for the barrel cover

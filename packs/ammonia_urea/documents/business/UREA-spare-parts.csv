@@ -15,8 +15,8 @@ part:UREA:HEAT-EXCHANGER-FERRULE,Liquid distributor ferrule set,heat_exchanger,e
 part:UREA:HEAT-EXCHANGER-TUBE-PLG,Tube plug kit,heat_exchanger,eq:UREA:E-201;eq:UREA:E-202;eq:UREA:E-501;eq:UREA:E-701,5,4,19,1100.0,USD
 part:UREA:VESSEL-DEMIST,Demister pad,vessel,eq:UREA:D-401;eq:UREA:T-501;eq:UREA:T-601,2,1,38,10910.0,USD
 part:UREA:VESSEL-LT-DP,Level transmitter,vessel,eq:UREA:D-401;eq:UREA:T-501;eq:UREA:T-601,2,1,20,4120.0,USD
-part:UREA:PUMP-MSEAL,Mechanical seal cartridge,pump,eq:UREA:P-501,1,1,61,9330.0,USD
-part:UREA:PUMP-BRG-SET,Bearing set,pump,eq:UREA:P-501,2,2,20,2540.0,USD
-part:UREA:PUMP-IMP,Impeller with wear rings,pump,eq:UREA:P-501,0,0,106,17060.0,USD
+part:UREA:PUMP-MSEAL,Mechanical seal cartridge,pump,eq:UREA:LV-501,1,1,61,9330.0,USD
+part:UREA:PUMP-BRG-SET,Bearing set,pump,eq:UREA:LV-501,2,2,20,2540.0,USD
+part:UREA:PUMP-IMP,Impeller with wear rings,pump,eq:UREA:LV-501,0,0,106,17060.0,USD
 part:UREA:STORAGE-TANK-PSV,"Relief valve (spare, certified)",storage_tank,eq:UREA:T-100,0,1,37,5950.0,USD
 part:UREA:STORAGE-TANK-LT-RAD,Radar level transmitter,storage_tank,eq:UREA:T-100,0,1,26,5270.0,USD

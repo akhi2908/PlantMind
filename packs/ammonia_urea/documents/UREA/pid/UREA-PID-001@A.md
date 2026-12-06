@@ -27,7 +27,7 @@
 | E-501 | LP decomposer and carbamate condenser | Heat exchanger | LP recirculation |
 | FV-502 | Process water control valve (FIC-502) | Control valve | LP recirculation |
 | T-501 | Carbamate tank | Vessel | LP recirculation |
-| P-501 | Carbamate recycle pump (variable speed) | Pump | LP recirculation |
+| LV-501 | Carbamate recycle pump (variable speed) | Pump | LP recirculation |
 | T-601 | Urea solution tank | Vessel | Evaporation |
 | LV-601 | Evaporator feed valve (LIC-601) | Control valve | Evaporation |
 | E-701 | Vacuum evaporator | Heat exchanger | Evaporation |
@@ -51,8 +51,8 @@
 | UREA-PID-001-L11 | LV-301 Stripper bottoms let-down valve (LIC-301) | E-501 LP decomposer and carbamate condenser |
 | UREA-PID-001-L12 | FV-502 Process water control valve (FIC-502) | E-501 LP decomposer and carbamate condenser |
 | UREA-PID-001-L13 | E-501 LP decomposer and carbamate condenser | T-501 Carbamate tank |
-| UREA-PID-001-L14 | T-501 Carbamate tank | P-501 Carbamate recycle pump (variable speed) |
-| UREA-PID-001-L15 | P-501 Carbamate recycle pump (variable speed) | E-202 HP carbamate condenser |
+| UREA-PID-001-L14 | T-501 Carbamate tank | LV-501 Carbamate recycle pump (variable speed) |
+| UREA-PID-001-L15 | LV-501 Carbamate recycle pump (variable speed) | E-202 HP carbamate condenser |
 | UREA-PID-001-L16 | E-501 LP decomposer and carbamate condenser | T-601 Urea solution tank |
 | UREA-PID-001-L17 | T-601 Urea solution tank | LV-601 Evaporator feed valve (LIC-601) |
 | UREA-PID-001-L18 | LV-601 Evaporator feed valve (LIC-601) | E-701 Vacuum evaporator |
@@ -102,7 +102,7 @@
 | LIC-301 | LIC-301.MODE, LIC-301.OP, LIC-301.PV, LIC-301.SP | Stripper bottom level | E-201, LV-301 |
 | FI-301 | FI-301 | Stripper bottoms to LP section | E-201 |
 | LIC-501 | LIC-501.MODE, LIC-501.OP, LIC-501.PV, LIC-501.SP | Carbamate tank level | T-501 |
-| FI-501 | FI-501 | Carbamate recycle to the HP scrubber | P-501 |
+| FI-501 | FI-501 | Carbamate recycle to the HP scrubber | LV-501 |
 | FIC-502 | FIC-502.MODE, FIC-502.OP, FIC-502.PV, FIC-502.SP | Process water to the LP carbamate condenser | E-501 |
 | LIC-601 | LIC-601.MODE, LIC-601.OP, LIC-601.PV, LIC-601.SP | Urea solution tank level | LV-601, T-601 |
 | FI-601 | FI-601 | Urea solution to the evaporator | T-601 |

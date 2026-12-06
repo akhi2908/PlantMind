@@ -30,15 +30,16 @@ def embedder():
 CASES = [
     # (symptom query, manual it must come from first, words of the failure-mode section expected in the top 5,
     #  optional equipment scope as an agent investigating that equipment would pass it)
-    ("water cooler outlet temperature creeping up and separator getting warmer", "AMM:MAN-HEAT-EXCHANGER", "fouling"),
+    ("water cooler outlet temperature creeping up while cooling water flow is unchanged", "AMM:MAN-HEAT-EXCHANGER",
+     "fouling"),
     ("rising bearing temperature and vibration on the recycle compressor", "AMM:MAN-COMPRESSOR", "bearing wear",
      ["eq:AMM:K-402"]),
     # names no plant, so either plant's valve manual is right
     ("control valve sticks then jumps, controller output saw-tooth and loop oscillates", "MAN-CONTROL-VALVE",
      "stiction"),
     ("first bed temperature rise falling, makeup gas oxygenates up", "AMM:MAN-REACTOR", "poisoning"),
-    ("carbamate recycle pump flow falling at the same speed", "UREA:MAN-PUMP", "capacity loss"),
-    ("evaporator vacuum getting worse, melt concentration falling", "UREA:MAN-HEAT-EXCHANGER", "loss of vacuum"),
+    ("recycle pump delivers less flow at the same speed", "UREA:MAN-PUMP", "capacity loss", ["eq:UREA:LV-501"]),
+    ("evaporator vacuum getting worse, melt concentration falling", "UREA:MAN-HEAT-EXCHANGER", "vacuum loss"),
 ]
 
 

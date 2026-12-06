@@ -105,8 +105,8 @@
    "name": "LP decomposer and carbamate condenser",
    "class": "heat_exchanger",
    "unit": "lp_recirculation",
-   "x": 788.75,
-   "y": 803.75,
+   "x": 238.75,
+   "y": 1053.75,
    "components": []
   },
   {
@@ -128,12 +128,12 @@
    "components": []
   },
   {
-   "id": "P-501",
+   "id": "LV-501",
    "name": "Carbamate recycle pump (variable speed)",
    "class": "pump",
    "unit": "lp_recirculation",
-   "x": 800.0,
-   "y": 655.0,
+   "x": 860.0,
+   "y": 900.0,
    "components": []
   },
   {
@@ -237,10 +237,10 @@
   },
   {
    "from": "T-501",
-   "to": "P-501"
+   "to": "LV-501"
   },
   {
-   "from": "P-501",
+   "from": "LV-501",
    "to": "E-202"
   },
   {
@@ -592,7 +592,7 @@
     "FI-501"
    ],
    "on": [
-    "P-501"
+    "LV-501"
    ],
    "x": 980.0,
    "y": 760.0,

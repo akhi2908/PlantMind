@@ -292,7 +292,7 @@ documents:
   file: UREA/manuals/MAN-PUMP@A.md
   attachments: []
   describes:
-  - eq:UREA:P-501
+  - eq:UREA:LV-501
   supersedes: null
 - id: doc:UREA:SOP-CO2-COMPRESSION@C
   doc_type: sop
@@ -354,7 +354,7 @@ documents:
   - eq:UREA:E-501
   - eq:UREA:FV-502
   - eq:UREA:T-501
-  - eq:UREA:P-501
+  - eq:UREA:LV-501
   supersedes: null
 - id: doc:UREA:SOP-EVAPORATION@C
   doc_type: sop
@@ -399,7 +399,7 @@ documents:
   - eq:UREA:E-501
   - eq:UREA:FV-502
   - eq:UREA:T-501
-  - eq:UREA:P-501
+  - eq:UREA:LV-501
   - eq:UREA:T-601
   - eq:UREA:LV-601
   - eq:UREA:E-701

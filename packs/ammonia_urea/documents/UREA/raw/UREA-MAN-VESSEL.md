@@ -1,220 +1,208 @@
 ## 1. Scope and description
 
-### 1.1 Equipment covered
+This manual covers the three vessels of the Urea plant (UREA) in equipment class VE:
 
-This manual covers the three items in the Urea plant (UREA) that belong to the vessel equipment class (ISO 14224 class VE):
-
-| Equipment | Service | Unit | Criticality |
+| Item | Service | Unit | Criticality |
 |---|---|---|---|
-| D-401 | HP condenser LP steam drum | HP synthesis loop (hp_synthesis) | Medium |
-| T-501 | Carbamate tank | LP recirculation (lp_recirculation) | Medium |
-| T-601 | Urea solution tank | Evaporation (evaporation) | Medium |
+| D-401 | HP condenser LP steam drum | hp_synthesis | Medium |
+| T-501 | Carbamate tank | lp_recirculation | Medium |
+| T-601 | Urea solution tank | evaporation | Medium |
 
-None of these vessels contains a reaction, internals that transfer heat, or rotating parts. Each one provides holdup, phase separation or buffer capacity between two process steps. How well each vessel performs depends on its level and pressure instrumentation and on the control loops built on that instrumentation.
+All three are static pressure-retaining or liquid-holding equipment. None of them has rotating parts, but each one sets a boundary condition for the equipment around it. D-401 sets the cold-side temperature of the HP carbamate condenser E-202. T-501 is the suction buffer for the carbamate recycle pump LV-501. T-601 is the buffer between the LP section and the vacuum evaporator E-701.
 
-### 1.2 D-401 HP condenser LP steam drum
+### 1.1 D-401 HP condenser LP steam drum
 
-D-401 is the steam drum on the shell (steam) side of the HP carbamate condenser E-202. Carbamate formation in E-202 releases heat, and that heat boils water on the steam side. The steam-water mixture rises to D-401. Steam separates in the drum and leaves through the export valve PV-401 to the site LP steam system. Water returns to E-202 by natural circulation. Boiler feedwater makes up the steam exported.
+D-401 is the steam drum on the cooling side of the HP carbamate condenser E-202. In E-202 the stripper gas from the HP stripper E-201, the fresh NH3 from FV-102 and the carbamate recycle form carbamate. The heat of formation, 117 kJ per mol, boils water on the cold side, and D-401 separates the steam. The LP steam leaves D-401 through the export valve PV-401 to the site LP steam system. Its flow is measured on `FI-401`.
 
-The design drum pressure is 4.5 bar a, with a saturation temperature of about 146 degC. The drum pressure sets the temperature of the boiling water on the steam side of E-202. The drum pressure therefore controls how much carbamate condenses in E-202, and through that the synthesis pressure. PIC-201 holds synthesis pressure by moving PV-401:
+The pressure in D-401 sets its saturation temperature, and that temperature sets the driving force for condensation in E-202. The process design gives the relationship:
 
-- When PV-401 opens, the D-401 pressure and temperature fall, more carbamate condenses in E-202, and the synthesis pressure falls.
-- When PV-401 closes, the opposite happens.
+- condensed carbamate is proportional to UA × (T_cond − T_drum)
+- T_drum is the saturation temperature at the D-401 pressure, about 146 degC at the design drum pressure of 4.5 bar a
 
-D-401 is therefore an active part of the synthesis pressure control. It is not just a utility drum.
+The synthesis pressure controller PIC-201 therefore controls the synthesis loop by acting on PV-401, the D-401 steam export valve. Opening PV-401 lowers the pressure and temperature in D-401. More carbamate then condenses in E-202 and synthesis pressure falls. D-401 is the final heat sink of the HP synthesis loop.
 
-Typical construction for D-401 is a horizontal carbon steel pressure vessel with:
-- riser and downcomer nozzles to E-202
-- a primary separator and a demister (wire mesh or vane pack) at the steam outlet
-- a feedwater distribution pipe
-- a continuous blowdown connection
-- an intermittent blowdown connection
-- pressure safety valves
-- level gauges and level transmitters
-- vent and drain connections
+Typical construction for this service:
 
-### 1.3 T-501 Carbamate tank
+- A carbon steel horizontal or vertical pressure vessel designed to the pressure vessel code for steam service.
+- Natural-circulation downcomer and riser connections to the shell side of E-202.
+- Steam separation internals: baffles, cyclones or a demister pad at the steam outlet.
+- A boiler feed water distribution pipe.
+- Continuous and intermittent blowdown connections and a chemical dosing connection.
+- Spring-loaded safety valves on the steam space.
+- Drum level instruments, gauge glasses and level protection. These are not part of the tag list in this manual.
+- External insulation.
 
-T-501 collects the carbamate solution formed in the LP decomposer and carbamate condenser E-501. In E-501, the gas from LP decomposition (at about 4 bar) is absorbed and condensed in process water supplied under FIC-502.
+### 1.2 T-501 Carbamate tank
 
-The carbamate recycle pump P-501 draws from T-501 and returns the solution to the HP section through the HP scrubber; the flow is measured on FI-501. LIC-501 holds the T-501 level by adjusting P-501. The T-501 holdup buffers the difference between the carbamate formed in the LP section and the carbamate returned to the HP loop.
+T-501 collects the carbamate solution from the LP decomposer and carbamate condenser E-501. In E-501 the stripper bottoms are let down through LV-301 to about 4 bar. The remaining carbamate decomposes there, and the gas is condensed with process water from FV-502 (`FIC-502`). The resulting carbamate solution runs to T-501.
 
-Ammonium carbamate solution is highly corrosive, particularly when oxygen-deficient. It crystallises if it cools or becomes too concentrated. T-501 is normally built in austenitic stainless steel of urea grade. Its nozzles and level instrument connections are designed to resist plugging: heat-traced and steam-jacketed where needed, with flushing connections. Typical T-501 components are:
-- the shell and heads
-- inlet and pump-suction nozzles
-- a vortex breaker at the P-501 suction
-- a vent to the LP absorption system
-- level instrumentation
-- flushing and drain connections
-- heat tracing or a heating coil
+The variable-speed carbamate recycle pump LV-501 takes suction from T-501 and returns the solution to the HP section through the HP scrubber to E-202. The recycle flow is measured on `FI-501`. LIC-501 holds the level in T-501 by setting the speed of LV-501.
 
-### 1.4 T-601 Urea solution tank
+Typical construction for this service:
 
-T-601 receives the urea-water solution from the LP section after carbamate decomposition in E-501. T-601 buffers this solution ahead of the vacuum evaporator E-701. LIC-601 holds the T-601 level by moving the evaporator feed valve LV-601, and the feed flow is measured on FI-601.
+- An austenitic stainless steel vessel in urea grade, because carbamate solution is highly corrosive to carbon steel and to stainless steel that has lost its passive layer.
+- A vent connection to the LP absorption system.
+- Steam tracing or a jacket, with insulation, to keep the solution above its crystallisation temperature.
+- An LP-section relief device.
+- A pump suction nozzle with a vortex breaker.
+- A level transmitter with purged or heated process connections.
+- Drain and flushing connections for process water or steam condensate.
 
-T-601 decouples the synthesis and LP sections from the evaporator. A short evaporator disturbance is absorbed by the T-601 level and does not travel back to the synthesis loop.
+### 1.3 T-601 Urea solution tank
 
-Urea solution crystallises if it cools below its saturation temperature. It also slowly forms biuret when held hot for a long time. T-601 is typically:
-- an atmospheric or low-pressure stainless steel tank
-- insulated, with steam heat tracing or a heating coil
-- fitted with a vent and a level transmitter
-- fitted with an overflow or high-level protection
-- fitted with drain and flushing connections
+T-601 receives the urea solution (urea and water) from E-501 after the carbamate has been decomposed. It buffers the solution ahead of the vacuum evaporator E-701. The evaporator feed valve LV-601 takes flow from T-601 under level control by LIC-601. The feed to E-701 is measured on `FI-601`.
+
+Because T-601 decouples the LP section from evaporation, short upsets in E-701 do not travel back into the LP recirculation, and the reverse also holds.
+
+Typical construction for this service:
+
+- A stainless steel vessel, insulated and steam-traced against crystallisation.
+- A vent to the LP absorption or scrubbing system.
+- Overflow and drain connections.
+- A level transmitter on heated connections.
+- Manholes for internal inspection.
 
 ## 2. Instrumentation and protection
 
-### 2.1 Tags on the vessel items
+### 2.1 Tags on the vessels
 
 | Tag | Item | Measures | Normal value (commissioning baseline) |
 |---|---|---|---|
-| `PI-401` | D-401 | Condenser steam drum pressure | 3.49 barg (band 3.47 to 3.51) |
-| `TI-401` | D-401 | Condenser steam drum temperature | 146.0 degC (band 145.8 to 146.2) |
-| `FI-401` | D-401 | LP steam export from the drum | 104.5 t/h (band 101.7 to 107.3) |
-| `LIC-501.PV` | T-501 | Carbamate tank level | 50.0 % (band 49.5 to 50.5) |
+| `PI-401` | D-401 | Condenser steam drum pressure | 3.49 barg (3.47 to 3.51) |
+| `TI-401` | D-401 | Condenser steam drum temperature | 146.0 degC (145.8 to 146.2) |
+| `FI-401` | D-401 | LP steam export from D-401 | 104.5 t/h (101.7 to 107.3) |
+| `LIC-501.PV` | T-501 | Carbamate tank level | 50.0 % (49.5 to 50.5) |
 | `LIC-501.SP` | T-501 | Carbamate tank level setpoint | 50.0 % |
-| `LIC-501.OP` | T-501 | Demand to the carbamate recycle pump P-501 | Not given; watch trend |
+| `LIC-501.OP` | T-501 | Speed demand to carbamate pump LV-501 | Not given; trend for reference |
 | `LIC-501.MODE` | T-501 | LIC-501 mode (0 MAN, 1 AUTO) | 1 (AUTO) in normal operation |
-| `LIC-601.PV` | T-601 | Urea solution tank level | 50.0 % (band 49.6 to 50.4) |
-| `FI-601` | T-601 | Urea solution to the evaporator | 140.0 t/h (band 136.3 to 143.5) |
+| `LIC-601.PV` | T-601 | Urea solution tank level | 50.0 % (49.6 to 50.4) |
+| `FI-601` | T-601 | Urea solution from T-601 to E-701 | 140.0 t/h (136.3 to 143.5) |
 
-### 2.2 Related tags used for cross-checks
+### 2.2 Related tags used with the vessels
 
 | Tag | Relevance | Normal value |
 |---|---|---|
-| `PIC-201.PV` | Synthesis pressure, controlled by PV-401 on D-401 | 139.0 barg |
-| `PIC-201.OP`, `PV-401.POS` | D-401 export valve demand and position | 50.0 % (position) |
-| `TI-200` | E-202 outlet / reactor inlet temperature | 165.5 degC |
-| `FI-301` | Stripper bottoms to the LP section (feed to E-501, T-501 and T-601) | 156.0 t/h |
-| `FIC-502.PV` | Process water to E-501 | 20.6 t/h |
-| `FI-501` | Carbamate recycle from T-501 via P-501 | 36.3 t/h |
-| `LIC-601.SP`, `LIC-601.OP`, `LIC-601.MODE` | T-601 level loop | SP 50.0 % |
-| `FI-702`, `AI-701`, `AI-702` | Melt flow, concentration and biuret downstream of T-601 | 92.1 t/h, 99.7 wt%, 0.80 wt% |
+| `PIC-201.PV` | Synthesis pressure, controlled through the D-401 export valve | 139.0 barg (138.7 to 139.3) |
+| `PIC-201.OP`, `PV-401.POS` | Demand and position of PV-401, the D-401 steam export valve | 50.0 % (49.1 to 50.9) |
+| `TI-200` | E-202 outlet, which is the reactor inlet temperature | 165.5 degC (165.3 to 165.8) |
+| `FI-301` | Stripper bottoms to E-501, the main inflow to T-501 and T-601 | 156.0 t/h (151.9 to 160.5) |
+| `FIC-502.PV` | Process water to E-501 | 20.6 t/h (20.1 to 21.1) |
+| `FI-501` | Carbamate recycle by LV-501 from T-501 | 36.3 t/h (34.6 to 38.0) |
+| `LIC-601.SP`, `LIC-601.OP`, `LIC-601.MODE` | T-601 level loop, acting on LV-601 | SP 50.0 % |
+| `FI-702`, `AI-701` | Melt from E-701 | 92.1 t/h; 99.7 wt% |
 
-The DCS nodes are:
-- NODE-A for D-401 and the HP synthesis tags
-- NODE-B for T-501, T-601 and the evaporation tags
+### 2.3 Control loops acting on the vessels
 
-A node communication fault marks every tag on that node bad at the same time. This affects the vessels on one node together and leaves the vessels on the other node unaffected.
+| Loop | Measured | Final element | Action | Kc (% per %) | Ti (s) | SP |
+|---|---|---|---|---|---|---|
+| LIC-501 | T-501 level | LV-501 pump speed | Direct | 2.0 | 900 | 50.0 % |
+| LIC-601 | T-601 level | LV-601 valve | Direct | 2.0 | 900 | 50.0 % |
+| PIC-201 | Synthesis pressure | PV-401 on D-401 | Direct | 2.0 | 120 | 139.0 barg |
 
-### 2.3 Alarms and protection typical for this service
+"Direct" action means a rising level increases pump speed or valve opening.
 
-This plant reference gives no alarm or trip limits for these vessels. Take the configured limits from the DCS alarm database and the cause-and-effect diagrams. Typical protection for each service is described below.
+Both level loops are tuned slowly, with an integral time of 900 s. They act as averaging level controls, so the tanks absorb flow disturbances rather than pass them on. Expect T-501 and T-601 levels to move several percent during load changes and then return slowly to setpoint. This is the intended behaviour.
+
+D-401 pressure has no controller of its own. It is the result of the PIC-201 action on PV-401 and of the conditions in the LP steam system downstream.
+
+### 2.4 Alarms and protection typical for this service
+
+This reference gives no alarm or trip limits. Use the limits held in the DCS alarm database and in the safeguarding documentation.
 
 **D-401**
-- Pressure safety valves on the drum, sized for the full condenser duty with the steam export blocked.
 - High and low drum pressure alarms on `PI-401`.
-- High and low drum level alarms. A low-low level trip or interlock protects E-202 against dry-out of the steam side. The drum level instrumentation is not part of the tag set listed here; refer to the P&ID.
-- Alarm on loss of export flow (`FI-401`).
-- Conductivity or NH3 detection on blowdown or condensate where fitted, to detect an E-202 tube leak.
+- Low and low-low drum level protection. Loss of level on the cold side of E-202 removes the heat sink of the synthesis loop and exposes the condenser tubes.
+- High drum level alarm, to protect against water carry-over into the LP steam system.
+- Safety valves on the steam space, set at or below the design pressure of D-401.
+- Boiler water and steam quality monitoring by sampling, including a check for process ammonia from an E-202 tube leak.
 
 **T-501**
 - High and low level alarms on `LIC-501.PV`.
-- A low-low level stop or permissive on P-501 to protect the pump against loss of suction.
-- High level protection against carryover into the vent system.
-- Temperature monitoring of the tank contents and heat tracing, because carbamate crystallises if it cools.
+- A low-low level interlock that stops LV-501 to protect the pump against dry running and cavitation.
+- A high-level alarm to warn of liquid carry-over into the vent system.
+- A relief device on the vessel.
+- Low temperature alarms on the tracing, where fitted, as crystallisation protection.
 
 **T-601**
 - High and low level alarms on `LIC-601.PV`.
-- A high-high level alarm or overflow to a safe location.
-- A low level alarm so that the evaporator feed and E-701 are not starved.
-- Heat tracing or heating coil temperature supervision to prevent crystallisation.
-
-Do not bypass any of these protections without the site's override authorisation procedure.
+- Low-low level protection of the evaporator feed. LV-601 closes, or the evaporator feed is stopped, so that E-701 does not run dry under steam.
+- High-level or overflow protection.
+- Tracing temperature monitoring.
 
 ## 3. Normal operation
 
 ### 3.1 D-401: what to watch
 
-Watch `PI-401`, `TI-401` and `FI-401` together with `PIC-201.PV` and `PV-401.POS`.
+At normal load D-401 runs at about 3.49 barg (`PI-401`) and 146.0 degC (`TI-401`), and exports about 104.5 t/h of LP steam (`FI-401`). PV-401 sits near 50 % (`PV-401.POS`).
 
-| Check | Normal |
-|---|---|
-| `PI-401` | 3.49 barg, steady within a few hundredths of a bar |
-| `TI-401` | 146.0 degC, consistent with saturation at the `PI-401` reading |
-| `FI-401` | 104.5 t/h, follows plant load |
-| `PV-401.POS` | About 50 %, well inside its travel |
-| `PIC-201.PV` | 139.0 barg at setpoint |
+Watch the following on every round and on the DCS trends:
 
-`TI-401` and `PI-401` are a saturated pair. In normal operation they move together, and the baseline pairing (3.49 barg with 146.0 degC) is the reference. If the two separate, one of them is wrong. Section 5.1 describes how to confirm which one.
+- **Pressure and temperature agree.** D-401 contains saturated steam and water, so `PI-401` and `TI-401` move together. The commissioning pair of 3.49 barg and 146.0 degC is the reference. A change in the relationship between them means an instrument fault or non-condensable gas in the steam space. It is not a process change.
+- **The position of PV-401.** PIC-201 moves PV-401 to keep synthesis pressure at 139.0 barg.
+  - If PV-401 drifts steadily open while load is unchanged, E-202 is transferring less heat (for example from fouling on the water side or a low circulation rate). The loop is compensating with a colder D-401.
+  - If PV-401 reaches fully open, PIC-201 has no more control range. Synthesis pressure then rises, more gas condenses in the reactor R-201, and the bottom temperature `TI-201` rises above its normal 187.3 degC.
+- **Steam export against load.** `FI-401` follows the heat released in E-202. For an unchanged CO2 feed (`FI-101` 67.3 t/h), `FI-401` should stay in its normal band. A fall in `FI-401` at constant load, together with rising synthesis pressure, means less condensation in E-202.
+- **Drum level and water chemistry.** Watch these by local gauge and laboratory sampling, according to the water treatment programme.
 
-`FI-401` tracks the heat released by carbamate condensation in E-202. It rises and falls with:
-- fresh CO2 (`FI-101`)
-- fresh NH3 (`FIC-102.PV`)
-- carbamate recycle (`FI-501`)
-
-If `FI-401` falls while the plant load holds steady, check two things:
-- whether more of the CO2 is passing uncondensed to the reactor R-201 (watch `TI-201`, which runs hotter when more gas reaches the reactor)
-- whether E-202 is transferring less heat (fouling)
-
-PIC-201 compensates for a fouled E-202 by opening PV-401, which lowers the D-401 pressure. A slow, sustained downward drift in `PI-401` with `PV-401.POS` creeping open is the normal signature of E-202 fouling. If PV-401 reaches full open, PIC-201 can no longer hold synthesis pressure. `PIC-201.PV` then rises and more condensation moves into the reactor.
-
-D-401 has no level tag in this manual's set. Check the drum level at the local gauge glass on every operator round, and compare the local gauge with the DCS level indication.
+The LP steam header pressure downstream of PV-401 directly affects D-401. A high header pressure reduces the flow PV-401 can pass. PIC-201 then opens PV-401 further, and the margin to fully open shrinks.
 
 ### 3.2 T-501: what to watch
 
-| Check | Normal |
-|---|---|
-| `LIC-501.PV` | 50.0 %, at `LIC-501.SP` |
-| `LIC-501.MODE` | AUTO |
-| `LIC-501.OP` | Steady, away from 0 % and 100 % |
-| `FI-501` | 36.3 t/h |
-| `FIC-502.PV` | 20.6 t/h at setpoint |
+T-501 level runs at 50.0 % in AUTO, with LV-501 delivering about 36.3 t/h (`FI-501`).
 
-LIC-501 is a direct-acting, slow PI loop (Kc 2.0 % per %, Ti 900 s). A rising T-501 level speeds up P-501. The loop is tuned for averaging: it lets the T-501 level absorb disturbances and does not pass them straight back into the HP scrubber. Small, slow level swings are normal. A steady ramp in `LIC-501.OP` with the level held flat is not normal (see Section 5.3).
-
-The carbamate returned on `FI-501` increases when the HP stripper E-201 decomposes less carbamate, for example at reduced stripper steam `FIC-301.PV` or at higher load. Expect `FI-501` to change after any change to the stripper steam or to the plant load.
-
-The process water flow `FIC-502.PV` sets the water content of the carbamate:
-- Too little water makes the solution concentrated and liable to crystallise in T-501, its level connections and the P-501 suction.
-- Too much water raises the water returned to the synthesis loop (H/C ratio) and lowers reactor conversion.
-
-Keep `FIC-502.SP` at the value set by process engineering.
+- **Recycle and stripper performance.** The recycle flow reflects how much carbamate leaves the HP stripper E-201 undecomposed. Stripper steam (`FIC-301`) is a fixed flow and is not ratioed to load. A higher plant load therefore means more carbamate in the stripper bottoms, a larger recycle on `FI-501` and a higher `LIC-501.OP`.
+- **Pump margin.** Compare `LIC-501.OP` with the pump's normal operating point. A sustained increase in `LIC-501.OP` with no increase in `FI-501` points to pump wear or a suction restriction on LV-501, not to a vessel fault.
+- **Process water.** `FIC-502` at about 20.6 t/h sets how much water condenses the carbamate. Too little water gives a concentrated solution that can crystallise in T-501 and its lines. Too much water carries water back to the synthesis, raising the H/C ratio and lowering conversion in R-201.
+- **Tracing and temperature.** Confirm locally that the tracing on T-501, its suction line and the level instrument connections is in service.
 
 ### 3.3 T-601: what to watch
 
-| Check | Normal |
-|---|---|
-| `LIC-601.PV` | 50.0 %, at `LIC-601.SP` |
-| `LIC-601.MODE` | AUTO |
-| `FI-601` | 140.0 t/h |
-| `FI-702` | 92.1 t/h melt to finishing |
+T-601 level runs at 50.0 % (`LIC-601.PV`), feeding about 140.0 t/h (`FI-601`) to E-701.
 
-LIC-601 is also a direct-acting averaging loop (Kc 2.0 % per %, Ti 900 s). A rising T-601 level opens LV-601 and increases `FI-601`. The T-601 level absorbs short disturbances on either side of the tank.
+- **LP section balance.** Check the mass balance around E-501. Stripper bottoms plus process water (`FI-301` 156.0 t/h + `FIC-502.PV` 20.6 t/h, about 176.6 t/h) should equal carbamate recycle plus urea solution (`FI-501` 36.3 t/h + `FI-601` 140.0 t/h, about 176.3 t/h) when both tank levels are steady. A persistent gap of more than a few t/h with steady levels points to a flow measurement error.
+- **Downstream effect.** The evaporator responds to the composition and flow of the feed from T-601. A change in `FI-601` at constant `FI-702` (92.1 t/h) means more water is arriving. E-701 then needs more LP steam (`FI-701` 49.3 t/h) to hold `TIC-701` at 140.0 degC and the melt at 99.7 wt% (`AI-701`).
 
-Do not hold T-601 at a high level for long periods without reason. A long residence of hot urea solution raises the biuret content of the final melt. The laboratory value `AI-702` (baseline 0.80 wt%) shows such a rise only after a delay of more than an hour.
+### 3.4 Interaction with the loop
 
-### 3.4 LP section mass balance check
-
-The LP section balance gives a simple check on the level instruments of T-501 and T-601, using the commissioning baseline:
-
-| In | t/h | Out | t/h |
+| Disturbance | D-401 | T-501 | T-601 |
 |---|---|---|---|
-| Stripper bottoms `FI-301` | 156.0 | Carbamate recycle `FI-501` | 36.3 |
-| Process water `FIC-502.PV` | 20.6 | Urea solution `FI-601` | 140.0 |
-| **Total** | **176.6** | **Total** | **176.3** |
+| CO2 load increase (`FI-101` up) | More heat in E-202. `FI-401` rises; PIC-201 opens PV-401 | More recycle. Level rises; `LIC-501.OP` and `FI-501` rise | More solution. Level rises; `FI-601` rises |
+| Stripper steam reduced (`FIC-301` down) | Less stripper gas, more carbamate in bottoms | Larger recycle | Composition changes; more carbamate reaches E-501 |
+| LP header pressure rises | `PI-401` and `TI-401` rise; PV-401 opens further | Not affected | Not affected |
+| E-701 upset | Not affected | Not affected | Level moves; LIC-601 absorbs the change |
 
-At steady state the totals agree within the flow measurement accuracy, and both tank levels stay flat. A persistent imbalance with a flat level indicates one of two things:
-- the level instrument is not reading the true level, or
-- one of the flow meters is biased.
-
-### 3.5 Start-up and shutdown notes specific to the vessels
-
-The unit SOPs cover the full sequence. The vessel-specific points are listed below.
+### 3.5 Start-up notes specific to the vessels
 
 **D-401**
-- Fill the drum and the E-202 steam side with boiler feedwater to normal level before E-202 receives any process heat.
-- Vent air from the drum during warm-up.
-- Raise the drum pressure gradually. Keep PV-401 closed or in manual until the drum is near its normal pressure, then hand pressure control to PIC-201.
-- On shutdown, keep the drum level and the feedwater supply in service until the E-202 process side is cooled or drained. Releasing the drum pressure quickly while the process side is still hot causes a large and sudden fall in synthesis pressure.
+1. Fill D-401 with conditioned boiler feed water to the normal start-up level before E-202 receives any process gas.
+2. Warm up and vent non-condensables from the steam space.
+3. Keep PIC-201 in MAN with PV-401 open enough to hold D-401 pressure below normal while the synthesis loop is pressurised.
+4. Transfer PIC-201 to AUTO once synthesis pressure is near 139.0 barg and the `PI-401`/`TI-401` pair has settled near 3.49 barg and 146.0 degC.
 
 **T-501**
-- Put the heat tracing in service and confirm it is warm before carbamate is introduced.
-- Start the process water `FIC-502` before the LP section receives gas, so that the first carbamate formed is dilute.
-- On a planned shutdown, pump T-501 down as far as the low-level protection allows. Flush T-501, P-501 and the level connections with process water or condensate. A shut-down T-501 left full of cold carbamate will crystallise.
+1. Confirm the tracing is in service and the vessel and lines are warm.
+2. Flush the suction line of LV-501 with process water.
+3. Start LV-501 only once T-501 level is clearly above the low alarm.
+4. Hold LIC-501 in MAN at a low speed until the LP section is stable, then transfer to AUTO with the setpoint at 50.0 %.
 
 **T-601**
-- Put the heat tracing in service before filling.
-- On a stop longer than a short interruption, keep T-601 heated or drain and flush it with condensate. Flush the LV-601 line and the level connections as well.
+1. Confirm the tracing is in service.
+2. Build level in T-601 before opening LV-601.
+3. Transfer LIC-601 to AUTO only once E-701 has vacuum (`PIC-701` in AUTO) and steam is available.
+
+### 3.6 Shutdown notes specific to the vessels
+
+**D-401**
+- During a synthesis block-in, keep D-401 level and pressure under control. D-401 is the heat sink for the inventory remaining in E-202.
+- Do not depressurise D-401 quickly while E-202 contains carbamate. A fast drop in cold-side temperature can crystallise carbamate in the tubes.
+
+**T-501**
+- After the HP section is stopped, displace the carbamate from T-501, LV-501 and the recycle line with process water or steam condensate.
+- Do not leave a stagnant carbamate solution in T-501. It crystallises when cold, and it attacks stainless steel when the passive layer is lost.
+
+**T-601**
+- Either drain T-601 or keep it heated with tracing in service.
+- Flush LV-601 and the evaporator feed line.
 
 ## 4. Maintenance
 
@@ -222,336 +210,298 @@ The unit SOPs cover the full sequence. The vessel-specific points are listed bel
 
 <!-- MAINTENANCE_INTERVALS -->
 
-### 4.2 Inspection methods
+### 4.2 Inspection methods and condition monitoring
 
-**D-401 (carbon steel steam drum)**
-- Perform internal visual inspection of the shell, heads, welds, nozzles, demister, feedwater distributor and separators. Look for corrosion, oxygen pitting, deposits and erosion at the riser entries.
-- Measure wall thickness by ultrasonic testing at fixed, marked locations, and compare against previous readings.
-- Perform wet fluorescent magnetic particle testing of the internal welds and nozzle welds where specified by the inspection plan.
-- Inspect the demister for damage or plugging. A damaged demister causes water carryover in the exported steam.
-- Remove, test and recertify the pressure safety valves according to the statutory inspection scheme.
-- Check the level gauge glasses and level instrument bridles for scale and blockage.
+**D-401 HP condenser LP steam drum**
+- **Statutory internal and external inspection** as a pressure vessel, by the site's authorised inspector.
+- **Internal visual inspection:**
+  - Check the shell, heads and nozzles for scale, deposits and oxygen pitting.
+  - Check the steam separators and demister pad for damage or displacement, and the feed water distributor for erosion or blocked holes.
+  - Check that blowdown connections are clear.
+- **Wall thickness** by ultrasonic measurement at fixed monitoring points, including the downcomer and riser nozzles.
+- **Wet fluorescent magnetic particle testing** of welds where the inspection plan calls for it.
+- **Safety valve testing and overhaul** per the relief device programme.
+- **Condition monitoring in operation:**
+  - Trend the relationship between `PI-401` and `TI-401`.
+  - Track `PV-401.POS` against load as an indicator of E-202 heat transfer.
+  - Track `FI-401` against CO2 load.
+  - Review the laboratory boiler water and steam chemistry results, including conductivity, pH and ammonia.
+  - Treat a rising ammonia or pH value in the D-401 water as a possible E-202 tube leak (see 5.5).
 
-**T-501 (carbamate service, stainless steel)**
-- Perform internal visual inspection for general corrosion, pitting, intergranular attack at welds and crevice corrosion under deposits. Pay particular attention to the liquid-vapour interface, the vent nozzle and the stagnant zones.
-- Measure wall thickness by ultrasonic testing at marked points. Measure ferrite content and perform dye penetrant testing on welds where the inspection plan calls for it.
-- Inspect the level instrument nozzles and the P-501 suction nozzle and vortex breaker for crystal build-up.
-- Check the heat tracing or heating coil for leaks and for cold spots.
+**T-501 Carbamate tank**
+- **Internal visual inspection** for:
+  - corrosion at the liquid line, weld seams and heat-affected zones;
+  - signs of active corrosion (dull grey surface, grain attack);
+  - crystalline deposits.
+- **Wall thickness** by ultrasonic measurement at the bottom, liquid line and pump suction nozzle.
+- **Dye penetrant testing** of welds and nozzle connections for stress corrosion cracking.
+- **External checks:** confirm the tracing condition, insulation integrity and vent line freedom.
+- **Condition monitoring in operation:**
+  - Trend `LIC-501.OP` against `FI-501` to separate vessel and level instrument faults from pump faults.
+  - Confirm the T-501 level on the local gauge against `LIC-501.PV` once per shift.
 
-**T-601 (urea solution, stainless steel)**
-- Perform internal visual inspection for corrosion, deposits and crystal build-up on walls and nozzles.
-- Measure wall thickness by ultrasonic testing at marked points.
-- Inspect the heating coil or tracing and the insulation, and check the vent for blockage.
+**T-601 Urea solution tank**
+- **Internal visual inspection** for:
+  - deposits and crystals at the liquid line;
+  - corrosion at the vapour space and vent nozzle;
+  - the condition of the inlet distributor and the outlet nozzle.
+- **External checks:** confirm the tracing and insulation condition.
+- **Condition monitoring in operation:**
+  - Compare `LIC-601.PV` with the local gauge.
+  - Check the E-501 mass balance (section 3.3).
 
-**External inspection (all three vessels)**
-- Check insulation and cladding condition.
-- Inspect for corrosion under insulation, in particular at insulation damage, at supports and at nozzles on D-401.
-- Check foundation bolts and supports.
-- Inspect earthing.
-
-### 4.3 Condition monitoring between shutdowns
-
-| Item | Monitored parameter | What a change indicates |
-|---|---|---|
-| D-401 | `PI-401` trend at constant `PIC-201.PV` and load | A slow fall with `PV-401.POS` opening indicates E-202 fouling. |
-| D-401 | `TI-401` against `PI-401` saturation pairing | Separation indicates transmitter bias or a non-condensable build-up. |
-| D-401 | `FI-401` against plant load | A fall at steady load indicates reduced condenser duty or a meter fault. |
-| D-401 | Blowdown and steam quality (laboratory) | NH3 or a raised pH and conductivity indicate an E-202 tube leak. Raised silica or solids indicate a feedwater problem. |
-| T-501 | `LIC-501.OP` against `FI-501` | An increasing pump demand for the same flow indicates suction restriction or crystallisation. |
-| T-501, T-601 | LP mass balance (Section 3.4) | A persistent imbalance indicates level or flow instrument drift. |
-| T-601 | `LIC-601.OP` against `FI-601` | A change in this relationship indicates LV-601 trim wear or partial blockage. |
-| All | Thermographic survey of heat tracing and insulation | Cold spots show where crystallisation risk is high. |
-| All | Corrosion coupons or probes where fitted | Show the corrosion rate trend. |
-
-Before using a trend for any decision, check the tag quality and the timestamps. Historian records may contain:
-- stuck readings that repeat with good quality
-- single-sample spikes
-- periods marked bad during DCS node communication outages
-
-These are not process events.
-
-### 4.4 Isolation and safety precautions
+### 4.3 Isolation and safety precautions
 
 **General**
-- Work only under a permit to work.
-- Isolate by positive isolation (blinds or removed spool pieces) on every process, steam, feedwater, process water, vent and drain connection before vessel entry.
-- Valve isolation alone is not acceptable for entry.
-- Lock out the heat tracing and any heating coil supply.
+- Work under the permit-to-work system.
+- Isolate by positive isolation (spades or blinds), not by control valves.
+- Gas test before entry, and complete a confined space entry permit for any internal work.
 
 **D-401**
-- Depressurise through the normal vent. Confirm zero pressure on the local gauge as well as on `PI-401`.
-- Cool down and drain the drum.
-- Isolate E-202 on the steam side. If E-202 tube integrity is in doubt, treat the drum water as possibly contaminated with NH3 and carbamate.
-- Consider the hot surfaces and the residual steam.
+1. Isolate the steam export downstream of PV-401, the boiler feed water supply, the blowdown and the dosing lines.
+2. Depressurise D-401 and vent it to atmosphere through the drum vents.
+3. Allow D-401 to cool before draining.
+4. Treat D-401 water as potentially contaminated with ammonia if an E-202 tube leak is suspected. In that case gas test for ammonia before opening.
+5. Do not isolate or drain D-401 while E-202 contains process fluid.
 
 **T-501**
-- Carbamate solution releases NH3 and CO2 when depressurised or heated. NH3 is toxic. Carbamate causes chemical burns.
-- Drain to the designated recovery system.
-- Flush with process water or condensate until the flush water is clear and close to neutral.
-- Gas-test for NH3 and oxygen before entry and continuously during work.
-- Wear the specified chemical protective equipment and carry escape respirators when breaking containment.
+1. Displace and flush T-501, LV-501 and the lines with process water or steam condensate until the drained water is free of ammonia.
+2. Isolate the vent connection to the LP absorption system.
+3. Ammonia and CO2 can be released from residual carbamate and crystals during opening. Use breathing protection appropriate to the gas test result, and chemical protective clothing.
+4. Isolate LV-501 electrically before work on the T-501 suction connection.
 
 **T-601**
-- Hot urea solution causes burns and solidifies in lines.
-- Drain hot, then flush with condensate.
-- Gas-test for NH3 before entry, because residual carbamate and NH3 may be present.
+1. Drain and flush T-601 with condensate.
+2. Isolate LV-601 and the inlet from E-501.
+3. Ammonia can be released from residual solution. Gas test before entry.
 
-**Confined space**
-- Apply full confined-space entry rules: atmospheric testing, a standby attendant, a rescue plan and ventilation for all three vessels.
+**All vessels**
+- Remove steam tracing from service and allow surfaces to cool before contact.
 
-**Pressure safety valves**
-- Remove pressure safety valves from D-401 only when D-401 is isolated and depressurised.
-- Never operate D-401 with a pressure safety valve isolated.
+### 4.4 Acceptance criteria after work
 
-### 4.5 Acceptance criteria after work
+**D-401**
+- Pressure test after any pressure-part repair, to the code requirements, witnessed by the authorised inspector.
+- Safety valves are reinstated with valid test certificates and set pressures confirmed.
+- After return to service, `PI-401` and `TI-401` match the commissioning pair (3.49 barg and 146.0 degC) within the normal band at normal load.
+- `FI-401` is within 101.7 to 107.3 t/h at normal load.
+- `PV-401.POS` is near its 50 % baseline with PIC-201 in AUTO.
+- Boiler water chemistry is within the programme limits.
 
-- All inspection findings are dispositioned by the inspection engineer. Wall thickness is above the minimum required thickness on the vessel data sheet.
-- Any repair welding is done to an approved procedure. On stainless steel in carbamate and urea service, verify the ferrite content and corrosion resistance of the weld to the specification. Pressure-test according to the code where required.
-- All blinds are removed and recorded on the isolation register.
-- All gaskets are new and bolting is tightened to the specified torque.
-- Pressure safety valves are refitted with valid test certificates, and their inlet and outlet isolations are locked open.
-- Level instruments are calibrated and checked against the local gauge at two levels at least. Pressure and temperature transmitters are checked against a reference.
-- Heat tracing is proven warm along its full length before process fluid is introduced into T-501 or T-601.
-- Leak test at start-up: no leaks at flanges and manways at operating conditions, and a hot bolt retorque where specified.
-- First hours in service:
-  - D-401: `PI-401` and `TI-401` back to their saturated pairing.
-  - T-501 and T-601: `LIC-501.PV` and `LIC-601.PV` holding at setpoint in AUTO.
-  - The LP mass balance in Section 3.4 closes.
+**T-501**
+- Leak test of all disturbed joints.
+- Tracing is proven in service.
+- The level transmitter is calibrated and compared with the local gauge at two levels.
+- After start-up:
+  - `LIC-501.PV` holds 50.0 % in AUTO within 49.5 to 50.5 %;
+  - `FI-501` is within 34.6 to 38.0 t/h at normal load;
+  - `LIC-501.OP` is in its pre-maintenance range.
+
+**T-601**
+- Leak test.
+- The level transmitter is calibrated and compared with the local gauge.
+- After start-up, `LIC-601.PV` holds 50.0 % within 49.6 to 50.4 %, and `FI-601` is within 136.3 to 143.5 t/h at normal load.
+
+**All vessels**
+- Closure records are complete: internals checked, foreign material exclusion confirmed, and blinds removed and logged.
 
 ## 5. Failure modes and troubleshooting
 
 ### 5.1 Transmitter bias or drift
 
-**Mechanism.** A level, pressure or temperature transmitter on D-401, T-501 or T-601 reads consistently high or low. Typical mechanisms are:
-- zero shift
-- loss of fill fluid in a remote seal
-- partial blockage or crystals in an impulse line or level nozzle
-- condensate leg changes on a differential-pressure level
-- density change of the process fluid against the calibration density
+**Mechanism.** A level, pressure or temperature transmitter reads consistently high or low. Common causes are:
+- calibration drift;
+- a partly plugged impulse line or a crystallised process connection;
+- a changed wet leg in a differential pressure level measurement;
+- loss of seal fluid;
+- ambient effects on the transmitter.
 
-Carbamate and urea service are particularly prone to crystal build-up in level connections, which shifts the reading slowly.
+When the biased measurement feeds a controller, the controller moves the real process away from target while the indicated value stays on setpoint.
 
-**Early symptoms on the tags.**
-- *D-401:*
-  - `PI-401` and `TI-401` no longer agree with the saturated pairing of the baseline (3.49 barg with 146.0 degC), while `FI-401`, `PIC-201.PV` and `PV-401.POS` are unchanged.
-  - A biased `PI-401` does not move the process, because PIC-201 controls the synthesis pressure, not the drum pressure. It misleads the operator only.
-- *T-501:*
-  - `LIC-501.PV` sits at setpoint, but `LIC-501.OP` and `FI-501` have moved to a new steady value with no change in feed.
-  - With a high-reading transmitter, the real level is lower than displayed. P-501 is at risk of losing suction, which shows as an erratic or falling `FI-501`.
-  - With a low-reading transmitter, the real level is higher than displayed, and the tank is at risk of overfilling.
-- *T-601:*
-  - `LIC-601.PV` holds at setpoint while the true inventory is different. This is seen as a mismatch with the local gauge, or as a change in `FI-601` against the upstream flows.
+**Early symptoms on the tags**
 
-**How to confirm.**
-1. Check the tag quality and trend. Rule out a stuck reading (a flat, repeating value with good quality) and isolated spikes.
-2. *D-401:* compare `PI-401` with the local pressure gauge and `TI-401` with a local thermometer or a portable contact measurement. Check which instrument agrees with saturation at the other.
-3. *T-501 and T-601:* compare the DCS level with the local level gauge or an independent level measurement.
-4. Close the LP mass balance (Section 3.4) over a steady period. If the balance closes on the flow meters while the level drifts slowly in the field, the level transmitter is biased.
-5. Have the instrument technician check the zero and span, the impulse lines and the seals.
+| Item | Symptom | What the operator sees |
+|---|---|---|
+| T-501 | `LIC-501.PV` reads high | LIC-501 increases LV-501 speed. `LIC-501.OP` and `FI-501` rise briefly, then settle with the real level lower than indicated. The local gauge shows a lower level. Low suction margin on LV-501 can show as an unsteady `FI-501`. |
+| T-501 | `LIC-501.PV` reads low | The real level in T-501 rises towards the vent. The local gauge reads higher than the DCS. |
+| T-601 | `LIC-601.PV` reads high or low | The equivalent effect on `FI-601` and the real T-601 inventory. The local gauge disagrees with the DCS. |
+| D-401 | `PI-401` biased | `PI-401` no longer agrees with `TI-401` at saturation, while `PIC-201.PV`, `PV-401.POS` and `FI-401` are unchanged. |
+| D-401 | `TI-401` biased | `TI-401` disagrees with `PI-401`; all the other D-401 indications are steady. |
+| D-401 | `FI-401` biased | `FI-401` moves away from its normal band at constant CO2 load (`FI-101`), steady `PIC-201.PV` and steady `PV-401.POS`. |
 
-**Typical causes.**
-- Crystals or deposits in level nozzles or impulse lines.
-- Failed heat tracing on impulse lines.
-- Remote seal damage.
-- Wrong density compensation.
-- Ageing electronics.
-- Calibration error after maintenance.
+**How to confirm**
+1. **Compare with an independent measurement.**
+   - For T-501 and T-601, read the local gauge.
+   - For D-401, check that `PI-401` and `TI-401` still agree with each other.
+   - Check the E-501 mass balance in section 3.3, and the agreement of `FI-401` with load.
+2. **Check that the reading is live.** Look for normal small noise. A value that repeats exactly with good quality is a stuck reading. A plugged impulse line or a frozen transmitter gives the same flat trend.
+3. **Check for a communications fault.** If every tag on the same DCS node goes bad at the same time, the cause is a communications outage, not a transmitter fault. D-401 tags are on NODE-A; the T-501 and T-601 tags are on NODE-B.
+4. **Isolated single-sample spikes** with an immediate return to normal are not process events. Do not act on them.
+5. **Test the transmitter.** Zero-check it, or compare it in place with a calibrated test instrument.
 
-**Corrective action.**
-1. For a level loop with a doubtful measurement, put the controller in MAN (`LIC-501.MODE` or `LIC-601.MODE` = 0). Hold the output at the last good value, control the level from the local gauge, and inform the shift supervisor.
-2. Flush or steam out the level connections where they are designed for it.
-3. Recalibrate or replace the transmitter, and check the impulse line tracing.
-4. Return to AUTO only after the DCS reading agrees with the local gauge.
-5. Record the correction for drift trending.
+**Typical causes**
+- Crystallisation in the level connections of T-501 or T-601 after a tracing failure.
+- Loss of purge on the level connections.
+- Drift of the transmitter electronics.
+- Condensate build-up or loss in impulse lines in the D-401 service.
+
+**Corrective action**
+1. For a biased level transmitter on T-501 or T-601, put the level loop (LIC-501 or LIC-601) in MAN. Hold `LIC-501.OP` or `LIC-601.OP` at its last good value, and control the level on the local gauge.
+2. Restore the tracing or purge, flush the process connections, and recalibrate.
+3. Return the loop to AUTO only after the reading agrees with the local gauge.
+4. For D-401 instruments, which are indication only, raise a maintenance request, mark the tag as suspect in the shift log, and use the redundant pressure/temperature pair for monitoring until repaired.
 
 ### 5.2 Feed quality upset
 
-**Mechanism.** The fluid entering the vessel is off specification.
-- *D-401:* poor boiler feedwater quality, such as dissolved oxygen, hardness, silica or oil. Or process contamination from an E-202 tube leak, with NH3 and carbamate entering the steam side.
-- *T-501:* carbamate solution that is too concentrated (process water too low) or too dilute (process water too high). Or carbamate with a high content of undecomposed material because the HP stripper E-201 duty has fallen.
-- *T-601:* urea solution that still contains carbamate or NH3 because decomposition in the LP section is incomplete. Or solution that is too dilute.
+**Mechanism.** The fluid entering one of the vessels is off its normal composition.
 
-**Early symptoms on the tags.**
-- *D-401:*
-  - Rising conductivity and changing pH on blowdown and condensate laboratory results.
-  - NH3 smell at drum vents.
-  - Foaming and carryover. These appear as unsteady `FI-401` and a noisy drum level.
-  - With an E-202 tube leak, `PIC-201.PV` may also fall unexpectedly.
-- *T-501:*
-  - `FI-501` rising with `LIC-501.OP` after a reduction in `FIC-301.PV` (less stripping, more carbamate to the LP section).
-  - A change in `FIC-502.PV` away from setpoint.
-  - Increasing pump demand for the same flow if crystals form.
-  - Downstream, the reactor conversion changes. This is seen through `AIC-201.PV` and the reactor temperatures `TI-201`, `TI-202` and `TI-203` when more water is returned.
-- *T-601:*
-  - `AI-701` falls below 99.7 wt% at the same `TIC-701.PV` and `PIC-701.PV`, because the evaporator has more water or volatiles to remove.
-  - `FI-701` (LP steam to the evaporator) rises.
-  - `PIC-701.PV` becomes harder to hold if more non-condensables and NH3 reach the vacuum system.
+- **T-501** receives a carbamate solution whose strength depends on:
+  - how much carbamate passed the HP stripper E-201 undecomposed, which rises with load because `FIC-301` is fixed;
+  - the process water rate on `FIC-502`.
+- **T-601** receives urea solution whose water and residual ammonia content depend on how well E-501 performs.
+- **D-401** receives boiler feed water whose quality comes from the site water system.
 
-**How to confirm.**
-- Take grab samples from D-401 blowdown, the T-501 outlet and the T-601 outlet for laboratory analysis.
-- Compare with the operating trend of `FIC-301.PV`, `FIC-502.PV` and `FI-301`.
-- For a suspected E-202 tube leak, analyse the D-401 water for NH3 and urea.
+**Early symptoms on the tags**
+- **T-501**
+  - A rise in `FI-501` and `LIC-501.OP` at an unchanged CO2 load means a larger carbamate recycle.
+  - In R-201, the reactor outlet N/C on `AIC-201.PV` and the temperature profile on `TI-201`, `TI-202` and `TI-203` move from their baselines. Normal values are 2.95 mol/mol and 187.3, 184.5 and 183.1 degC. These shifts indicate changed water or carbamate returning to the synthesis and a change in conversion.
+- **T-601**
+  - E-701 needs more steam (`FI-701` up) to hold `TIC-701` at 140.0 degC.
+  - The ratio of `FI-702` to `FI-601` falls (more water per tonne of solution).
+  - `AI-701` may sag below 99.7 wt% if the evaporator is at its steam limit.
+- **D-401**
+  - Off-specification boiler water chemistry results.
+  - More frequent blowdown is needed.
+  - Over time, a slow drift of `PV-401.POS` further open, as fouling on the E-202 water side reduces heat transfer.
 
-**Typical causes.**
-- Feedwater treatment upset or deaerator malfunction.
-- E-202 tube leak.
-- Reduced stripper steam or a stripper upset.
-- `FIC-502` measurement or valve fault.
-- Load change faster than the LP section can follow.
+**How to confirm**
+1. Sample the carbamate solution at T-501, the urea solution at T-601, or the D-401 water and feed water, and compare with the laboratory specification.
+2. Check upstream conditions: `FIC-301` against setpoint, `FIC-502` against setpoint, `LIC-301` in AUTO, and the current CO2 load on `FI-101`.
 
-**Corrective action.**
-- *D-401:*
-  - Increase blowdown within the water treatment guidelines.
-  - Correct the feedwater treatment.
-  - If an E-202 tube leak is confirmed, reduce load, divert the exported steam if it is contaminated, and plan a shutdown for E-202 repair.
-- *T-501:*
-  - Restore `FIC-502.PV` to its setpoint.
-  - Restore the stripper steam to its normal value.
-  - Check the heat tracing.
-- *T-601:*
-  - Restore the LP decomposition conditions.
-  - Reduce the evaporator feed through the T-601 buffer if `AI-701` cannot be held at specification. Watch `AI-702` for biuret.
+**Typical causes**
+- A high plant load with stripper steam unchanged.
+- A process water flow away from setpoint.
+- An upset in E-501.
+- Poor boiler feed water treatment.
+- Contamination of D-401 by process fluid (see 5.5).
 
-### 5.3 Stuck or frozen level reading
+**Corrective action**
+- Correct the upstream cause. Restore `FIC-502` and `FIC-301` to their setpoints, and stabilise E-501.
+- On D-401, increase blowdown and correct the feed water treatment with the utilities department.
+- Do not chase the tank level loops. They respond to the flow change correctly.
 
-**Mechanism.** The transmitter or its signal path stops updating while showing good quality. In a level loop, the controller sees no error and keeps its output where it was. Alternatively, it ramps the output if the frozen value differs from the setpoint.
+### 5.3 Crystallisation and plugging
 
-**Early symptoms on the tags.**
-- `LIC-501.PV` or `LIC-601.PV` is perfectly flat, with none of the normal small fluctuations.
-- If the frozen value is off setpoint, `LIC-501.OP` or `LIC-601.OP` ramps steadily in one direction. `FI-501` or `FI-601` follows that ramp.
+**Mechanism.** Carbamate solution and concentrated urea solution crystallise when they cool below their crystallisation temperature. This happens when tracing fails, a line stagnates, or a pump or valve stops. Crystals block nozzles, level connections, LV-501 suction and LV-601.
 
-**How to confirm.**
-- Compare with the local gauge.
-- Check that the related flows show normal noise while the level does not.
+**Symptoms**
+- A flat or frozen `LIC-501.PV` or `LIC-601.PV`.
+- `FI-501` falls while `LIC-501.OP` rises.
+- `FI-601` does not respond to `LIC-601.OP`.
 
-**Corrective action.**
-1. Put the loop in MAN.
-2. Hold the outlet flow to match the inflow, using the mass balance in Section 3.4.
-3. Have the transmitter repaired, then return to AUTO.
+**Confirm.** Check the tracing temperature and the steam trap condition locally. Feel or survey the lines with a thermal camera for cold spots.
 
-### 5.4 Crystallisation and blockage
+**Corrective action**
+1. Restore the tracing.
+2. Flush with hot process water or condensate.
+3. Never apply mechanical force to a plugged line under pressure.
 
-**Mechanism.** Carbamate in T-501 or urea in T-601 crystallises where the temperature falls below the saturation temperature of the solution. This happens most often at nozzles, level connections, stagnant branches, and the P-501 and LV-601 lines. The usual triggers are a failed heat-tracing circuit, damaged insulation, too little water in the carbamate, or a stop without flushing.
+### 5.4 Internal corrosion
 
-**Early symptoms on the tags.**
-- Level readings that drift or become sluggish.
-- `LIC-501.OP` rising for the same `FI-501`.
-- `LIC-601.OP` rising for the same `FI-601`.
-- Erratic pump flow.
+**Mechanism.** Carbamate attacks stainless steel when the passive layer is lost, for example through stagnant solution, oxygen deficiency or high temperature. On D-401, oxygen pitting and caustic attack result from poor water treatment.
 
-**How to confirm.**
-- Field check of the heat-tracing temperature and a thermographic survey.
-- Local gauge comparison.
-- Pump suction pressure check.
+**Symptoms**
+- None on the DCS in the early stages.
+- Later: metal content in the process samples, wall thinning found at inspection, or leaks.
 
-**Corrective action.**
-1. Restore the heat tracing.
-2. Flush the blocked connections with hot condensate or steam as the flushing arrangement allows.
-3. On T-501, raise the process water within the limits set by process engineering.
-4. Do not apply steam to a closed, liquid-filled section, because the trapped liquid will expand.
+**Confirm.** Ultrasonic thickness measurement, internal inspection and laboratory metals analysis.
 
-### 5.5 Corrosion and wall loss
+**Corrective action**
+- Repair under the inspection authority.
+- Correct the operating cause: no stagnant carbamate, maintain passivation conditions in the LP section, and correct the feed water treatment for D-401.
 
-**Mechanism.**
-- *T-501 and T-601:* the stainless steel loses its passive layer in contact with carbamate. Active corrosion follows, together with intergranular attack at weld zones.
-- *D-401:* oxygen pitting, or flow-accelerated corrosion at the riser and downcomer nozzles.
+### 5.5 E-202 tube leak into D-401
 
-**Early symptoms.** There are no direct process tag symptoms. The signs are:
-- rising corrosion coupon or probe readings
-- metal content in the product
-- discoloured blowdown from D-401
-- external weeping at welds
+**Mechanism.** A leak in the E-202 tubes lets process fluid (NH3, CO2 and carbamate) enter the D-401 water side. The synthesis side is at about 140 bar, much higher than D-401, so all flow goes into D-401.
 
-**How to confirm.** Ultrasonic wall thickness measurement and internal inspection.
+**Symptoms**
+- Ammonia and higher pH and conductivity in the D-401 water and in the steam condensate downstream of PV-401.
+- Possibly a small unexplained loss of synthesis inventory.
 
-**Corrective action.**
-- Evaluate the remaining life.
-- Repair to an approved procedure.
-- On T-501 and T-601, review the passivation conditions with process engineering.
-- On D-401, review the feedwater oxygen control.
+**Confirm**
+- Laboratory analysis of D-401 water and of the LP steam condensate.
+- Leak testing of E-202 at the next outage.
 
-### 5.6 External leakage
+**Corrective action**
+1. Increase D-401 blowdown.
+2. Alert the steam system users, since the export steam may contain ammonia.
+3. Plan a shutdown to locate and plug the leaking tubes in E-202.
 
-**Mechanism.** Gasket failure at a flange or manway, a leaking instrument connection, or a weld defect.
+### 5.6 Loss of heat transfer margin on D-401
 
-**Symptoms.**
-- NH3 smell or detector alarms near T-501.
-- Crystal deposits at flanges on T-501 and T-601.
-- Steam plumes at D-401.
+**Mechanism.** Fouling or scaling on the water side of E-202, or reduced natural circulation from D-401, cuts the heat transferred. PIC-201 compensates by lowering the D-401 temperature through PV-401.
 
-**Corrective action.**
-1. Assess the hazard and isolate the leak if it is safe to do so.
-2. Repair under a permit to work.
-3. Never hot-bolt a carbamate flange that is leaking. Isolate and drain the flange first.
+**Symptoms**
+- `PV-401.POS` creeps open at constant load.
+- `PI-401` and `TI-401` fall below 3.49 barg and 146.0 degC.
+- Once PV-401 is fully open, `PIC-201.PV` rises above 139.0 barg and `TI-201` rises.
+
+**Corrective action**
+- Review the water chemistry and blowdown.
+- Check the LP steam header pressure downstream of PV-401.
+- If the margin keeps shrinking, reduce load and plan cleaning of E-202 at the next outage.
 
 ### 5.7 Troubleshooting table
 
 | Symptom | Possible causes | Checks |
 |---|---|---|
-| `PI-401` and `TI-401` no longer agree with saturation | Transmitter bias; non-condensables in D-401 | Local gauge and thermometer; vent check |
-| `PI-401` drifting down, `PV-401.POS` opening, load steady | E-202 fouling | `FI-401` trend, `TI-201` trend; plan cleaning |
-| `PV-401.POS` at 100 %, `PIC-201.PV` above setpoint | E-202 heat transfer limit reached; high load | `FI-401`, `TI-201`; reduce load |
-| `FI-401` falls at steady load | Less condensation in E-202; meter fault | `TI-201` rising, `PIC-201.PV`, meter check |
-| NH3 in D-401 water or exported steam | E-202 tube leak | Laboratory analysis; `PIC-201.PV` behaviour |
-| D-401 steam carryover, noisy level | Foaming from poor feedwater; damaged demister; high level | Water chemistry; local gauge; demister inspection |
-| `LIC-501.PV` flat, `LIC-501.OP` ramping | Stuck transmitter | Local gauge; put loop in MAN |
-| `LIC-501.OP` high for normal `FI-501` | Crystals at P-501 suction; level bias | Heat tracing; local gauge; pump suction pressure |
-| `FI-501` rising with `LIC-501.OP` | More carbamate from the stripper; process water high | `FIC-301.PV`, `FIC-502.PV`, `FI-301` |
-| T-501 level rising, `LIC-501.OP` at 100 % | P-501 limited; feed above pump capacity | Pump condition; upstream flows |
-| `LIC-601.PV` at setpoint but local gauge differs | Transmitter bias; plugged nozzle | Calibration; flush the connection |
-| LP mass balance does not close | Level or flow meter bias | `FI-301`, `FIC-502.PV`, `FI-501`, `FI-601`; local gauges |
-| `AI-701` low with normal `TIC-701.PV` and `PIC-701.PV` | Dilute or carbamate-bearing feed from T-601 | Grab sample at T-601; LP section conditions |
-| `AI-702` rising | Long residence in T-601 or E-701; high temperatures | `LIC-601.PV` level; `TIC-701.PV` |
-| All T-501 and T-601 tags bad together | NODE-B communication outage | DCS diagnostics; hold loops steady and use local gauges |
-| All D-401 tags bad together | NODE-A communication outage | DCS diagnostics; use local gauges |
+| `LIC-501.PV` steady on setpoint but local gauge differs | Transmitter bias; plugged connection | Local gauge; zero check; tracing on level connections |
+| `LIC-501.PV` flat, no noise | Stuck reading; crystallised connection | Trend detail; other NODE-B tags; tracing |
+| T-501 level rising, `LIC-501.OP` high, `FI-501` low | LV-501 suction blocked or pump worn; crystallisation | Suction line temperature; pump condition; local gauge |
+| `FI-501` and `LIC-501.OP` rising at constant `FI-101` | More carbamate from E-201; higher process water | `FIC-301` vs setpoint; `FIC-502` vs setpoint; sample T-501 |
+| `LIC-601.PV` disagrees with local gauge | Transmitter bias; plugged connection | Local gauge; mass balance around E-501 |
+| `FI-601` not following `LIC-601.OP` | LV-601 or line plugged; crystallisation | Tracing; LV-601 position locally |
+| `FI-701` up, `AI-701` down at constant `FI-702` | Wetter feed from T-601 | Sample T-601; E-501 conditions |
+| `PI-401` and `TI-401` no longer consistent | Transmitter bias; non-condensables in D-401 | Compare with baseline pair; vent steam space; calibrate |
+| `PV-401.POS` creeping open at constant load | E-202 fouling; poor circulation; high LP header pressure | Water chemistry; header pressure; `FI-401` trend |
+| `PIC-201.PV` above 139.0 barg with PV-401 fully open | Heat transfer limit in E-202; LP header back-pressure | `TI-201` trend; reduce load; LP header |
+| Ammonia or high pH in D-401 water | E-202 tube leak | Laboratory analysis; condensate samples |
+| All D-401 tags bad at once | NODE-A communication outage | DCS system diagnostics |
+| All T-501 and T-601 tags bad at once | NODE-B communication outage | DCS system diagnostics |
+| Single-sample spike, then normal | Instrument or historian artifact | No action; check for repetition |
 
 ## 6. Spare parts and consumables
 
-Hold the following critical spares for the vessel class. Match materials to the vessel data sheets: carbon steel for D-401, urea-grade stainless steel for T-501 and T-601.
+### 6.1 D-401 HP condenser LP steam drum
 
-**Pressure boundary**
-- Manway gaskets, nozzle flange gaskets and instrument flange gaskets for each vessel, in the specified material.
-- For T-501 and T-601, gaskets qualified for carbamate and urea service.
-- Manway and flange bolting sets.
+- Safety valve spares: complete valves or trim sets, springs and seals for the D-401 safety valves.
+- Gauge glass assemblies, mica shields and gaskets for the drum level gauges.
+- Level transmitter and pressure transmitter of the same type as `PI-401`, as complete instruments or electronics.
+- Temperature element and thermowell gasket for `TI-401`.
+- Manway gaskets and studs/nuts in the correct material.
+- Demister pad and steam separator internal fasteners.
+- Blowdown valve trim and seats.
+- Boiler water treatment chemicals per the water treatment programme.
 
-**Protection**
-- Complete pressure safety valve spares for D-401: a valve or a cartridge, plus a soft-goods kit of seats, springs and gaskets.
-- Test certificates on file for each spare.
+### 6.2 T-501 Carbamate tank
 
-**Level instrumentation**
-- Spare level transmitters of each type in use, configured or ready to configure.
-- Remote seal assemblies with capillaries for T-501 and T-601.
-- Gauge glasses, mica shields and gauge glass gasket kits for D-401, T-501 and T-601.
-- Level gauge isolation valves.
+- Level transmitter of the same type as on `LIC-501.PV`, with diaphragm seals in urea-grade stainless steel.
+- Nozzle and manway gaskets in a material suitable for carbamate service.
+- Vortex breaker and suction nozzle fasteners.
+- Relief device spares.
+- Steam tracing components: steam traps, tracer tubing and fittings.
+- Insulation and cladding.
 
-**Pressure and temperature instrumentation**
-- Spare pressure transmitter for `PI-401`.
-- Spare temperature element and thermowell gasket for `TI-401`.
-- Local pressure gauges and thermometers.
+### 6.3 T-601 Urea solution tank
 
-**Flow measurement**
-- Spare flow transmitter for `FI-401`.
-- Flow element gaskets.
+- Level transmitter of the same type as on `LIC-601.PV`, with process connection seals.
+- Manway and nozzle gaskets.
+- Steam tracing components: steam traps, tracer tubing and fittings.
+- Insulation and cladding.
 
-**Internals (D-401)**
-- Demister pad or vane pack sections and their fixings.
-- Feedwater distributor clamps and bolting.
+### 6.4 Consumables common to all three vessels
 
-**Heat tracing**
-- Steam traps, tracer tubing, fittings and isolation valves for T-501 and T-601.
-- Electrical tracing elements and controllers where electric tracing is installed.
-- Insulation and cladding material.
-
-**Valves on vessel connections**
-- Vent, drain, flushing and blowdown valves in the vessel material.
-- Packing sets for these valves.
-
-**Corrosion monitoring**
-- Corrosion coupons and coupon holders.
-
-**Consumables**
-- Ultrasonic couplant.
-- Dye penetrant and magnetic particle testing materials.
-- Thread lubricant suitable for stainless steel bolting.
-- Flushing hoses and fittings.
-- NH3 and oxygen gas-detector calibration gas.
+- Gaskets and bolting kits for each nozzle size and rating in service.
+- Blinds and spades sized for the positive isolation points of each vessel.
+- Ultrasonic couplant, dye penetrant and magnetic particle test consumables.
+- Calibration seal fluids and purge fittings for the level instruments.

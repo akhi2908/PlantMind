@@ -1,269 +1,298 @@
 ## 1. Scope and description
 
-### 1.1 Scope
+This manual covers the four heat exchangers of the Urea plant (plant code UREA) in ISO 14224 equipment class HE. It describes their operation, monitoring, maintenance and troubleshooting. For the full start-up and shutdown sequences, use the unit SOPs. For mechanical data, use the equipment data sheets and the OEM manuals.
 
-This manual covers the heat exchangers of the Urea plant (plant code UREA), ISO 14224 equipment class HE. It describes their function, instrumentation, normal operation, maintenance practice, failure modes and spares. The unit SOPs cover the full start-up and shutdown sequences of the synthesis, recirculation and evaporation sections. The vessel and valve manuals cover the HP condenser LP steam drum D-401 and the control valves.
-
-| Equipment | Service | Unit | Criticality |
+| Item | Service | Unit | Criticality |
 |---|---|---|---|
-| E-201 | HP stripper | HP synthesis loop | High |
-| E-202 | HP carbamate condenser | HP synthesis loop | High |
-| E-501 | LP decomposer and carbamate condenser | LP recirculation | Medium |
-| E-701 | Vacuum evaporator | Evaporation | High |
+| E-201 | HP stripper | hp_synthesis | High |
+| E-202 | HP carbamate condenser | hp_synthesis | High |
+| E-501 | LP decomposer and carbamate condenser | lp_recirculation | Medium |
+| E-701 | Vacuum evaporator | evaporation | High |
 
-### 1.2 E-201 HP stripper
+### 1.1 E-201 HP stripper
 
-E-201 is the HP stripper of the CO2-stripping synthesis loop, which operates at about 140 bar. Reactor effluent from R-201 enters the top of E-201 and flows down the tubes as a falling film. Fresh CO2 from K-101 (`FI-101`) enters the bottom and flows upward against the liquid. HP steam on the shell side, at 20 bar a and controlled by FIC-301 through FV-301, supplies the heat that decomposes carbamate back to NH3 and CO2. About 0.75 of the steam heat goes into carbamate decomposition. Up to 98 % of the carbamate in the feed can be decomposed.
+E-201 strips the urea reactor effluent from R-201 at synthesis pressure (about 140 bar).
 
-The stripping gas (NH3, CO2 and some water vapour) leaves the top of E-201 to E-202. Urea, water and the undecomposed carbamate collect in the bottom channel. They leave on level control (LIC-301, LV-301) to E-501, and `FI-301` measures the flow. The stripper steam is a fixed flow and is not ratioed to load, so at reduced load E-201 decomposes a larger share of the carbamate.
+- Fresh CO2 from K-101 enters the bottom of E-201 and rises against the liquid.
+- HP steam at 20 bar a heats the process. FIC-301 sets the steam flow through FV-301, with a design rate of 67.2 t/h.
+- The heat decomposes the unconverted ammonium carbamate into NH3 and CO2. About 0.75 of the steam heat goes into decomposition, and up to 98 % of the carbamate is decomposed.
+- The stripped gas (NH3, CO2, water vapour and inerts) leaves the top of E-201 for E-202.
+- The bottoms (urea, water and residual carbamate) leave on level control through LV-301 (LIC-301) to E-501.
 
-Typical construction for this service:
+E-201 is typically a vertical falling-film shell-and-tube exchanger:
 
-- Vertical shell-and-tube heat exchanger. The process side is in the tubes; condensing steam is on the shell side.
-- Tubes in a urea-grade stainless or duplex alloy, or a bimetallic or zirconium-lined design, selected for resistance to carbamate corrosion.
-- Top and bottom channels with corrosion-resistant overlay or loose lining, usually with a leak-detection system behind the lining.
-- A liquid distributor (one ferrule or swirl device per tube) at the top tubesheet to form an even film in every tube.
-- Gas inlet distribution in the bottom channel, and a level measurement on the bottom channel for LIC-301.
-- Shell-side steam inlet, condensate outlet and non-condensable vent.
+- **Tube side:** process liquid flows down as a film on the tube wall, and the CO2 gas flows up through the tube core.
+- **Shell side:** condensing HP steam.
+- **Tube-side materials:** HP process surfaces are in corrosion-resistant grades suited to carbamate service. These are typically special austenitic-ferritic or high-chromium stainless steels, sometimes with zirconium or titanium.
+- **Pressure shell:** carbon steel, protected by a loose or weld-overlaid liner, with a leak detection system behind the liner.
 
-### 1.3 E-202 HP carbamate condenser
+Main components of E-201:
 
-E-202 receives three streams: the stripping gas from E-201, fresh NH3 through FV-102 (FIC-102), and the carbamate recycle pumped by P-501 through the HP scrubber (`FI-501`). NH3 and CO2 form carbamate in the condenser, and the reaction heat (117 kJ per mol) raises LP steam on the shell side in the drum D-401. The steam is exported through PV-401, and `FI-401` measures the export.
+- Top channel with liquid distributors (ferrules) at the inlet of each tube
+- Tube bundle and tube sheets
+- Shell with steam inlet and condensate outlet
+- Bottom channel with CO2 inlet distributor and liquid sump
+- Liner leak detection system
+- Manways and channel covers with HP seal rings
 
-The condensed liquid and the CO2 that has not condensed leave E-202 to the bottom of R-201 at about 166 degC (`TI-200`). The CO2 that does not condense in E-202 condenses in the reactor bottom stage, and its heat raises the R-201 temperatures.
+### 1.2 E-202 HP carbamate condenser
 
-The condensation rate in E-202 depends on the temperature difference between the process side and the drum:
+E-202 condenses the stripper gas from E-201 together with two other streams:
 
-- The process-side condensing temperature is about 166 degC at 140 bar. It rises about 1 K per bar of synthesis pressure.
-- The drum temperature is the saturation temperature at the drum pressure, about 146 degC at 4.5 bar a.
+- Fresh NH3 from FV-102 (FIC-102)
+- Carbamate recycle from the carbamate recycle pump LV-501 (FI-501), which arrives through the HP scrubber
 
-PIC-201 holds the synthesis pressure by moving PV-401:
+NH3 and CO2 react rapidly and exothermically to carbamate, releasing 117 kJ per mol. The heat is removed by boiling water on the cold side, which raises LP steam in the drum D-401. The steam is exported through PV-401.
 
-- Opening PV-401 lowers the D-401 pressure and temperature. More carbamate then condenses and the synthesis pressure falls.
-- A condenser with reduced heat transfer needs a colder drum to achieve the same duty.
+- The outlet of E-202, a carbamate liquid with some uncondensed CO2, feeds R-201 at about 166 degC.
+- PIC-201 holds the synthesis pressure by throttling PV-401. Opening PV-401 lowers the drum pressure and temperature, so more carbamate condenses and the synthesis pressure falls.
 
-Typical construction: a horizontal or vertical shell-and-tube condenser. The process side is in the tubes, in urea-grade stainless steel. The shell side is boiler water. HP channels are lined, with leak detection. The unit includes an inlet distributor that mixes gas and liquid, and a steam-water circulation connection to D-401.
+E-202 is typically a horizontal or vertical shell-and-tube unit:
 
-### 1.4 E-501 LP decomposer and carbamate condenser
+- **Process side:** about 140 bar, with corrosion-resistant process surfaces.
+- **Steam side:** boiler water, connected to D-401 by downcomers and risers.
 
-E-501 receives the E-201 bottoms after they are let down through LV-301 to about 4.0 bar. All of the remaining carbamate decomposes in the decomposer section, which is heated (see the P&ID for the heating medium). The released gas is condensed in the carbamate condenser section with process water. FIC-502 controls the process water through FV-502.
+Main components of E-202:
 
-The weak carbamate solution drains to T-501 (LIC-501), and P-501 returns it to the HP section. The urea solution goes to T-601.
+- Tube bundle and tube sheets
+- Process inlet distributor for gas and liquid
+- Process channel or shell with liner and leak detection
+- Boiler water shell or channel
+- Steam/water connections to D-401
+- Seal rings and gaskets
 
-Typical construction: a combined decomposer (tubular heater with a separator) and a shell-and-tube carbamate condenser. Cooling water or tempered water is on the cooling side. The process water absorbs the gas so that it condenses below its crystallisation point. Materials are urea-grade stainless steel.
+### 1.3 E-501 LP decomposer and carbamate condenser
 
-### 1.5 E-701 Vacuum evaporator
+E-501 is the heat-exchange section of the LP recirculation unit.
 
-E-701 concentrates the urea solution from T-601 (fed through LV-601 on LIC-601 control, `FI-601`) to a melt of 99.7 wt% urea at 140.0 degC and about 37 mbar a. The melt goes to finishing (`FI-702`).
+- The stripper bottoms from LV-301 are let down to about 4 bar. In the decomposer section all remaining carbamate decomposes.
+- The off-gas is condensed with process water (FIC-502 through FV-502) in the LP carbamate condenser section. The condensate drains to the carbamate tank T-501.
+- The urea solution (urea and water) goes to the urea solution tank T-601.
 
-- LP steam on the shell side supplies the heat. TIC-701 controls it through TV-701, and `FI-701` measures the flow.
-- PIC-701 holds the evaporator pressure through PV-701 to the vacuum system.
+E-501 typically consists of two sections:
 
-The water left in the melt follows Raoult's law, x_water = P_evap / Psat_water(T_evap). A higher melt temperature or a deeper vacuum therefore gives a drier melt.
+- A steam-heated tubular decomposer with a separator
+- A water-cooled or tempered-water-cooled shell-and-tube carbamate condenser
 
-Biuret forms in proportion to the melt residence time in E-701 and roughly doubles for every 10 K rise in temperature.
+Main components of E-501:
 
-Typical construction: a vertical falling-film or climbing-film heater with a vapour-liquid separator and an entrainment separator (demister). The heater has steam on the shell side, and the vapour outlet goes to the vacuum system. Materials are stainless steel. The melt outlet lines are steam-jacketed or traced because the melt freezes only a few degrees below operating temperature.
+- Decomposer tube bundle and separator
+- Condenser tube bundle
+- Process water inlet distributor
+- Steam and cooling connections
+- Gaskets and manways
 
-### 1.6 Components common to the class
+### 1.4 E-701 Vacuum evaporator
 
-| Component | E-201 | E-202 | E-501 | E-701 |
-|---|---|---|---|---|
-| Tube bundle and tubesheets | Yes | Yes | Yes | Yes |
-| HP lined channels with leak detection | Yes | Yes | No | No |
-| Liquid distributor or ferrules | Yes | Inlet distributor | Decomposer section | Yes (falling film) |
-| Shell-side condensate outlet and steam trap | Yes | Boiler water to D-401 | Heating side | Yes |
-| Non-condensable vent | Yes | Yes | Yes | Yes |
-| Demister or separator | No | No | Separator | Yes |
-| Level measurement | `LIC-301.PV` | Via D-401 | Via `LIC-501.PV` | Via `LIC-601.PV` upstream |
+E-701 concentrates the urea solution from T-601 (fed through LV-601, FI-601) to a melt of 99.7 wt% urea at 140 degC and about 37 mbar a.
+
+- LP steam through TV-701 (TIC-701) heats the tubes.
+- The vacuum system holds the pressure through PV-701 (PIC-701).
+- The melt goes to finishing (FI-702). The design rate is 91.9 t/h with 0.8 wt% biuret.
+
+E-701 is typically a vertical climbing- or falling-film shell-and-tube heater with a vapour/liquid separator on top.
+
+- **Shell side:** LP steam.
+- **Tube side:** urea solution and melt.
+- **Separator:** contains a demister.
+- **Melt outlet:** steam-traced to prevent solidification.
+
+Main components of E-701:
+
+- Heater tube bundle
+- Separator vessel and demister
+- Steam inlet and condensate outlet
+- Melt outlet and traced lines
+- Vapour line to the vacuum condensers
 
 ## 2. Instrumentation and protection
 
-### 2.1 Tags on the heat exchangers
+### 2.1 Tags on the heat exchangers and related tags
 
-| Tag | Item | Measures | Normal value (commissioning baseline) |
+The table lists the tags assigned to these heat exchangers and the related loop tags used to monitor them. Normal values are the commissioning baseline: the median, with the 5-95 % band in brackets.
+
+| Item | Tag | Measures | Normal value |
 |---|---|---|---|
-| `LIC-301.PV` | E-201 | Stripper bottom level | 50.0 % (49.6 to 50.4) |
-| `FI-301` | E-201 | Stripper bottoms to LP section | 156.0 t/h (151.9 to 160.5) |
-| `PIC-201.PV` | E-202 | Synthesis pressure | 139.0 barg (138.7 to 139.3) |
-| `PIC-201.SP` | E-202 | Synthesis pressure setpoint | 139.0 barg |
-| `PIC-201.OP` | E-202 | PV-401 demand | - |
-| `PIC-201.MODE` | E-202 | PIC-201 mode (0 MAN, 1 AUTO) | 1 (AUTO) |
-| `TI-200` | E-202 | Condenser outlet / reactor inlet temperature | 165.5 degC (165.3 to 165.8) |
-| `FIC-502.PV` | E-501 | Process water to LP carbamate condenser | 20.6 t/h (20.1 to 21.1) |
-| `FIC-502.SP` | E-501 | Process water setpoint | 20.6 t/h |
-| `FIC-502.OP` | E-501 | FV-502 demand | - |
-| `FIC-502.MODE` | E-501 | FIC-502 mode | 1 (AUTO) |
-| `TIC-701.PV` | E-701 | Evaporator melt temperature | 140.0 degC (139.6 to 140.4) |
-| `PIC-701.PV` | E-701 | Evaporator pressure | 36.6 mbar a (36.0 to 37.2) |
-| `FI-701` | E-701 | LP steam to evaporator | 49.3 t/h (48.0 to 50.8) |
-| `FI-702` | E-701 | Urea melt to finishing | 92.1 t/h (89.8 to 94.5) |
-| `AI-701` | E-701 | Urea melt concentration (analyser) | 99.7 wt% |
-| `AI-702` | E-701 | Urea melt biuret (laboratory) | 0.80 wt% (0.77 to 0.82) |
+| E-201 | `LIC-301.PV` | Stripper bottom level | 50.0 % (49.6 to 50.4) |
+| E-201 | `LIC-301.SP` / `LIC-301.OP` / `LIC-301.MODE` | Level setpoint, LV-301 demand, mode | 50.0 % setpoint |
+| E-201 | `FI-301` | Stripper bottoms to LP section | 156.0 t/h (151.9 to 160.5) |
+| E-201 | `FIC-301.PV` / `FIC-301.SP` | HP steam to the stripper | 67.2 t/h (66.0 to 68.4) |
+| E-201 | `FIC-301.OP` / `FIC-301.MODE` | FV-301 demand, mode | - |
+| E-201 | `FI-101` | Fresh CO2 to the HP stripper | 67.3 t/h (65.9 to 68.7) |
+| E-202 | `PIC-201.PV` / `PIC-201.SP` | Synthesis pressure | 139.0 barg (138.7 to 139.3) |
+| E-202 | `PIC-201.OP` / `PIC-201.MODE` | PV-401 demand, mode | - |
+| E-202 | `PV-401.POS` | Steam export valve position | 50.0 % (49.1 to 50.9) |
+| E-202 | `TI-200` | Condenser outlet / reactor inlet temperature | 165.5 degC (165.3 to 165.8) |
+| E-202 | `PI-401` | D-401 drum pressure | 3.49 barg (3.47 to 3.51) |
+| E-202 | `TI-401` | D-401 drum temperature | 146.0 degC (145.8 to 146.2) |
+| E-202 | `FI-401` | LP steam export | 104.5 t/h (101.7 to 107.3) |
+| E-202 | `TI-201` / `TI-202` / `TI-203` | R-201 bottom / middle / top | 187.3 / 184.5 / 183.1 degC |
+| E-501 | `FIC-502.PV` / `FIC-502.SP` | Process water to LP carbamate condenser | 20.6 t/h (20.1 to 21.1) |
+| E-501 | `FIC-502.OP` / `FIC-502.MODE` | FV-502 demand, mode | - |
+| E-501 | `LIC-501.PV` | T-501 level | 50.0 % (49.5 to 50.5) |
+| E-501 | `FI-501` | Carbamate recycle | 36.3 t/h (34.6 to 38.0) |
+| E-701 | `FI-601` | Urea solution to evaporator | 140.0 t/h (136.3 to 143.5) |
+| E-701 | `TIC-701.PV` / `TIC-701.SP` | Melt temperature | 140.0 degC (139.6 to 140.4) |
+| E-701 | `TIC-701.OP` / `TIC-701.MODE` | TV-701 demand, mode | - |
+| E-701 | `PIC-701.PV` / `PIC-701.SP` | Evaporator pressure | 36.6 mbar a (36.0 to 37.2) |
+| E-701 | `PIC-701.OP` / `PIC-701.MODE` | PV-701 demand, mode | - |
+| E-701 | `FI-701` | LP steam to evaporator | 49.3 t/h (48.0 to 50.8) |
+| E-701 | `FI-702` | Urea melt to finishing | 92.1 t/h (89.8 to 94.5) |
+| E-701 | `AI-701` | Melt concentration (analyzer) | 99.7 wt% |
+| E-701 | `AI-702` | Melt biuret (laboratory) | 0.80 wt% (0.77 to 0.82) |
 
-### 2.2 Associated tags used to judge exchanger performance
+### 2.2 Measurement notes
 
-| Tag | Relevance | Normal value |
-|---|---|---|
-| `FIC-301.PV` | E-201 heating steam flow | 67.2 t/h (66.0 to 68.4) |
-| `FIC-301.OP` | E-201 steam valve FV-301 demand | - |
-| `FI-101` | E-201 stripping CO2 | 67.3 t/h (65.9 to 68.7) |
-| `PI-401` | E-202 drum pressure | 3.49 barg (3.47 to 3.51) |
-| `TI-401` | E-202 drum temperature | 146.0 degC (145.8 to 146.2) |
-| `FI-401` | E-202 steam export (duty) | 104.5 t/h (101.7 to 107.3) |
-| `PV-401.POS` | E-202 export valve position | 50.0 % (49.1 to 50.9) |
-| `TI-201` / `TI-202` / `TI-203` | R-201 bottom / middle / top | 187.3 / 184.5 / 183.1 degC |
-| `FI-501` | Carbamate recycle from E-501 / T-501 | 36.3 t/h (34.6 to 38.0) |
-| `LIC-501.PV` | T-501 level | 50.0 % (49.5 to 50.5) |
-| `FI-601` | E-701 feed | 140.0 t/h (136.3 to 143.5) |
-| `TIC-701.OP` | TV-701 demand | - |
-| `PIC-701.OP` | PV-701 demand | - |
+**Analyzer and laboratory timing.**
+- `AI-701` samples every 5 minutes and holds its value between samples. It carries a sample-system delay of about 2 minutes.
+- `AI-702` is a laboratory result. It arrives every 6 hours, 1.5 hours after sampling.
+- The reactor N/C analyzer `AIC-201.PV` has a delay of about 5 minutes.
 
-### 2.3 Derived performance indicators
+Treat a single analyzer or lab change with caution. Confirm it against the continuous temperature, pressure and flow tags before acting.
 
-The following indicators are calculated from the baseline values. Trend them rather than single readings.
+**DCS nodes.**
+- E-201 and E-202 instruments are on NODE-A.
+- E-501 and E-701 instruments are on NODE-B.
+- A node communication outage marks every tag on that node bad at the same time. It is not a process event.
 
-| Indicator | Item | Baseline value | Meaning |
-|---|---|---|---|
-| `TI-200` minus `TI-401` | E-202 | about 19.5 K | Condenser approach. It rises as the condenser fouls. |
-| `PV-401.POS` at normal `PIC-201.PV` | E-202 | about 50 % | Steam-export valve margin. It rises with condenser fouling. |
-| `FIC-301.PV` / `FI-101` | E-201 | about 1.0 t/t | Stripping steam per tonne of CO2. |
-| `FIC-301.OP` at normal `FIC-301.PV` | E-201 | stable | It rises when steam-side resistance increases. |
-| `FI-301`, `FI-501` at normal load | E-201 | 156.0 t/h, 36.3 t/h | Higher values mean more undecomposed carbamate leaving E-201. |
-| `FI-701` / `FI-702` | E-701 | about 0.54 t/t | Specific steam consumption. |
-| `TIC-701.OP` at normal `TIC-701.PV` | E-701 | stable | It rises with heater fouling or condensate logging. |
+**Data artifacts.** Watch for these artifacts in the historian:
+- **Stuck readings:** a value repeating with good quality.
+- **Isolated single-sample spikes.**
 
-### 2.4 Alarms and trips typical for this service
+### 2.3 Alarms and trips
 
-The approved alarm and trip schedule gives the limits. None are stated here.
+The alarm and trip limits are set in the plant alarm database and the safety requirement specifications. They are not repeated here. The protective functions below are typical for this service.
 
-- **E-201**
-  - High and low alarms on `LIC-301.PV`. A low level risks HP gas blowing through LV-301 into the LP section, so a low-low level normally closes LV-301.
-  - Deviation alarm on `FIC-301.PV`.
-  - Leak-detection alarm on the lined channels.
-- **E-202**
-  - High and low alarms on `PIC-201.PV`. HP pressure protection by relief devices on the synthesis loop.
-  - High alarm on `TI-200`.
-  - High and low alarms on `PI-401`.
-  - Low-level protection on D-401 (vessel manual).
-  - Leak-detection alarm on the lined channels.
-- **E-501**
-  - Low-flow alarm on `FIC-502.PV`. Low water causes carbamate crystallisation in the condenser.
-  - High and low alarms on `LIC-501.PV`.
-- **E-701**
-  - High and low alarms on `TIC-701.PV`.
-  - High alarm on `PIC-701.PV` (loss of vacuum).
-  - Low alarm on `AI-701`.
-  - Laboratory limit on `AI-702`.
-- **Deviation alarms.** Configure them on `PIC-201.OP`, `FIC-301.OP` and `TIC-701.OP` so that a controller output approaching its end of range is flagged before control is lost.
+**E-201 HP stripper**
+- **Bottom level (`LIC-301.PV`) high and low alarms.** Low level is the more serious condition. If E-201 loses its liquid seal, HP gas can break through LV-301 into the LP section (E-501), which is not rated for synthesis pressure. The low-low level normally closes the let-down path.
+- **HP steam flow deviation (`FIC-301`).** On a synthesis shutdown, the HP steam to E-201 is normally cut, to avoid overheating a tube bundle that is no longer wetted.
+- **Liner leak detection.** A leak alarm indicates process penetration behind the liner.
 
-`AI-701` is an analyser with about 120 s sample-system delay. It holds its value between samples. `AI-702` is a laboratory result that arrives about 1.5 hours after sampling. Do not use either one as a fast protective signal.
+**E-202 HP carbamate condenser and D-401**
+- Synthesis pressure (`PIC-201.PV`) high and low alarms, with high-high synthesis pressure part of the HP loop shutdown.
+- Drum D-401 level high and low alarms, with low-low drum level protecting the E-202 tubes from dry-out.
+- Reactor temperatures (`TI-201`, `TI-202`, `TI-203`) high alarms.
+- Steam-side contamination alarm on blowdown conductivity or ammonia, where fitted, to indicate a process-to-steam tube leak.
+
+**E-501 LP decomposer and carbamate condenser**
+- Low process water flow (`FIC-502.PV`) alarm. Too little water lets carbamate crystallise in the condenser.
+- LP section high pressure, protected by relief valves on E-501.
+
+**E-701 Vacuum evaporator**
+- Evaporator pressure (`PIC-701.PV`) high alarm.
+- Melt temperature (`TIC-701.PV`) high and low alarms. Low melt temperature risks solidification, because urea melts at about 133 degC. High melt temperature drives biuret.
+- Melt concentration (`AI-701`) low alarm.
 
 ## 3. Normal operation
 
 ### 3.1 E-201 HP stripper
 
-Watch the following:
+**What to watch on E-201**
 
-- `LIC-301.PV` steady at 50.0 % with LIC-301 in AUTO.
-- `FIC-301.PV` at 67.2 t/h with FIC-301 in AUTO.
-- `FI-101` at about 67.3 t/h.
-- `FI-301` about 156.0 t/h.
+| Tag | Normal value | Note |
+|---|---|---|
+| `FIC-301.PV` | 67.2 t/h | At setpoint |
+| `LIC-301.PV` | 50.0 % | Steady |
+| `FI-301` | about 156 t/h | Follows load |
+| `FI-101` | about 67.3 t/h | Fresh CO2 |
 
-E-201 performance shows up downstream. Stripping efficiency is good when `FI-301`, `FI-501` and `LIC-501.OP` are steady at their usual load values.
+**How E-201 interacts with the loop**
+- **Steam is a fixed flow, not ratioed to load.** At reduced load, E-201 decomposes a larger share of the carbamate. At higher load, a smaller share is decomposed and more carbamate goes to E-501 and returns as recycle (`FI-501`).
+- **Gas to E-202.** The stripped gas carries the NH3 and CO2 that E-202 condenses. A drop in stripping efficiency therefore reduces the LP steam raised in D-401 (`FI-401`).
+- **Indicator of stripper performance.** Track the ratio of `FI-501` to `FI-101` against the commissioning value. It rises when E-201 decomposes less of the carbamate.
 
-The steam flow is fixed. A load reduction therefore increases the fraction of carbamate stripped. The reverse is also true: at higher load, more carbamate passes to E-501 and the recycle through P-501 increases.
+**Start-up notes for E-201**
+1. Establish the reactor effluent flow and the CO2 flow before HP steam.
+2. Admit steam to FV-301 gradually with FIC-301 in MAN.
+3. Do not heat E-201 tubes that are not wetted. Dry, hot tubes in carbamate service are prone to corrosion.
+4. Put LIC-301 in AUTO only once a stable bottom level is established.
+5. The CO2 normally contains passivation air. Do not start E-201 on CO2 that has not been passivated, unless the unit SOP allows it.
 
-Interactions:
-
-- Less decomposition in E-201 sends less gas to E-202 and more carbamate to the LP section. The recycle `FI-501` then rises and returns more water to the synthesis loop, which reduces R-201 conversion.
-- Stripping CO2 comes straight from K-101, so suction pressure control on PIC-100 changes the gas load through E-201.
-
-Start-up notes:
-
-- Establish liquid flow over the distributor before admitting steam through FV-301. Do not heat dry tubes.
-- Admit steam gradually to warm the shell and tubesheets evenly.
-- Put LIC-301 in AUTO only once a stable level is visible.
-
-Shutdown notes:
-
-- Isolate steam before the liquid feed stops.
-- When the loop is blocked in, keep the bottom level within range so that gas does not pass to E-501.
-- When the loop is drained, flush with steam condensate so that carbamate and urea do not crystallise in the tubes, distributor and bottom channel.
+**Shutdown notes for E-201**
+1. Cut HP steam first.
+2. Hold the level in E-201 until the loop is blocked in. This prevents gas breakthrough to E-501.
+3. On a longer stop, drain and flush E-201 with steam condensate per the SOP. This prevents carbamate crystallising in the tubes and distributors.
 
 ### 3.2 E-202 HP carbamate condenser
 
-Watch the following:
+**What to watch on E-202 and D-401**
 
-- `PIC-201.PV` at 139.0 barg with PIC-201 in AUTO.
-- `PV-401.POS` near 50 %.
-- `PI-401` at 3.49 barg and `TI-401` at 146.0 degC.
-- `FI-401` at about 104.5 t/h.
-- `TI-200` at 165.5 degC.
+| Tag | Normal value |
+|---|---|
+| `PIC-201.PV` | 139.0 barg |
+| `PV-401.POS` | about 50 % |
+| `PI-401` | 3.49 barg |
+| `TI-401` | 146.0 degC |
+| `FI-401` | about 104.5 t/h |
+| `TI-200` | 165.5 degC |
+| `TI-201` / `TI-202` / `TI-203` | 187.3 / 184.5 / 183.1 degC |
 
-Watch the reactor profile at the same time. `TI-201` should be the highest of the three reactor temperatures at about 187 degC, falling to `TI-203` at about 183 degC.
+**How E-202 interacts with the loop**
+- **Process-side temperature.** The condensing temperature on the process side rises about 1 K per bar of synthesis pressure.
+- **Duty and drum temperature.** The duty is set by the temperature difference between the process side and the drum. A colder drum gives more condensation.
+- **Pressure balance.** Synthesis pressure settles where condensation in E-202, plus the gas carried with the liquid into R-201, equals the gas arriving.
+- **PIC-201 margin.** PIC-201 keeps that balance with PV-401. A PV-401 position persistently far from its normal mid-range means E-202 is operating away from its design duty. If PV-401 reaches full open, PIC-201 has no margin left.
+- **Effect on R-201.** Uncondensed CO2 that reaches R-201 condenses in its bottom stage. A hotter `TI-201` relative to `TI-200` therefore indicates more gas passing E-202.
 
-`PV-401.POS` is the main health indicator for E-202:
+**Start-up notes for E-202**
+1. Establish the D-401 level and boiler water circulation before process feed.
+2. Warm E-202 and D-401 with steam.
+3. Raise drum pressure with PIC-201 in MAN.
+4. Change to AUTO once synthesis pressure is near setpoint and PV-401 is within its working range.
 
-- A slow rise in valve position over weeks, at constant load and synthesis pressure, means the condenser needs a colder drum to hold the same duty. That is the signature of reduced heat transfer.
-- When PV-401 reaches fully open, PIC-201 can no longer hold pressure. `PIC-201.PV` then rises and more CO2 condenses in R-201, so `TI-201` rises.
-
-Interactions:
-
-- Fresh NH3 under ratio control (FIC-102 with the AIC-201 trim) and the carbamate recycle both enter E-202. A wrong N/C ratio changes the condensing behaviour.
-- The LP steam export from D-401 goes to the site LP steam network. Disturbances in header pressure appear as changes in `PI-401` and in `PIC-201.OP`.
-
-Start-up notes:
-
-- Establish D-401 water level and circulation before process gas enters E-202.
-- Bring the drum pressure up with PV-401 under manual control. Put PIC-201 in AUTO once synthesis pressure approaches its setpoint and the loop is stable.
-
-Shutdown notes:
-
-- Keep boiler water circulation while the process side is hot.
-- If the synthesis loop is blocked in, monitor `PIC-201.PV` and `TI-200` as the loop cools.
+**Shutdown notes for E-202**
+1. Keep D-401 level throughout the shutdown.
+2. Do not let E-202 cool with carbamate inside. Flush the process side per the SOP before it falls below the carbamate crystallisation temperature.
 
 ### 3.3 E-501 LP decomposer and carbamate condenser
 
-Watch the following:
+**What to watch on E-501**
 
-- `FIC-502.PV` at 20.6 t/h in AUTO.
-- `LIC-501.PV` at 50.0 % and `FI-501` at about 36.3 t/h.
+| Tag | Normal value |
+|---|---|
+| `FIC-502.PV` | 20.6 t/h, at setpoint |
+| `LIC-501.PV` | 50.0 % |
+| `FI-501` | about 36.3 t/h |
+| `FI-301` | about 156 t/h (feed to E-501) |
 
-Process water must keep the condensed carbamate below its crystallisation concentration. Do not reduce FIC-502 below the normal value without process engineering approval. Too much water is also undesirable, because it is recycled to the HP loop and reduces R-201 conversion.
+**How E-501 interacts with the loop**
+- **Load on E-501.** The load on E-501 follows the carbamate left in the E-201 bottoms.
+- **Process water.** Process water dilutes the carbamate so that it stays liquid. Too little water causes crystallisation. Too much water returns extra water to the synthesis and lowers reactor conversion.
 
-Start-up notes:
-
-- Establish process water flow and condenser cooling before stripper bottoms are let down through LV-301.
-
-Shutdown notes:
-
-- Keep process water running until the condenser is free of carbamate.
-- Flush the condenser and the lines to T-501.
+**Start-up and shutdown notes for E-501**
+- Establish process water flow (FIC-502 in AUTO) before stripper bottoms are let down.
+- On shutdown, flush E-501 with water or condensate before it cools.
 
 ### 3.4 E-701 Vacuum evaporator
 
-Watch the following:
+**What to watch on E-701**
 
-- `TIC-701.PV` at 140.0 degC and `PIC-701.PV` at 36.6 mbar a, both in AUTO.
-- `AI-701` at 99.7 wt%.
-- `FI-701` at about 49.3 t/h and `FI-702` at about 92.1 t/h.
-- `AI-702` at about 0.80 wt% when each laboratory result arrives.
+| Tag | Normal value |
+|---|---|
+| `TIC-701.PV` | 140.0 degC |
+| `PIC-701.PV` | 36.6 mbar a |
+| `AI-701` | 99.7 wt% |
+| `AI-702` | about 0.80 wt% |
+| `FI-701` | about 49.3 t/h |
+| `FI-601` | about 140.0 t/h |
+| `FI-702` | about 92.1 t/h |
 
-Do not compensate for a wet melt by raising `TIC-701.SP` without checking the vacuum first. Biuret roughly doubles for every 10 K rise in melt temperature. Restoring the vacuum improves melt dryness with no biuret penalty.
+**How E-701 interacts with the loop**
+- **Melt water content.** The water left in the melt follows the ratio of evaporator pressure to the water vapour pressure at melt temperature. A higher melt temperature or a deeper vacuum gives a drier melt.
+- **Biuret formation.** Biuret grows with residence time in E-701 and roughly doubles for every 10 K of extra melt temperature. Do not use temperature to correct melt concentration without checking biuret.
+- **Fouling indicator.** Track the steam per tonne of melt, `FI-701` / `FI-702`. A rising value at the same melt temperature and pressure indicates E-701 fouling.
 
-Biuret also rises with residence time. Avoid holding melt hot in E-701 at low throughput.
+**Start-up notes for E-701**
+1. Pull vacuum first.
+2. Admit feed, then steam with TIC-701 in MAN.
+3. Make sure the melt lines and tracing are hot before melt is produced.
 
-Start-up notes:
+**Shutdown notes for E-701**
+1. Cut steam.
+2. Flush E-701 with condensate while it is still hot.
+3. Break vacuum slowly to protect the demister.
 
-- Establish vacuum on PIC-701 before admitting steam through TV-701.
-- Start feed from T-601 through LV-601 before the heater surface becomes hot. Do not heat an empty, dry heater.
-
-Shutdown notes:
-
-- Stop the feed, then cut the steam.
-- Displace the melt with water or steam condensate before the heater cools. Urea that freezes in the tubes and outlet lines is difficult to remove.
-- Break the vacuum only after the steam is isolated.
+Never let melt stand in a cold E-701 or in cold lines.
 
 ## 4. Maintenance
 
@@ -273,255 +302,354 @@ Shutdown notes:
 
 ### 4.2 Inspection methods
 
-**E-201 and E-202 (HP exchangers)**
-- **Internal visual inspection** of the channels, tubesheets and lining welds. Look for selective corrosion, pitting, and cracking at tube-to-tubesheet welds.
-- **Lining and leak detection.** Check the leak-detection system for liquid or ammonia smell at each weep hole. A positive result means the lining has been breached and must be investigated before restart.
-- **Tube testing.**
-  - Eddy-current testing of a representative sample of tubes, with full coverage where wall loss is found. Measure the wall thickness of tubes in the high-corrosion zone (top of E-201).
-  - Hydrostatic or helium leak testing of the tube-to-tubesheet joints.
-- **E-201 distributor.** Remove and inspect the ferrules or distributor devices. Check for erosion, blockage, wrong seating and missing parts. Uneven film flow causes local dry-out and corrosion.
-- **E-202 shell side.** Inspect the boiler-water side for scale and deposits at the D-401 inspection. Check the boiler water quality records.
+**E-201 HP stripper**
+- **Tube wall thickness and corrosion.** Inspect with eddy current or internal rotary ultrasonic testing (IRIS). Pay particular attention to the top tube ends, where the film starts.
+- **Liquid distributors (ferrules).** Inspect visually for fouling, blockage, erosion and loose fit. Check the distributor holes for size against the OEM drawing.
+- **CO2 inlet distributor.** Inspect for blockage.
+- **Liner and leak detection.** Check liner welds by dye penetrant. Test the leak detection system for flow-through.
 
-**E-501**
-- Inspect the decomposer tubes and separator for carbamate and urea deposits and for corrosion.
-- Inspect the condenser tubes on the cooling side for scale and on the process side for crystallised carbamate.
+**E-202 HP carbamate condenser**
+- **Process-side tubes.** Inspect by eddy current testing.
+- **Boiler-water side.** Inspect visually or with a borescope for scale and deposits.
+- **Liner and leak detection.** Test the liner and leak detection system as for E-201.
+- **Seal ring faces.** Inspect the seal ring faces on the channel covers.
 
-**E-701**
-- Inspect the heater tubes for urea or biuret scale.
-- Check the distributor (falling-film type) and the demister for fouling or damage.
-- Check the shell side for corrosion at the steam inlet and for condensate drainage.
-- Check the vacuum-side flanges and nozzles for leakage paths.
+**E-501 LP decomposer and carbamate condenser**
+- Inspect the tube bundles for carbamate and scale deposits.
+- Inspect the process water distributor.
+- Check corrosion at the condenser inlet, where gas and water meet.
 
-### 4.3 Condition monitoring
+**E-701 Vacuum evaporator**
+- Inspect the tube bore for deposits. Check the demister for plugging or damage.
+- Inspect the separator for corrosion.
+- Check flange and manway joints for vacuum tightness.
 
-Trend the derived indicators in section 2.3 at constant load. Compare them with the commissioning baseline and with the previous run.
+**Record keeping.** Record all findings against the tube map so that trends can be followed from one shutdown to the next.
 
-| Item | Indicator | Trend that calls for action |
+### 4.3 Condition monitoring from process data
+
+Use the process tags as condition indicators. Compare each indicator with its commissioning value at a similar load (`FI-101` for the synthesis, `FI-601` for evaporation).
+
+| Item | Indicator | Rising/falling trend means |
 |---|---|---|
-| E-201 | `FIC-301.OP` at 67.2 t/h; `FI-301` and `FI-501` at normal load | Steady rise |
-| E-202 | `PV-401.POS` at 139.0 barg; `TI-200` minus `TI-401` | Rising position; rising approach |
-| E-501 | `FI-501` and `LIC-501.OP` at normal load; `FIC-502.PV` | Unexplained changes |
-| E-701 | `TIC-701.OP` and `FI-701` / `FI-702` at 140.0 degC; `PIC-701.OP` at 36.6 mbar a | Rising values; PV-701 opening further to hold vacuum |
-| HP exchangers | Leak-detection system | Any positive indication |
-| All | Steam trap and condensate system | Visible drainage problems |
+| E-201 | `FI-501` / `FI-101`, with `FIC-301.PV` at setpoint | Rising: loss of stripping efficiency |
+| E-201 | `FI-301` at constant `FI-101` | Rising: more carbamate in the bottoms |
+| E-202 | `PV-401.POS` at constant load | Rising: loss of condenser heat transfer |
+| E-202 | `TI-401` and `PI-401` | Falling at constant load: condenser needs a colder drum |
+| E-202 | `TI-201` minus `TI-200` | Rising: more gas passing E-202 into R-201 |
+| E-501 | `LIC-501.OP` at constant `FI-501` | Rising: more recycle demand from upstream |
+| E-701 | `FI-701` / `FI-702` and `TIC-701.OP` | Rising at same melt temperature: tube fouling |
+| E-701 | `PIC-701.OP` at constant `PIC-701.PV` | Rising: air in-leakage or vacuum system weakening |
 
-Before you trust a trend, check the data quality:
-
-- A reading that stays exactly constant while related tags move is a stuck reading.
-- A single isolated spike is not a process event.
-- Bad-quality data during a DCS node communication outage must be excluded.
-- If several tags on the same node are bad at the same time, suspect the node, not the exchanger.
+**Applying the indicators**
+- Trend hourly averages and filter out bad-quality periods and single-sample spikes.
+- Before attributing a drift to E-201, E-202, E-501 or E-701, confirm that the tag is not stuck. A stuck tag shows no noise at all.
 
 ### 4.4 Isolation and safety precautions
 
-- **Hazards**
-  - The synthesis loop contains ammonia, CO2 and ammonium carbamate at about 140 bar and up to about 187 degC. Ammonia is toxic.
-  - Carbamate solution is highly corrosive to non-urea-grade materials.
-  - Urea melt causes severe burns.
-  - The shell sides contain HP steam (E-201) and LP steam (E-202 drum, E-701).
-- **Positive isolation**
-  - Depressurise and drain the process side.
-  - Flush with steam condensate until it is free of NH3.
-  - Isolate every process connection with blinds or spades before opening.
-  - Isolate the steam and condensate sides separately and depressurise them.
-  - Check for trapped pressure behind crystallised plugs. Do not assume a line is empty because a drain is dry.
-- **E-701.** Break the vacuum with nitrogen or air only after the steam is isolated. Confirm that the vessel is at atmospheric pressure before opening.
-- **Personal protection and access**
-  - Gas testing for NH3 before and during entry.
-  - Respiratory protection available.
-  - Chemical-resistant PPE for opening carbamate equipment.
-  - Confined-space entry permit for channel entry.
-- **Materials control**
-  - Use only materials and welding consumables of the qualified urea grade.
-  - Keep carbon steel tools and grinding dust out of the stainless and lined equipment.
-  - Clean and passivate the surfaces before closure, as specified by the materials engineer.
+**Hazards**
+- **Ammonia.** Toxic.
+- **Carbamate solution.** Corrosive. It solidifies on cooling and can block vents and drains, trapping pressure.
+- **HP sections.** E-201 and E-202 operate at about 140 bar.
+- **Steam sides.** E-201 operates at 20 bar a and D-401 at about 4.5 bar a.
+- **E-701.** Holds hot melt and runs under vacuum.
+
+**Isolation before opening**
+1. Do not rely on control valves (FV-301, PV-401, LV-301, FV-502, TV-701, PV-701) for isolation. Apply positive isolation (spades or double block and bleed) on every process, steam, condensate and utility connection, including the CO2 and NH3 feeds and the D-401 connections for E-202.
+2. Depressurise to atmospheric.
+3. Drain and flush the process side with steam condensate while it is still warm. This keeps carbamate and urea in solution.
+4. Confirm that the drains run clear and that no pressure is trapped behind solid deposits.
+5. Before vessel entry, ventilate and gas-test for NH3 and oxygen.
+6. Apply confined-space entry rules, and use a heat-stress assessment for hot bundles.
+7. Keep the liner leak detection system open to atmosphere during work, so that trapped fluid can escape.
+8. Before breaking vacuum on E-701, isolate the vacuum system. Admit air slowly.
+
+**Chemical cleaning**
+- Follow the cleaning contractor's procedure.
+- Neutralise and test the effluent before disposal.
 
 ### 4.5 Acceptance criteria after work
 
-- Pressure test (hydrostatic or pneumatic as specified) of each side at the specified test pressure, with no leakage. Helium or ammonia leak test of the tube-to-tubesheet joints where tubes have been plugged or re-welded.
-- Leak-detection system clear after the pressure test.
-- E-201: distributor parts installed in every tube and their seating checked.
-- No foreign material in the channels. Gaskets and bolting of the correct grade, tightened to the specified torque sequence.
-- After restart and stable operation at normal load, the indicators should be back near baseline:
-  - E-202: `PV-401.POS` near 50 % at `PIC-201.PV` 139.0 barg, and `TI-200` near 165.5 degC.
-  - E-201: `FI-301` near 156.0 t/h at `FIC-301.PV` 67.2 t/h.
-  - E-701: `TIC-701.PV` 140.0 degC with `FI-701` near 49.3 t/h, `AI-701` 99.7 wt%, and `AI-702` near 0.80 wt% at the first laboratory result.
+**Tubes and pressure boundary**
+- Plugged tubes stay within the OEM limit, and the tube map is updated.
+- Plugs are in matching material and are seal-welded where specified.
+- Each repaired pressure boundary passes the pressure test required by the design code. On E-201 and E-202 this includes leak testing of the liner through the leak detection system.
+- No leakage at seal rings, gaskets or manways at operating pressure, checked during start-up.
+
+**Distributors (E-201)**
+- Distributors are clean, correctly sized and correctly seated.
+
+**Vacuum tightness (E-701)**
+- E-701 holds vacuum in a vacuum-hold test with steam and feed isolated.
+
+**Performance after return to stable operation**
+Compare the indicators in 4.3 with the commissioning values:
+
+| Item | Acceptance check |
+|---|---|
+| E-201 | `FI-501` / `FI-101` back near the commissioning value |
+| E-202 | `PV-401.POS` around 50 %, `TI-401` about 146.0 degC |
+| E-701 | `AI-701` at 99.7 wt% with `TIC-701.PV` at 140.0 degC and `PIC-701.PV` near 36.6 mbar a |
 
 ## 5. Failure modes and troubleshooting
 
-### 5.1 Fouling
+### 5.1 Fouling (all heat exchangers in this class)
 
-**Mechanism.** Deposits on a heat-transfer surface add thermal resistance and reduce the duty available at a given temperature difference. In this plant the main deposits are:
+**Mechanism.** Deposits on a heat-transfer surface add resistance and reduce duty.
+- **Process side:** salts, corrosion products, carbamate.
+- **Steam or water side:** scale.
 
-- **E-202 and D-401 shell side:** boiler water scale.
-- **E-701 tubes:** urea and biuret scale, plus deposits from impurities in the feed.
-- **E-501:** carbamate crystals on the process side and cooling-water scale.
-- **E-201:** deposits that block the ferrules or tube inlets.
+**Early symptoms on the tags.**
+- The outlet temperature drifts away from design, or the controlling valve opens further for the same duty.
+- On E-701: `TIC-701.OP` and `FI-701` rise at the same `FI-601`, `TIC-701.PV` and `PIC-701.PV`.
+- On E-201 and E-202: see 5.2 and 5.3.
 
-**Early symptoms on the tags.** The deposits build slowly, so the first signs are trends, not alarms:
-
-- **E-202**
-  - `PIC-201.OP` and `PV-401.POS` creep upward at constant load while `PIC-201.PV` stays at 139.0 barg.
-  - `PI-401` and `TI-401` fall below 3.49 barg and 146.0 degC.
-  - The approach `TI-200` minus `TI-401` rises above about 19.5 K.
-  - Once PV-401 is fully open, `PIC-201.PV` rises above its setpoint and `TI-201` rises as more CO2 condenses in R-201.
-- **E-201**
-  - `FIC-301.OP` rises to hold 67.2 t/h.
-  - `FI-301` and `FI-501` rise at constant `FI-101`, because less carbamate is decomposed.
-  - `LIC-501.OP` rises.
-- **E-701**
-  - `TIC-701.OP` rises at constant `FI-601`.
-  - If TV-701 reaches fully open, `TIC-701.PV` falls below 140.0 degC and `AI-701` falls below 99.7 wt%.
-- **E-501.** `FI-501` and `LIC-501.PV` become unsteady and condensation deteriorates. Uncondensed gas raises the LP pressure.
-
-**Confirmation.**
-1. Compare the indicators at the same load against the baseline.
-2. Rule out the alternatives:
-   - Steam supply pressure: check the header.
-   - Wrong valve readback: compare `PV-401.POS` with `PIC-201.OP`.
-   - Condensate logging (5.3).
-   - Load change: check `FI-101`, `FI-601` and `FI-702`.
-   - Instrument fault: stuck or bad-quality tags.
-3. Confirm by inspection at the next shutdown.
+**How to confirm.**
+1. Compare the indicators in 4.3 at matched load over several days.
+2. Exclude a load change, a steam supply problem and instrument faults.
+3. Check water-side chemistry records.
 
 **Typical causes.**
-- Poor boiler water quality in D-401.
-- Contaminants in the urea solution.
-- Prolonged operation of E-701 at high temperature or low flow.
-- Insufficient process water to E-501.
-- Debris in the E-201 feed.
+- Poor boiler or cooling water treatment
+- Carbamate crystallisation after a trip without flushing
+- Corrosion products
 
 **Corrective action.**
-- In operation:
-  - Restore boiler water treatment.
-  - Keep `FIC-502.PV` at its normal value.
-  - For E-701, check the vacuum first and do not raise `TIC-701.SP` to compensate.
-  - For E-202, if PV-401 is close to fully open, reduce plant load to keep `PIC-201.PV` controlled.
-- At shutdown:
-  - E-701 and E-501 process sides: hot-water or condensate washing removes urea and carbamate deposits.
-  - Steam and boiler-water sides: chemical cleaning to a qualified procedure.
-  - E-201: clean or replace the blocked ferrules.
+- Reduce load to keep the controller within range.
+- Plan cleaning at the next opportunity: hydrojetting on the process side, chemical cleaning on the water or steam side.
+- Review water treatment.
 
-### 5.2 Tube or lining leak (corrosion)
+### 5.2 HP stripper efficiency loss (E-201)
 
-**Mechanism.** Carbamate solution corrodes stainless steel at a high rate once its passive layer is lost. The main causes are:
+**Mechanism.** E-201 decomposes less carbamate at the same steam flow. The usual reasons are:
+- Some tubes receive too much liquid, too little liquid, or none.
+- Scale reduces heat transfer.
+- CO2 is poorly distributed across the tubes.
 
-- Too little oxygen for passivation.
-- Local dry-out from uneven film distribution in E-201.
-- Stagnant zones.
-- Excess temperature.
+More undecomposed carbamate leaves in the E-201 bottoms. As a result:
+- The load on E-501 and the carbamate recycle both grow.
+- Less NH3 and CO2 reach E-202 with the stripper gas, so D-401 raises less LP steam.
 
-The result is tube wall thinning, tube-to-tubesheet weld leaks, or a breached lining.
+**Early symptoms on the tags.**
+- `FI-501` rises.
+- `FI-301` rises.
+- `LIC-501.OP` rises.
+- `FI-401` falls.
 
-**Symptoms.**
-- **Tube leak in E-202.** Process fluid leaks into the boiler water: the D-401 water chemistry changes (ammonia and pH rise) and `PI-401` behaves erratically. A large leak raises the drum pressure.
-- **Tube leak in E-201.** Steam enters the process, or process fluid enters the condensate, depending on which side is at higher pressure. The steam condensate is contaminated and `FIC-301.OP` changes for the same flow.
-- **Lining breach.** The leak-detection system gives a positive indication.
-- **E-701.** The condensate is contaminated with urea.
+All four move while `FI-101` and `FIC-301.PV` are unchanged.
 
-**Confirmation.** Analyse the boiler water or condensate for ammonia and urea, then inspect and leak test at shutdown.
+**How to confirm.**
+1. Check that `FIC-301.PV` is at setpoint and that `FIC-301.OP` is normal, which rules out a steam shortfall.
+2. Check that `FI-101` has not risen, which rules out a load change.
+3. Compare the `FI-501` / `FI-101` ratio with its commissioning value.
+4. If available, confirm with laboratory analysis of the carbamate content in the E-201 bottoms.
 
-**Corrective action.**
-- A positive leak-detection indication on an HP exchanger requires an engineering assessment and normally a shutdown.
-- Plug leaking tubes with plugs of the qualified material. Record their positions.
-- Repair the lining by qualified procedure.
-- Review the passivation and the distributor condition.
-
-### 5.3 Steam-side condensate logging or non-condensables
-
-**Mechanism.** Condensate can back up in the shell because of a failed steam trap or restricted drainage. Non-condensable gases can also collect on the shell side. Either one covers part of the tube surface and the duty falls.
-
-**Symptoms.**
-- **E-201.** `FIC-301.OP` rises sharply to hold the flow. In severe cases `FIC-301.PV` cannot reach its setpoint.
-- **E-701.** `TIC-701.OP` and `FI-701` behave as in 5.1, but the change is faster and may be intermittent.
-
-**Confirmation.**
-- Check the steam trap and condensate pot level.
-- Check that the shell vents are open.
-- If the duty recovers quickly after venting or draining, logging or non-condensables were the cause, not fouling.
-
-**Corrective action.** Repair the trap or the drainage, vent the non-condensables, and check the drainage design if the problem recurs.
-
-### 5.4 Liquid maldistribution in E-201
-
-**Mechanism.** Blocked, displaced or eroded ferrules starve some tubes of liquid while others flood. The starved tubes run dry and corrode. The flooded tubes strip poorly.
-
-**Symptoms.**
-- At normal `FIC-301.PV`, `FI-301` and `FI-501` are higher than baseline, because stripping efficiency is lower.
-- The `LIC-301.PV` level may become less steady.
-
-**Confirmation.** The decomposition shortfall cannot be explained by fouling or steam-side problems. Confirm by inspecting the distributor.
-
-**Corrective action.** Clean or replace the ferrules, check the tubesheet levelness, and inspect the tubes beneath the defective ferrules.
-
-### 5.5 Loss of vacuum in E-701
-
-**Mechanism.** Air leaks into flanges or seals, or the vacuum system loses capacity. The evaporator pressure then rises, and by Raoult's law the melt retains more water.
-
-**Symptoms.**
-- `PIC-701.PV` rises above 36.6 mbar a.
-- `PIC-701.OP` drives PV-701 toward fully open.
-- `AI-701` falls below 99.7 wt% at normal `TIC-701.PV`.
-
-**Confirmation.**
-- Leak test the vacuum envelope.
-- Check the vacuum system performance with E-701 isolated.
+**Typical causes.**
+- Liquid distributor (ferrule) fouling or blockage
+- Tube-side scaling
+- Uneven CO2 distribution
+- Damaged or dislodged ferrules
 
 **Corrective action.**
-- Repair the leaks and restore the vacuum system.
-- Reduce the feed if the melt quality cannot be held.
-- Do not compensate by raising the temperature above the setpoint, because of the biuret penalty.
+1. Verify the steam supply pressure and the condensate drainage from the E-201 shell. A flooded shell has the same effect as fouling.
+2. Hold load steady, and keep LIC-501 and FIC-502 in AUTO so that E-501 can absorb the larger recycle.
+3. Increase `FIC-301.SP` only within the operating envelope approved by process engineering.
+4. If the efficiency does not recover, plan a shutdown to inspect and clean the E-201 distributors and tubes (see 4.2).
 
-### 5.6 Carbamate crystallisation in E-501
+### 5.3 HP carbamate condenser fouling (E-202)
 
-**Mechanism.** Without enough process water, the condensed carbamate exceeds its solubility and crystallises. The crystals block the tubes and outlet lines.
+**Mechanism.** Fouling lowers the heat transfer in E-202.
+1. To condense the same gas, PIC-201 opens PV-401. This lowers D-401 pressure and temperature and restores the temperature difference.
+2. When PV-401 runs out of range, synthesis pressure rises.
+3. More gas then passes to R-201 and condenses in the bottom stage, which runs hotter.
 
-**Symptoms.**
-- `FIC-502.PV` is low or unstable.
-- `LIC-501.PV` falls while `FI-301` stays normal.
-- The LP pressure rises because gas is not being condensed.
+**Early symptoms on the tags.**
+- `PV-401.POS` rises steadily above its normal value of about 50 %.
+- `PI-401` falls below 3.49 barg.
+- `TI-401` falls below 146.0 degC.
+- Later stage: `PIC-201.PV` rises above setpoint and `TI-201` rises.
 
-**Confirmation.** Check FV-502 and the water supply. Check the line temperatures.
+**How to confirm.**
+1. Check that the load (`FI-101`, `FIC-102.PV`, `FI-501`) is unchanged.
+2. Check that `PIC-201.MODE` is AUTO.
+3. Rule out a D-401 level or circulation problem.
+4. Rule out inerts accumulation. Check that the HP inert vent is open and flowing.
+5. A slow drift over weeks indicates fouling. A fast change indicates inerts, a valve fault or a load change.
+
+**Typical causes.**
+- Shell-side scaling from boiler water quality
+- Tube-side deposits
+- Inerts blanketing the condensing surface
 
 **Corrective action.**
-- Restore the process water.
-- Dissolve the deposits with hot water or steam condensate.
-- Keep the condenser temperature above crystallisation as specified in the unit SOP.
+1. Correct the inerts venting.
+2. Increase D-401 blowdown and correct the boiler water treatment.
+3. If PV-401 approaches full open, reduce plant load so that PIC-201 regains control margin.
+4. Watch `TI-201` and keep it within its alarm limits.
+5. Plan cleaning: chemical cleaning on the steam side, hydrojetting on the process side.
 
-### 5.7 Troubleshooting table
+### 5.4 High biuret in urea melt (E-701)
+
+**Mechanism.** Urea forms biuret in hot melt. The amount grows with the residence time in E-701 and roughly doubles for every 10 K. A hotter evaporator or a longer holdup pushes biuret above specification.
+
+**Early symptoms on the tags.**
+- `TIC-701.PV` above 140.0 degC, or a `TIC-701.SP` raised above it.
+- `AI-701` above its normal value of 99.7 wt%, meaning the melt is drier than usual.
+- Later: `AI-702` rises above about 0.80 wt%.
+
+The lab result lags the process by at least 1.5 hours.
+
+**How to confirm.**
+1. Compare `TIC-701.PV` with `TIC-701.SP`.
+2. If `FI-701` remains significant while `TIC-701.OP` is low or the loop is in MAN at a low output, suspect a passing TV-701.
+3. Check `FI-702` and `FI-601`. Low throughput means a longer residence time.
+4. Request a confirmation sample.
+
+**Typical causes.**
+- Melt temperature setpoint too high
+- Low throughput
+- TV-701 passing
+
+**Corrective action.**
+1. Return `TIC-701.SP` towards 140.0 degC.
+2. Restore throughput, or minimise holdup in E-701 at low load.
+3. Repair a passing TV-701.
+4. Do not lower the melt temperature to near the urea melting point. Watch `AI-701` while lowering temperature.
+
+### 5.5 Evaporator vacuum loss (E-701)
+
+**Mechanism.** Air leakage or a vacuum system problem raises the E-701 pressure.
+1. PV-701 opens to hold the pressure.
+2. Once PV-701 cannot hold it, the pressure rises.
+3. The melt then retains more water and its concentration falls.
+
+**Early symptoms on the tags.**
+- `PIC-701.OP` trends upward.
+- Then `PIC-701.PV` rises above 36.6 mbar a.
+- Then `AI-701` falls below 99.7 wt%.
+
+**How to confirm.**
+1. Check the vacuum system: ejector motive steam pressure and vacuum condenser cooling water flow and temperature.
+2. Do a leak search on E-701 flanges, manways and instrument connections, using an ultrasonic detector or a vacuum-hold test at shutdown.
+
+**Typical causes.**
+- Air in-leakage
+- Ejector steam problem (low pressure, worn nozzle)
+- Vacuum condenser cooling water shortfall
+
+**Corrective action.**
+1. Restore the ejector steam or the cooling water.
+2. Seal any leaks found.
+3. If the melt concentration falls, reduce the evaporator load. Raise `TIC-701.SP` only with process engineering approval, because the higher temperature increases biuret (see 5.4).
+
+### 5.6 Tube leak (E-201, E-202, E-701)
+
+**Mechanism.** Corrosion, erosion or fatigue perforates a tube or a tube-to-tubesheet joint.
+
+**Symptoms by item.**
+- **E-202:** process leaks into the boiler water. Look for ammonia or conductivity in the D-401 blowdown and for unusual LP steam quality.
+- **E-201:** HP process leaks into the shell side and contaminates the HP steam condensate. Look for ammonia in the steam condensate.
+- **E-701:** solution or melt in the steam condensate. With vacuum on the tube side, a leak can also draw steam into E-701.
+
+**How to confirm.**
+- Use laboratory analysis of condensate or blowdown.
+- At shutdown, pressure-test the shell side and identify the leaking tubes.
+
+**Corrective action.**
+- Assess whether the leak rate allows continued operation.
+- Plug the leaking tubes at shutdown.
+- Investigate the root cause with eddy current testing of the neighbouring tubes.
+
+### 5.7 Liner leak and HP corrosion (E-201, E-202)
+
+**Mechanism.** Carbamate corrosion of the HP surfaces is accelerated by too little passivation oxygen or by operating out of design. It can penetrate the liner, exposing the carbon-steel pressure shell to carbamate.
+
+**Symptoms.**
+- The liner leak detection alarm, or ammonia detected at a leak detection point.
+
+**Corrective action.**
+- Treat the leak as urgent and follow the leak detection response procedure.
+- Repair at shutdown.
+- Review passivation and operating history.
+
+### 5.8 Carbamate crystallisation in E-501
+
+**Mechanism.** Too little process water, or too low a condenser temperature, lets carbamate crystallise. This blocks the tubes and reduces the flow to T-501.
+
+**Symptoms.**
+- `FIC-502.PV` below setpoint, or `FIC-502.OP` saturated.
+- `LIC-501.PV` falling.
+- LP section pressure rising.
+
+**Corrective action.**
+1. Restore the process water.
+2. Increase the cold-side temperature where possible.
+3. Flush with hot condensate.
+
+### 5.9 Instrument and data faults
+
+Some apparent equipment problems are instrument or data faults:
+- **Stuck readings:** a tag shows an unchanging value with good quality.
+- **Node outages:** all NODE-A or all NODE-B tags go bad together.
+- **Spikes:** single-sample spikes.
+
+Before acting on an apparent fault in E-201, E-202, E-501 or E-701, cross-check related tags. For example, check `TI-401` against `PI-401`, and `AI-701` against `TIC-701.PV` and `PIC-701.PV`. Have suspect transmitters checked by instrument maintenance.
+
+### 5.10 Troubleshooting table
 
 | Symptom | Possible causes | Checks |
 |---|---|---|
-| `PV-401.POS` rising at constant `PIC-201.PV` and load | E-202 fouling (5.1); D-401 pressure measurement fault | `TI-200` minus `TI-401` trend; `PI-401` against `TI-401` saturation; boiler water quality |
-| `PIC-201.PV` above setpoint with `PIC-201.OP` at maximum | E-202 duty limit; high load; N/C deviation | `FI-101`, `AIC-201.PV`, `TI-201`; reduce load |
-| `TI-201` rising, `TI-200` normal | More uncondensed CO2 reaching R-201 because of reduced E-202 condensation | `PV-401.POS`, `PIC-201.PV`, approach trend |
-| `FI-301` and `FI-501` higher than normal at constant `FI-101` | E-201 fouling, maldistribution, steam logging | `FIC-301.PV` and `FIC-301.OP`; steam traps; distributor at shutdown |
-| `FIC-301.OP` rising sharply | Condensate logging; steam header pressure low; FV-301 fault | Trap and drainage; header pressure; valve stroke |
-| `LIC-301.PV` low or unsteady | LV-301 problem; liquid feed upset; level transmitter fault | `LIC-301.OP` against `FI-301`; transmitter check |
-| `FIC-502.PV` low; `LIC-501.PV` falling | FV-502 fault; water supply; E-501 crystallisation | `FIC-502.OP`; supply pressure; line temperatures |
-| `AI-701` below 99.7 wt% with `TIC-701.PV` normal | Loss of vacuum (5.5); analyser fault | `PIC-701.PV` and `PIC-701.OP`; analyser validation |
-| `TIC-701.PV` below setpoint with `TIC-701.OP` high | E-701 fouling; condensate logging; low steam pressure | `FI-701` / `FI-702`; traps; header |
-| `AI-702` above 0.80 wt% | Melt temperature high; long residence at low throughput | `TIC-701.SP`, `TIC-701.PV`, `FI-702` |
-| Contaminated condensate or boiler water | Tube leak (5.2) | Chemical analysis; leak-detection system |
-| Leak-detection indication on E-201 or E-202 | Lining breach | Engineering assessment; plan shutdown |
-| Flat or erratic single tag | Stuck reading, spike, DCS node outage | Tag quality; related tags; other tags on the same node |
+| `FI-501` and `FI-301` up, `FI-401` down, same `FI-101` | E-201 efficiency loss: distributor fouling, scaling, CO2 maldistribution | `FIC-301.PV` at setpoint, steam supply, shell condensate drainage, `FI-501` / `FI-101` trend |
+| `FI-501` up together with `FI-101` up | Load increase (normal) | `FI-101`, `FIC-102.PV` |
+| `FIC-301.PV` below setpoint, `FIC-301.OP` high | HP steam supply low, FV-301 fault | Steam header pressure, valve stroke |
+| `PV-401.POS` rising, `PI-401` and `TI-401` falling | E-202 fouling, inerts, drum circulation | Inert vent, load, D-401 level, boiler water chemistry |
+| `PIC-201.PV` above setpoint, `TI-201` rising | PV-401 at limit (E-202 fouling), PIC-201 in MAN | `PV-401.POS`, `PIC-201.MODE`, `PIC-201.OP` |
+| Ammonia in D-401 blowdown | E-202 tube leak | Lab analysis, LP steam quality |
+| Liner leak detection alarm | Liner penetration on E-201 or E-202 | Leak detection point analysis |
+| `LIC-301.PV` low or unstable | LV-301 fault, level transmitter fault | `LIC-301.OP` vs `FI-301`, transmitter check |
+| `FIC-502.PV` low, LP pressure rising | Process water supply, FV-502 fault, E-501 crystallisation | `FIC-502.OP`, water supply, flush |
+| `AI-702` high, `TIC-701.PV` high, `AI-701` high | Melt temperature setpoint high, low throughput, TV-701 passing | `TIC-701.SP`, `FI-702`, `FI-701` vs `TIC-701.OP` |
+| `PIC-701.PV` up, `PIC-701.OP` up, `AI-701` down | Air in-leakage, ejector steam, cooling water | Ejector steam pressure, cooling water, leak search |
+| `FI-701` / `FI-702` rising, `TIC-701.OP` high | E-701 fouling | Melt temperature and pressure at design, load matched |
+| Flat-line value with good quality | Stuck transmitter or analyzer | Compare with related tags, field check |
+| All tags on one node bad at the same time | DCS node communication outage | System diagnostics, not a process event |
 
 ## 6. Spare parts and consumables
 
-| Part | Applies to | Notes |
-|---|---|---|
-| Tube plugs, qualified urea-grade material | E-201, E-202, E-501, E-701 | Matched to tube material and dimension; with plugging procedure |
-| Liquid distributor ferrules or swirl devices | E-201 | Full set plus a margin for replacement of damaged units |
-| Channel cover gaskets and HP seal rings | E-201, E-202 | Correct grade for urea service; not reusable |
-| Channel cover studs and nuts | E-201, E-202 | Certified material; one set |
-| Flange gaskets for nozzles | All | Including vacuum-service gaskets for E-701 |
-| Lining repair consumables and welding consumables | E-201, E-202 | Qualified urea-grade filler, held under materials control |
-| Leak-detection system parts (fittings, tubing) | E-201, E-202 | |
-| Demister pad | E-701 | Matching material and design |
-| Steam traps and trap internals | E-201, E-701, E-501 heating side | |
-| Shell-side vent and drain valves | All | |
-| Thermowells and temperature elements | E-202 (`TI-200`), E-701 (`TIC-701.PV`) | Correct material and insertion length |
-| Level transmitter spares | E-201 (`LIC-301.PV`) | |
-| Chemical cleaning agents and boiler water treatment chemicals | E-202 / D-401, E-701, E-501 | As specified by the cleaning procedure |
-| Passivation chemicals or agents | HP exchangers | As specified by the materials engineer |
-| Eddy-current probes (by contractor) | All | Size matched to tube inside diameter |
+Hold the following critical spares for the heat exchangers in this class. Material grades and dimensions must match the equipment data sheets and the OEM spare parts lists.
+
+**Tube bundle spares (E-201, E-202, E-501, E-701)**
+- Tube plugs in matching material, with the tools and welding consumables for seal-welding on E-201 and E-202.
+
+**E-201 distributor spares**
+- Liquid distributors (ferrules) and their gaskets.
+- Spare CO2 distributor parts.
+
+**Seals and gaskets**
+- HP channel cover seal rings and bolting for E-201 and E-202.
+- Manway and nozzle gaskets for E-501 and E-701.
+
+**Liner and leak detection (E-201, E-202)**
+- Leak detection system spares: connection fittings and test equipment.
+- Liner repair welding consumables qualified for the liner material.
+
+**E-701 spares**
+- Demister pad, or demister segments.
+- Vacuum-rated gaskets and sealing compounds.
+
+**Instrument spares**
+- Spare level transmitter internals for LIC-301 (E-201).
+- Pressure transmitter for PIC-201 (E-202).
+- Temperature elements and thermowells for TI-200 and TI-201 to TI-203 (E-202 outlet and R-201).
+- Temperature element for TIC-701 (E-701).
+- Sample-system spares for the AI-701 analyzer (E-701).
+
+**Steam and condensate side**
+- Steam trap internals and drain valve trims for the E-201, E-501 and E-701 shell sides.
+
+**Consumables**
+- Chemical cleaning agents for the steam and water sides.
+- Neutralising chemicals.
+- Eddy current testing probes sized for each bundle.
+- Dye penetrant kits.
+- Portable ammonia gas detection equipment for maintenance work.

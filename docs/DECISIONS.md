@@ -73,6 +73,11 @@ Small decisions taken while building docgen and document ingest:
   superseded revision is limited to the ammonia compressor manual (`superseded[].plant`), and the generator's
   run-file sections of the process description are left out of prompts (`drop_sections`). The pack has no
   urea-specific failure modes yet, so urea manuals cover generic failure modes plus the writer's own knowledge.
+- **Urea registry final (LV-501).** The 7 urea documents that named the pump's old id `P-501` were regenerated
+  after the review renamed it `LV-501` ($1.02); the other 5 don't mention the pump and were kept.
+- **Vector search candidates.** pgvector's HNSW scan returns at most `hnsw.ef_search` rows (default 40) before a
+  WHERE filter, so searches got fewer candidates than asked. `search_documents` now sets `ef_search` to the
+  candidate count and `hnsw.iterative_scan = strict_order` (pgvector 0.8) for its vector query.
 - **Search scope.** With both plants in, a symptom query that names no plant can rank the other plant's manual
   first. Agents should pass the equipment they investigate as `node_ids`.
 - **Prices** are monthly from 2025-01 for 36 months (covers the demo clock in any load month until end 2027).

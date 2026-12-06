@@ -19,12 +19,21 @@ def build(f: PlantFacts) -> dict:
     eq_pos = {e.id: (e.x, e.y) for e in seed.equipment if e.x is not None}
     tag_pos = {t.tag: (t.x, t.y) for t in seed.tags if t.x is not None}
 
-    # Equipment the drawing doesn't place goes beside the centre of the equipment it connects to.
-    for i, eid in enumerate(e for e in f.equipment if e not in eq_pos):
+    # Equipment the drawing doesn't place goes near the centre of the equipment it connects to, at the first
+    # spot clear of placed equipment (symbol and label) and instrument bubbles.
+    def clear(x: float, y: float) -> bool:
+        return (all(abs(x - ex) > 230 or abs(y - ey) > 170 for ex, ey in eq_pos.values())
+                and all(abs(x - tx) > 90 or abs(y - ty) > 90 for tx, ty in tag_pos.values()))
+
+    for eid in [e for e in f.equipment if e not in eq_pos]:
         nb = [eq_pos[o] for x in f.registry.feeds for a, o in ((x.from_eq, x.to_eq), (x.to_eq, x.from_eq))
               if a == eid and o in eq_pos]
         if nb:
-            eq_pos[eid] = (sum(p[0] for p in nb) / len(nb) + 90, sum(p[1] for p in nb) / len(nb) + 90 + 40 * i)
+            cx, cy = sum(p[0] for p in nb) / len(nb), sum(p[1] for p in nb) / len(nb)
+            spots = [(cx + dx, cy + dy) for r in range(1, 8) for dx, dy in
+                     ((0, 170 * r), (230 * r, 0), (-230 * r, 0), (0, -170 * r), (230 * r, 170 * r),
+                      (-230 * r, 170 * r))]
+            eq_pos[eid] = next((xy for xy in spots if clear(*xy)), spots[0])
     owner: dict[str, str] = {}
     equipment = []
     for i, (eid, (unit, e)) in enumerate(f.equipment.items()):

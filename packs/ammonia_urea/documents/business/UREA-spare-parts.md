@@ -32,8 +32,8 @@ Stock on hand, minimum stock and supplier lead time for critical spares.
 | HEAT-EXCHANGER-TUBE-PLG | Tube plug kit | E-201, E-202, E-501, E-701 | 5 | 4 | 19 | 1,100 USD |  |
 | VESSEL-DEMIST | Demister pad | D-401, T-501, T-601 | 2 | 1 | 38 | 10,910 USD |  |
 | VESSEL-LT-DP | Level transmitter | D-401, T-501, T-601 | 2 | 1 | 20 | 4,120 USD |  |
-| PUMP-MSEAL | Mechanical seal cartridge | P-501 | 1 | 1 | 61 | 9,330 USD |  |
-| PUMP-BRG-SET | Bearing set | P-501 | 2 | 2 | 20 | 2,540 USD |  |
-| PUMP-IMP | Impeller with wear rings | P-501 | 0 | 0 | 106 | 17,060 USD |  |
+| PUMP-MSEAL | Mechanical seal cartridge | LV-501 | 1 | 1 | 61 | 9,330 USD |  |
+| PUMP-BRG-SET | Bearing set | LV-501 | 2 | 2 | 20 | 2,540 USD |  |
+| PUMP-IMP | Impeller with wear rings | LV-501 | 0 | 0 | 106 | 17,060 USD |  |
 | STORAGE-TANK-PSV | Relief valve (spare, certified) | T-100 | 0 | 1 | 37 | 5,950 USD | below minimum |
 | STORAGE-TANK-LT-RAD | Radar level transmitter | T-100 | 0 | 1 | 26 | 5,270 USD | below minimum |
