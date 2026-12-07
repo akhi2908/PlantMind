@@ -9,6 +9,14 @@ Contracts are locked at tag `contracts-v1`. Read `docs/PLAN.md`, `CLAUDE.md` and
 | B. Data + analytics | [B.md](B.md) | `track/b-analytics` | `plantmind_b` |
 | C. Static docgen | [C.md](C.md) | `track/c-docgen` | `plantmind_c` |
 
+Phase 2 (briefs drafted 2026-12-07; part 2 approved; D and E wait for the `contracts-v2` PR):
+
+| Track | Brief | Branch | Database |
+| --- | --- | --- | --- |
+| D. Agents | [D.md](D.md) | `track/d-agents` | `plantmind_d` |
+| E. Web | [E.md](E.md) | `track/e-web` | `plantmind_e` |
+| F. Event-driven records, analytics in the pack | [F.md](F.md) | `track/f-records` | `plantmind_f` |
+
 ## Start a track
 
 From the folder that holds `PlantMind` and `ProcessSimulator` (example for track A):
