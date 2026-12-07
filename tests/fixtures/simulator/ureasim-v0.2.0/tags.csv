@@ -1,0 +1,68 @@
+tag,description,units,range_lo,range_hi,instrument_class,role,loop,dcs_node,transport_lag_s,compression_deadband_pct,sensor_lag_s,update_period_s
+FI-100,CO2 from the ammonia plant,t/h,0.0,120.0,flow,IND,,NODE-C,0.0,0.4,2.0,10.0
+PIC-100.PV,CO2 compressor suction pressure,barg,0.0,1.5,pressure,PV,PIC-100,NODE-C,0.0,0.2,1.5,10.0
+PIC-100.SP,CO2 compressor suction pressure setpoint,barg,0.0,1.5,status,SP,PIC-100,NODE-C,0.0,0.0,0.0,10.0
+PIC-100.OP,CO2 compressor capacity FV-101 demand,%,0.0,100.0,valve,OP,PIC-100,NODE-C,0.0,0.2,3.0,10.0
+PIC-100.MODE,"PIC-100 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,PIC-100,NODE-C,0.0,0.0,0.0,10.0
+FV-101.POS,CO2 compressor capacity (guide vanes),%,0.0,100.0,valve,IND,,NODE-C,0.0,0.2,3.0,10.0
+FI-101,Fresh CO2 to the HP stripper,t/h,0.0,120.0,flow,IND,,NODE-C,0.0,0.4,2.0,10.0
+FI-103,CO2 vented from the suction header,t/h,0.0,120.0,flow,IND,,NODE-C,0.0,0.4,2.0,10.0
+FI-104,NH3 from the ammonia plant to storage,t/h,0.0,120.0,flow,IND,,NODE-C,0.0,0.4,2.0,10.0
+LI-100,NH3 storage inventory,%,0.0,100.0,level,IND,,NODE-C,0.0,0.3,8.0,10.0
+FI-105,NH3 export from storage to ships,t/h,0.0,1000.0,flow,IND,,NODE-C,0.0,0.4,2.0,10.0
+FIC-102.PV,Fresh NH3 flow to the HP condenser,t/h,0.0,120.0,flow,PV,FIC-102,NODE-C,0.0,0.4,2.0,10.0
+FIC-102.SP,Fresh NH3 flow to the HP condenser setpoint,t/h,0.0,120.0,status,SP,FIC-102,NODE-C,0.0,0.0,0.0,10.0
+FIC-102.OP,NH3 valve FV-102 demand,%,0.0,100.0,valve,OP,FIC-102,NODE-C,0.0,0.2,3.0,10.0
+FIC-102.MODE,"FIC-102 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,FIC-102,NODE-C,0.0,0.0,0.0,10.0
+FV-102.POS,NH3 valve position,%,0.0,100.0,valve,IND,,NODE-C,0.0,0.2,3.0,10.0
+AIC-201.PV,Reactor outlet N/C ratio,mol/mol,2.5,3.5,analyzer,PV,AIC-201,NODE-A,300.0,0.3,60.0,300.0
+AIC-201.SP,Reactor outlet N/C ratio setpoint,mol/mol,2.5,3.5,status,SP,AIC-201,NODE-A,0.0,0.0,0.0,10.0
+AIC-201.OP,NH3/CO2 ratio trim (sets FIC-102.SP with FI-101),%,0.0,100.0,valve,OP,AIC-201,NODE-A,0.0,0.2,3.0,10.0
+AIC-201.MODE,"AIC-201 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,AIC-201,NODE-A,0.0,0.0,0.0,10.0
+PIC-201.PV,Synthesis pressure,barg,100.0,180.0,pressure,PV,PIC-201,NODE-A,0.0,0.2,1.5,10.0
+PIC-201.SP,Synthesis pressure setpoint,barg,100.0,180.0,status,SP,PIC-201,NODE-A,0.0,0.0,0.0,10.0
+PIC-201.OP,Condenser steam export valve PV-401 demand,%,0.0,100.0,valve,OP,PIC-201,NODE-A,0.0,0.2,3.0,10.0
+PIC-201.MODE,"PIC-201 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,PIC-201,NODE-A,0.0,0.0,0.0,10.0
+PV-401.POS,Condenser steam export valve position,%,0.0,100.0,valve,IND,,NODE-A,0.0,0.2,3.0,10.0
+TI-200,Reactor inlet (condenser outlet) temperature,degC,0.0,250.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-201,Reactor bottom section temperature,degC,0.0,250.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-202,Reactor middle section temperature,degC,0.0,250.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-203,Reactor top (outlet) temperature,degC,0.0,250.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+PI-401,Condenser steam drum pressure,barg,0.0,8.0,pressure,IND,,NODE-A,0.0,0.2,1.5,10.0
+TI-401,Condenser steam drum temperature,degC,0.0,200.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+FI-401,LP steam export from the condenser drum,t/h,0.0,250.0,flow,IND,,NODE-A,0.0,0.4,2.0,10.0
+FIC-301.PV,HP steam to the stripper,t/h,0.0,150.0,flow,PV,FIC-301,NODE-A,0.0,0.4,2.0,10.0
+FIC-301.SP,HP steam to the stripper setpoint,t/h,0.0,150.0,status,SP,FIC-301,NODE-A,0.0,0.0,0.0,10.0
+FIC-301.OP,Stripper steam valve FV-301 demand,%,0.0,100.0,valve,OP,FIC-301,NODE-A,0.0,0.2,3.0,10.0
+FIC-301.MODE,"FIC-301 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,FIC-301,NODE-A,0.0,0.0,0.0,10.0
+LIC-301.PV,Stripper bottom level,%,0.0,100.0,level,PV,LIC-301,NODE-A,0.0,0.3,8.0,10.0
+LIC-301.SP,Stripper bottom level setpoint,%,0.0,100.0,status,SP,LIC-301,NODE-A,0.0,0.0,0.0,10.0
+LIC-301.OP,Stripper bottoms valve LV-301 demand,%,0.0,100.0,valve,OP,LIC-301,NODE-A,0.0,0.2,3.0,10.0
+LIC-301.MODE,"LIC-301 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,LIC-301,NODE-A,0.0,0.0,0.0,10.0
+FI-301,Stripper bottoms to LP section,t/h,0.0,300.0,flow,IND,,NODE-A,0.0,0.4,2.0,10.0
+LIC-501.PV,Carbamate tank level,%,0.0,100.0,level,PV,LIC-501,NODE-B,0.0,0.3,8.0,10.0
+LIC-501.SP,Carbamate tank level setpoint,%,0.0,100.0,status,SP,LIC-501,NODE-B,0.0,0.0,0.0,10.0
+LIC-501.OP,Carbamate pump LV-501 demand,%,0.0,100.0,valve,OP,LIC-501,NODE-B,0.0,0.2,3.0,10.0
+LIC-501.MODE,"LIC-501 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,LIC-501,NODE-B,0.0,0.0,0.0,10.0
+FI-501,Carbamate recycle to the HP scrubber,t/h,0.0,150.0,flow,IND,,NODE-B,0.0,0.4,2.0,10.0
+FIC-502.PV,Process water to the LP carbamate condenser,t/h,0.0,60.0,flow,PV,FIC-502,NODE-B,0.0,0.4,2.0,10.0
+FIC-502.SP,Process water to the LP carbamate condenser setpoint,t/h,0.0,60.0,status,SP,FIC-502,NODE-B,0.0,0.0,0.0,10.0
+FIC-502.OP,Process water valve FV-502 demand,%,0.0,100.0,valve,OP,FIC-502,NODE-B,0.0,0.2,3.0,10.0
+FIC-502.MODE,"FIC-502 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,FIC-502,NODE-B,0.0,0.0,0.0,10.0
+LIC-601.PV,Urea solution tank level,%,0.0,100.0,level,PV,LIC-601,NODE-B,0.0,0.3,8.0,10.0
+LIC-601.SP,Urea solution tank level setpoint,%,0.0,100.0,status,SP,LIC-601,NODE-B,0.0,0.0,0.0,10.0
+LIC-601.OP,Evaporator feed valve LV-601 demand,%,0.0,100.0,valve,OP,LIC-601,NODE-B,0.0,0.2,3.0,10.0
+LIC-601.MODE,"LIC-601 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,LIC-601,NODE-B,0.0,0.0,0.0,10.0
+FI-601,Urea solution to the evaporator,t/h,0.0,250.0,flow,IND,,NODE-B,0.0,0.4,2.0,10.0
+TIC-701.PV,Evaporator melt temperature,degC,100.0,180.0,temperature,PV,TIC-701,NODE-B,0.0,0.1,30.0,10.0
+TIC-701.SP,Evaporator melt temperature setpoint,degC,100.0,180.0,status,SP,TIC-701,NODE-B,0.0,0.0,0.0,10.0
+TIC-701.OP,Evaporator steam valve TV-701 demand,%,0.0,100.0,valve,OP,TIC-701,NODE-B,0.0,0.2,3.0,10.0
+TIC-701.MODE,"TIC-701 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,TIC-701,NODE-B,0.0,0.0,0.0,10.0
+PIC-701.PV,Evaporator pressure,mbar a,0.0,200.0,pressure,PV,PIC-701,NODE-B,0.0,0.2,1.5,10.0
+PIC-701.SP,Evaporator pressure setpoint,mbar a,0.0,200.0,status,SP,PIC-701,NODE-B,0.0,0.0,0.0,10.0
+PIC-701.OP,Vacuum valve PV-701 demand,%,0.0,100.0,valve,OP,PIC-701,NODE-B,0.0,0.2,3.0,10.0
+PIC-701.MODE,"PIC-701 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,PIC-701,NODE-B,0.0,0.0,0.0,10.0
+FI-701,LP steam to the evaporator,t/h,0.0,100.0,flow,IND,,NODE-B,0.0,0.4,2.0,10.0
+FI-702,Urea melt to finishing,t/h,0.0,150.0,flow,IND,,NODE-B,0.0,0.4,2.0,10.0
+AI-701,Urea melt concentration,wt%,95.0,100.0,analyzer,IND,,NODE-B,120.0,0.3,60.0,300.0
+AI-702,Urea melt biuret (lab),wt%,0.0,3.0,lab,IND,,NODE-B,5400.0,0.0,0.0,21600.0

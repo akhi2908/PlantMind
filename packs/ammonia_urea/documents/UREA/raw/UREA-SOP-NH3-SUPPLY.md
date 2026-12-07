@@ -2,7 +2,7 @@
 
 This procedure covers start-up, normal operation, shutdown and abnormal situations for the NH3 storage and supply unit of the urea plant (plant code UREA). The unit has two jobs:
 
-- **T-100 NH3 storage** receives liquid NH3 product from the ammonia plant (AMM). The incoming flow is `FI-104` and the inventory is `LI-100`. Design capacity is 40,000 t.
+- **T-100 NH3 storage** receives liquid NH3 product from the ammonia plant (AMM). The incoming flow is `FI-104` and the inventory is `LI-100`. Design capacity is 40,000 t. Surplus NH3 is exported to ships; the ship loading flow is `FI-105`. When `LI-100` reaches about 80 %, a ship loads 15,000 t at about 600 t/h for about 25 h. This is normal operation. With no ship loading, `FI-105` shows a few t/h of instrument noise and offset, not zero: a ship is loading only when `FI-105` is above about 100 t/h.
 - **FV-102 Fresh NH3 control valve** feeds fresh NH3 from T-100 to the E-202 HP carbamate condenser, under flow control by FIC-102.
 
 FIC-102 runs as a ratio cascade:
@@ -69,7 +69,7 @@ Before starting the NH3 supply, confirm the following through the shift supervis
 The hold points (**HOLD**) must be signed off by the panel operator before continuing. The order in which NH3 and CO2 are introduced to the HP loop is set by the HP synthesis start-up procedure. The steps below fit into that sequence.
 
 1. **Confirm prerequisites.** Confirm that Section 2.3 and Section 2.4 are complete and that no permit is open on T-100, FV-102 or the NH3 feed line.
-   - Record `LI-100` and `FI-104`.
+   - Record `LI-100`, `FI-104` and `FI-105`.
 2. **Line up the NH3 supply from T-100 to FV-102.** Have the field operator line up the NH3 supply according to its own procedure, with FV-102 closed.
    - Field operator checks for leaks at flanges, valve glands and instrument connections, and confirms the gas detectors are clear.
 3. **Put FIC-102 in MAN with FV-102 closed.**
@@ -103,7 +103,7 @@ The hold points (**HOLD**) must be signed off by the panel operator before conti
 14. **Raise to production rate.** Raise load according to the HP synthesis procedure. At full rate, confirm the following:
     - `FIC-102.PV` is 50.9 to 53.5 t/h.
     - `FV-102.POS` is 49.1 to 51.0 %.
-    - `LI-100` trend matches the difference between `FI-104` and `FIC-102.PV`.
+    - `LI-100` trend matches `FI-104` minus `FIC-102.PV`, minus `FI-105` while a ship is loading.
 15. **Record and hand over.** Record all values from Section 4 as the start-up reference and hand over to the shift.
 
 ## 4. Normal operations checklist
@@ -113,6 +113,7 @@ Complete once per shift and file with the shift log. Values are from the commiss
 | # | Item | Tag | Normal value or range | Action if outside |
 |---|---|---|---|---|
 | 1 | NH3 from ammonia plant to T-100 | `FI-104` | 70.8 t/h (69.1 to 72.5) | Confirm the AMM export rate with the AMM control room. Recalculate the time until `LI-100` reaches its working limits (Section 6.3). Inform the shift supervisor if the change is not planned. |
+| 1a | NH3 export from T-100 to ships | `FI-105` | A few t/h (instrument noise) with no ship loading; about 600 t/h for about 25 h while a ship loads | A ship loads when `LI-100` reaches about 80 %. A reading above about 100 t/h with no ship scheduled: inform the shift supervisor. |
 | 2 | T-100 NH3 inventory | `LI-100` | 38.2 % (37.6 to 38.9) at commissioning. Expect a slow trend, see note below. | Check the trend against `FI-104` minus `FIC-102.PV`. If the rate of change does not match the flows, suspect a measurement fault or loss of containment and inform the shift supervisor (Section 6.3). |
 | 3 | Fresh NH3 flow to E-202 | `FIC-102.PV` | 52.2 t/h (50.9 to 53.5) | If `FIC-102.PV` deviates from `FIC-102.SP`, go to Section 6.1. If it is on setpoint but outside the band, check the CO2 load on `FI-101` and the trim on `AIC-201.OP`. |
 | 4 | Fresh NH3 flow setpoint | `FIC-102.SP` | 52.2 t/h (51.2 to 53.2). About 0.78 × `FI-101` at `AIC-201.OP` = 50 %. | If the ratio to `FI-101` does not match `AIC-201.OP`, go to Section 6.2. |
@@ -121,7 +122,7 @@ Complete once per shift and file with the shift log. Values are from the commiss
 | 7 | Reactor outlet N/C (effect of the NH3 supply) | `AIC-201.PV` | 2.95 mol/mol (2.94 to 2.96). `AIC-201.MODE` = 1. | If it is outside the band for more than two samples, go to Section 6.2. |
 | 8 | NH3 area field round | – | No leaks, no NH3 odour, gas detectors clear, no frost on unexpected points of the FV-102 line | Report any leak to the shift supervisor at once. For a significant release, go to Section 5.2. |
 
-Note on `LI-100`: at baseline flows (`FI-104` 70.8 t/h in, `FIC-102.PV` 52.2 t/h out), T-100 gains about 18.6 t/h. That is roughly 1 % of the 40,000 t capacity per day. A rising `LI-100` at these flows is expected and is not an instrument fault.
+Note on `LI-100`: with no ship loading, at baseline flows (`FI-104` 70.8 t/h in, `FIC-102.PV` 52.2 t/h out), T-100 gains about 18.6 t/h. That is roughly 1 % of the 40,000 t capacity per day. A rising `LI-100` at these flows is expected and is not an instrument fault.
 
 ## 5. Shutdown procedure
 
@@ -233,7 +234,7 @@ Low N/C (NH3 short) shows as rising `PIC-201.PV` and hotter reactor temperatures
 **What the operator sees:**
 
 - `LI-100` trending steadily up or down, faster than expected; or
-- `LI-100` changing in a way that does not match `FI-104` minus `FIC-102.PV`.
+- `LI-100` changing in a way that does not match `FI-104` minus `FIC-102.PV` (minus `FI-105` while a ship is loading). A fall of about 15,000 t over about 25 h with `FI-105` near 600 t/h is a shipment, not a loss.
 
 **Immediate actions:**
 
@@ -246,7 +247,7 @@ Low N/C (NH3 short) shows as rising `PIC-201.PV` and hotter reactor temperatures
    - Do not raise the NH3/CO2 ratio to consume more NH3. The ratio is set by AIC-201 for reactor performance, not for inventory.
 3. **If `LI-100` is falling towards its low working limit:** confirm the AMM status and the expected restart time. Plan a reduction in urea load so the inventory lasts until AMM export recovers.
 4. **If the trend does not match the flows:**
-   - Check `LI-100`, `FI-104` and `FIC-102.PV` for stuck or frozen readings.
+   - Check `LI-100`, `FI-104`, `FI-105` and `FIC-102.PV` for stuck or frozen readings.
    - Send a field operator to check T-100 and the connected lines for a leak.
    - Unexplained loss of inventory must be treated as a possible leak until it is proven otherwise.
 
@@ -258,7 +259,7 @@ Low N/C (NH3 short) shows as rising `PIC-201.PV` and hotter reactor temperatures
 
 ### 6.4 Loss of DCS node NODE-C indications
 
-**What the operator sees:** `FI-104`, `LI-100` and all FIC-102 and FV-102 tags go to bad quality together. The CO2 compression tags `FI-100`, `FI-101`, `FI-103`, `PIC-100` and `FV-101.POS` go bad at the same time, because they are on the same node. The HP synthesis tags on NODE-A, such as `AIC-201.PV`, `PIC-201.PV` and `TI-201`, remain good.
+**What the operator sees:** `FI-104`, `FI-105`, `LI-100` and all FIC-102 and FV-102 tags go to bad quality together. The CO2 compression tags `FI-100`, `FI-101`, `FI-103`, `PIC-100` and `FV-101.POS` go bad at the same time, because they are on the same node. The HP synthesis tags on NODE-A, such as `AIC-201.PV`, `PIC-201.PV` and `TI-201`, remain good.
 
 **Immediate actions:**
 

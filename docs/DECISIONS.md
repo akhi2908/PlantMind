@@ -2,6 +2,18 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-07: Simulator pinned to the live-mode release; FI-105 added
+
+**Context.** ProcessSimulator released `plantsim-v0.4.0`, `ammsim-v0.3.0` and `ureasim-v0.2.0` (live mode) and regenerated the demo runs. UreaSim adds `UREA:FI-105`, NH3 export from T-100 to ships (UreaSim ADR 0014). The ammonia run is byte-identical; the urea run has a new noise realization and spike artifacts on different tags, with the same faults.
+
+**Decision.**
+- `FI-105` belongs to T-100 beside `FI-104` and `LI-100`. The storage tank manual and `SOP-NH3-SUPPLY` bodies were hand-edited rather than regenerated (no LLM spend): shipments are normal operation (at about 80 % level, a ship loads 15,000 t at about 600 t/h for about 25 h), and with no ship loading `FI-105` reads a few t/h of noise and offset, so "a ship is loading" means `FI-105` above about 100 t/h, never "above 0". The P&ID is rebuilt from the registry.
+- `pack.yaml` gains an optional `simulator:` section (pack format, additive): the core release and each plant's release. A snapshot of each plant's `tags.csv` is committed under `tests/fixtures/simulator/<release>/`.
+- `tests/test_simulator_contract.py` runs in CI: every plant is pinned; every registry, failure-mode and KPI tag is in the snapshot and every snapshot tag is owned in the registry (the validator, fed the snapshot); the snapshot has the columns the adapter reads. A local test, skipped when the runs are absent, checks the real runs' `tags.csv` equals the snapshot.
+- Results on the new runs: all tests pass unchanged. UREA has 38 alerts (was 39) and 5 cases (was 7). The two cases that went away were single-alert false positives that closed on their own (biuret at day 17.3, one alert on PI-401/TI-401; condenser fouling at day 21.6, one alert on AI-702); every fault case opens at the same time as before.
+
+**Upgrade procedure** (also in CLAUDE.md): (1) ProcessSimulator tags new releases; (2) regenerate the demo runs there; (3) update `simulator:` in `pack.yaml` and add the new `tags.csv` snapshots under `tests/fixtures/simulator/<release>/` (remove the old ones); (4) run `tests/test_simulator_contract.py` and `python -m shared.packs validate packs/<pack>`; (5) apply any tag renames or additions to the registry, failure modes, KPIs and documents; (6) rebuild the site, run the full suite with the runs present, explain any moved windows or counts; (7) merge.
+
 ## 2026-12-04: Urea registry review closed
 
 **Decision.** The urea carbamate recycle pump uses the number on the drawing and in the tag list, `LV-501` (class pump), replacing the invented `P-501`. The unnumbered LP decomposer / condenser keeps `E-501`, now confirmed. No registry items carry onboarding confidence any more.

@@ -12,7 +12,7 @@ It covers the duty, typical construction, instrumentation, normal operation, mai
 
 ### 1.2 Function of T-100 in the plant
 
-T-100 receives liquid NH3 product from the ammonia plant (AMM). The receipt flow is measured on `FI-104`. The Urea plant draws its fresh NH3 from T-100 through the fresh NH3 control valve FV-102 to the HP carbamate condenser E-202. FV-102 is under ratio control by FIC-102.
+T-100 receives liquid NH3 product from the ammonia plant (AMM). The receipt flow is measured on `FI-104`. Surplus NH3 is exported to ships from T-100; the ship loading flow is measured on `FI-105`. The Urea plant draws its fresh NH3 from T-100 through the fresh NH3 control valve FV-102 to the HP carbamate condenser E-202. FV-102 is under ratio control by FIC-102.
 
 T-100 decouples the two plants:
 
@@ -58,6 +58,7 @@ The ISO 14224 subunits relevant to T-100 are:
 | Tag | Measures | Instrument range | Normal value (commissioning baseline) | DCS node |
 |---|---|---|---|---|
 | `FI-104` | NH3 from the ammonia plant to storage | 0.00 to 120.0 t/h | 70.8 t/h (normal band 69.1 to 72.5) | NODE-C |
+| `FI-105` | NH3 export from storage to ships | 0.00 to 1000 t/h | Near the bottom of its range with no ship loading (instrument noise and offset, about 5 t/h); about 600 t/h while a ship loads | NODE-C |
 | `LI-100` | NH3 storage inventory | 0.00 to 100.0 % | 38.2 % (normal band 37.6 to 38.9) | NODE-C |
 
 ### 2.2 Related tags used to judge T-100
@@ -72,7 +73,11 @@ The T-100 inventory balance and the effect of T-100 on the Urea plant are read f
 | `FI-101` | Fresh CO2 to the HP stripper | 67.3 t/h (normal band 65.9 to 68.7) | Sets the NH3 demand through the ratio |
 | `FI-100` | CO2 from the ammonia plant | 67.4 t/h (normal band 66.0 to 68.6) | Cross-check on ammonia plant rate against `FI-104` |
 
-At the commissioning baseline, receipt on `FI-104` (70.8 t/h) exceeded the Urea plant draw on `FIC-102.PV` (52.2 t/h) by about 18.6 t/h. If there is no other NH3 offtake, T-100 fills at that rate. This is about 450 t per day, or a little over 1 % of the 40,000 t design capacity per day. The commissioning baseline band of `LI-100` (37.6 to 38.9 %) shows this slow rise. A slowly rising `LI-100` is therefore the normal state while the ammonia plant runs at its design ratio to the Urea plant and no NH3 is exported.
+At the commissioning baseline, receipt on `FI-104` (70.8 t/h) exceeded the Urea plant draw on `FIC-102.PV` (52.2 t/h) by about 18.6 t/h. If there is no other NH3 offtake, T-100 fills at that rate. This is about 450 t per day, or a little over 1 % of the 40,000 t design capacity per day. The commissioning baseline band of `LI-100` (37.6 to 38.9 %) shows this slow rise. A slowly rising `LI-100` is therefore the normal state while the ammonia plant runs at its design ratio to the Urea plant and no ship is loading.
+
+### 2.2a NH3 shipments
+
+Ship loading is normal operation, not an upset. When `LI-100` reaches about 80 %, a ship loads 15,000 t at about 600 t/h on `FI-105`, which takes about 25 h. `LI-100` falls during the loading and then resumes its slow rise, so its trend over months is a sawtooth. With no ship loading, `FI-105` does not read zero: it shows instrument noise and offset near the bottom of its 0 to 1000 t/h range, typically a few t/h. Judge whether a ship is loading by `FI-105` above about 100 t/h, not by a reading above zero.
 
 ### 2.3 Alarms and trips typical for this service
 

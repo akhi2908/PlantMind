@@ -14,6 +14,10 @@ plants:
     name: Urea plant
     adapter: plantsim
     run_env: PLANTMIND_UREA_RUN
+simulator:
+  # Releases the registry, failure modes and KPIs were checked against (snapshot in tests/fixtures/simulator/).
+  core: plantsim-v0.4.0
+  plants: {AMM: ammsim-v0.3.0, UREA: ureasim-v0.2.0}
 feeds:
   # Equipment ends where the registry has them. CO2 comes from the ammonia front end, which isn't modelled yet.
   - {from: AMM, to: UREA, what: ammonia product to NH3 storage, from_equipment: V-502, to_equipment: T-100}

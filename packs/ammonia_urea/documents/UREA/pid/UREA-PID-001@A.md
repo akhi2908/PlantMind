@@ -86,6 +86,7 @@
 | FI-103 | FI-103 | CO2 vented from the suction header | K-101 |
 | FI-104 | FI-104 | NH3 from the ammonia plant to storage | T-100 |
 | LI-100 | LI-100 | NH3 storage inventory | T-100 |
+| FI-105 | FI-105 | NH3 export from storage to ships | T-100 |
 | FIC-102 | FIC-102.MODE, FIC-102.OP, FIC-102.PV, FIC-102.SP | Fresh NH3 flow to the HP condenser | FV-102 |
 | FV-102 | FV-102.POS | NH3 valve position | FV-102 |
 | AIC-201 | AIC-201.MODE, AIC-201.OP, AIC-201.PV, AIC-201.SP | Reactor outlet N/C ratio | R-201 |

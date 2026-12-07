@@ -1,0 +1,63 @@
+tag,description,units,range_lo,range_hi,instrument_class,role,loop,dcs_node,transport_lag_s,compression_deadband_pct,sensor_lag_s,update_period_s
+FIC-101.PV,Makeup gas flow,t/h,0.0,120.0,flow,PV,FIC-101,NODE-C,0.0,0.4,2.0,10.0
+FIC-101.SP,Makeup gas flow setpoint,t/h,0.0,120.0,status,SP,FIC-101,NODE-C,0.0,0.0,0.0,10.0
+FIC-101.OP,Makeup gas valve FV-101 demand,%,0.0,100.0,valve,OP,FIC-101,NODE-C,0.0,0.2,3.0,10.0
+FIC-101.MODE,"FIC-101 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,FIC-101,NODE-C,0.0,0.0,0.0,10.0
+AI-101,Makeup gas H2/N2 ratio,mol/mol,2.5,3.5,analyzer,IND,,NODE-C,240.0,0.3,60.0,300.0
+AI-102,Makeup gas inerts (CH4 + Ar),mol%,0.0,2.0,analyzer,IND,,NODE-C,240.0,0.3,60.0,300.0
+AI-103,Makeup gas oxygenates (CO + CO2),ppm,0.0,50.0,analyzer,IND,,NODE-C,240.0,0.3,60.0,300.0
+JI-101,Makeup gas compressor power,kW,0.0,30000.0,power,IND,,NODE-C,0.0,0.4,2.0,10.0
+SIC-201.PV,Recycle compressor speed,rpm,0.0,12000.0,speed,PV,SIC-201,NODE-C,0.0,0.1,1.0,10.0
+SIC-201.SP,Recycle compressor speed setpoint,rpm,0.0,12000.0,status,SP,SIC-201,NODE-C,0.0,0.0,0.0,10.0
+FI-201,Converter feed flow,t/h,0.0,600.0,flow,IND,,NODE-C,0.0,0.4,2.0,10.0
+PI-201,Converter inlet pressure,barg,0.0,300.0,pressure,IND,,NODE-C,0.0,0.2,1.5,10.0
+JI-201,Recycle compressor power,kW,0.0,5000.0,power,IND,,NODE-C,0.0,0.4,2.0,10.0
+TI-300,Converter feed (quench gas) temperature,degC,0.0,400.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-301,Preheater H-502 cold outlet temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TIC-301.PV,Bed 1 inlet temperature,degC,0.0,600.0,temperature,PV,TIC-301,NODE-A,0.0,0.1,30.0,10.0
+TIC-301.SP,Bed 1 inlet temperature setpoint,degC,0.0,600.0,status,SP,TIC-301,NODE-A,0.0,0.0,0.0,10.0
+TIC-301.OP,Quench 1 valve TV-301 demand,%,0.0,100.0,valve,OP,TIC-301,NODE-A,0.0,0.2,3.0,10.0
+TIC-301.MODE,"TIC-301 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,TIC-301,NODE-A,0.0,0.0,0.0,10.0
+TV-301.POS,Quench 1 valve position,%,0.0,100.0,valve,IND,,NODE-A,0.0,0.2,3.0,10.0
+TI-311,Bed 1 middle temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-312,Bed 1 outlet temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TIC-302.PV,Bed 2 inlet temperature,degC,0.0,600.0,temperature,PV,TIC-302,NODE-A,0.0,0.1,30.0,10.0
+TIC-302.SP,Bed 2 inlet temperature setpoint,degC,0.0,600.0,status,SP,TIC-302,NODE-A,0.0,0.0,0.0,10.0
+TIC-302.OP,Quench 2 valve TV-302 demand,%,0.0,100.0,valve,OP,TIC-302,NODE-A,0.0,0.2,3.0,10.0
+TIC-302.MODE,"TIC-302 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,TIC-302,NODE-A,0.0,0.0,0.0,10.0
+TV-302.POS,Quench 2 valve position,%,0.0,100.0,valve,IND,,NODE-A,0.0,0.2,3.0,10.0
+TI-321,Bed 2 middle temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-322,Bed 2 outlet temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TIC-303.PV,Bed 3 inlet temperature,degC,0.0,600.0,temperature,PV,TIC-303,NODE-A,0.0,0.1,30.0,10.0
+TIC-303.SP,Bed 3 inlet temperature setpoint,degC,0.0,600.0,status,SP,TIC-303,NODE-A,0.0,0.0,0.0,10.0
+TIC-303.OP,Quench 3 valve TV-303 demand,%,0.0,100.0,valve,OP,TIC-303,NODE-A,0.0,0.2,3.0,10.0
+TIC-303.MODE,"TIC-303 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,TIC-303,NODE-A,0.0,0.0,0.0,10.0
+TV-303.POS,Quench 3 valve position,%,0.0,100.0,valve,IND,,NODE-A,0.0,0.2,3.0,10.0
+TI-331,Bed 3 middle temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+TI-332,Converter outlet temperature,degC,0.0,600.0,temperature,IND,,NODE-A,0.0,0.1,30.0,10.0
+AI-301,Converter outlet NH3,mol%,0.0,40.0,analyzer,IND,,NODE-A,240.0,0.3,60.0,300.0
+TI-401,Preheater H-502 hot outlet temperature,degC,0.0,600.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+TI-402,Steam generator H-501 gas outlet temperature,degC,0.0,600.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+FI-401,LP steam generated in H-501,t/h,0.0,100.0,flow,IND,,NODE-B,0.0,0.4,2.0,10.0
+TI-403,Interchanger hot outlet temperature,degC,0.0,400.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+TI-404,Water cooler H-583 gas outlet temperature,degC,0.0,100.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+TI-405,Cooling water supply temperature,degC,0.0,60.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+TI-406,Cooling water return temperature,degC,0.0,120.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+PI-501,Separator V-502 pressure,barg,0.0,300.0,pressure,IND,,NODE-B,0.0,0.2,1.5,10.0
+TI-501,Separator V-502 temperature,degC,0.0,100.0,temperature,IND,,NODE-B,0.0,0.1,30.0,10.0
+LIC-501.PV,Separator V-502 level,%,0.0,100.0,level,PV,LIC-501,NODE-B,0.0,0.3,8.0,10.0
+LIC-501.SP,Separator V-502 level setpoint,%,0.0,100.0,status,SP,LIC-501,NODE-B,0.0,0.0,0.0,10.0
+LIC-501.OP,Product valve LV-501 demand,%,0.0,100.0,valve,OP,LIC-501,NODE-B,0.0,0.2,3.0,10.0
+LIC-501.MODE,"LIC-501 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,LIC-501,NODE-B,0.0,0.0,0.0,10.0
+LV-501.POS,Product valve position,%,0.0,100.0,valve,IND,,NODE-B,0.0,0.2,3.0,10.0
+FI-502,Liquid ammonia product flow,t/h,0.0,120.0,flow,IND,,NODE-B,30.0,0.4,2.0,10.0
+FIC-503.PV,Purge gas flow,kg/h,0.0,200.0,flow,PV,FIC-503,NODE-B,0.0,0.4,2.0,10.0
+FIC-503.SP,Purge gas flow setpoint,kg/h,0.0,200.0,status,SP,FIC-503,NODE-B,0.0,0.0,0.0,10.0
+FIC-503.OP,Purge valve FV-503 demand,%,0.0,100.0,valve,OP,FIC-503,NODE-B,0.0,0.2,3.0,10.0
+FIC-503.MODE,"FIC-503 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,FIC-503,NODE-B,0.0,0.0,0.0,10.0
+AI-501,Loop gas inerts (CH4 + Ar),mol%,0.0,15.0,analyzer,IND,,NODE-B,240.0,0.3,60.0,300.0
+AIC-502.PV,Loop gas H2/N2 ratio,mol/mol,2.0,4.5,analyzer,PV,AIC-502,NODE-B,240.0,0.3,60.0,300.0
+AIC-502.SP,Loop gas H2/N2 ratio setpoint,mol/mol,2.0,4.5,status,SP,AIC-502,NODE-B,0.0,0.0,0.0,10.0
+AIC-502.OP,Makeup H2/N2 trim to front end,%,0.0,100.0,valve,OP,AIC-502,NODE-B,0.0,0.2,3.0,10.0
+AIC-502.MODE,"AIC-502 mode (0 MAN, 1 AUTO)",-,0.0,1.0,status,MODE,AIC-502,NODE-B,0.0,0.0,0.0,10.0
+AI-503,Loop gas NH3,mol%,0.0,20.0,analyzer,IND,,NODE-B,240.0,0.3,60.0,300.0

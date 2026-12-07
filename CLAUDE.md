@@ -50,6 +50,10 @@ Only one session changes a shared contract at a time. Other branches rebase afte
 
 Python 3.12+, Pydantic, FastAPI, Postgres with TimescaleDB and pgvector (graph in Postgres tables), NetworkX (read-only snapshots), Next.js front end, Docker Compose. LLM: Claude via the Anthropic Python SDK; agents on `claude-opus-5-5`, loop run in our agent service (tool runner, not Managed Agents); docgen via the Message Batches API. Auth via a hosted provider (Auth0 or Clerk, decided at the web milestone).
 
+## Simulator upgrades
+
+The pack pins simulator releases in `pack.yaml` (`simulator:`) and keeps a snapshot of each plant's `tags.csv` in `tests/fixtures/simulator/<release>/`. To upgrade: new releases tagged in ProcessSimulator, demo runs regenerated there, update `simulator:` and the snapshots, run `tests/test_simulator_contract.py` and the validator, apply tag renames or additions across registry, failure modes, KPIs and documents, rebuild the site and run the full suite with the runs present, then merge. See DECISIONS.md, 2026-12-07.
+
 ## Commands
 
 See `README.md`. Tests: `docker compose up -d db && .venv/bin/python -m pytest -q` (set `PLANTMIND_AMM_RUN` to a ProcessSimulator run folder for the slice tests). Validate a pack: `python -m shared.packs validate packs/<pack>`.

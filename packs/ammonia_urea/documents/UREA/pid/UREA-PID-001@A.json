@@ -360,6 +360,19 @@
    "description": "NH3 storage inventory"
   },
   {
+   "id": "FI-105",
+   "tags": [
+    "FI-105"
+   ],
+   "on": [
+    "T-100"
+   ],
+   "x": 50.0,
+   "y": 640.0,
+   "readback": false,
+   "description": "NH3 export from storage to ships"
+  },
+  {
    "id": "FIC-102",
    "tags": [
     "FIC-102.MODE",
