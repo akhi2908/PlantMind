@@ -2,6 +2,41 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-07: PROPOSED, for review: one live plant; sessions become a time machine (contract v2)
+
+**Status.** Proposed, not built. No code changes until AJ approves. Source: `docs/requests/recommended-changes.md` part 2 and ProcessSimulator's `docs/live-mode.md`.
+
+**Context.** ProcessSimulator now has live mode: one site running in real time with 6 months of history from its first start, random faults, and setpoint changes accepted through an inbox. Its contract: timestamps are real UTC, nothing exists after the store's `meta.now`, and readers may replay any past time but never pass `now`.
+
+**Proposal.**
+1. **One live plant, shared by every visitor.** The demo is the always-running site. A visitor sees the plant as it is now; coming back days later, they see what happened meanwhile and what the agents did.
+2. **Clock modes.** A session's clock is either `live` (follows `now`, capped at the data's latest time) or `replay` (today's anchored clock with play, speed and jump, capped at the same latest time). New sessions start in `live`. "Rewind to the showcase fault" switches to `replay`; "back to live" switches back. For batch runs (tests, CI, offline demos) the latest time is the run's end, so both modes work unchanged on batch data.
+3. **Plant records are shared.** Cases, findings, work orders, proposals and approvals written by agents running unattended on the live plant have no `session_id`, like analytics alerts. `session_id` stays only on chat history, a visitor's private notes and anything an agent writes while answering one visitor's chat. A replaying visitor sees shared records as of their clock (the graph's as-of view already does this by event time).
+4. **Who does what.**
+   - Visitors (any login): watch, use the time machine, and chat with agents within a per-user daily cap. A visitor's chat may ask an agent to draft a proposal; it is tagged with the visitor and still needs an approver.
+   - Approvers (AJ and the team, a role in the auth provider): approve or reject proposals.
+   - Proposals nobody handles expire after 24 h of plant time (status `expired`), so stale setpoint changes are never applied late.
+5. **Approved changes are applied** (with part 4): an approved setpoint, mode or output change goes to the simulator through an inbox over `approvals.py` and appears in the journal under the approver's name. `UREA:FIC-102.SP` and other cascade-driven setpoints are refused at proposal time (pack rule).
+6. **Batch stays.** `open_run`, the one-time shift for batch runs, and today's tests stay. Live data is not shifted.
+
+**Contract change (v2: shared agent records change `session_id` semantics, so not additive).**
+- `plant_clock`: add `mode` (`live` | `replay`); `sim_end` becomes "the data's latest time" read from a site clock row (`site_clock.now`, written by the ingest path: run end for batch, `now_ms` for live), not a fixed column.
+- Records: agent-written cases, findings, work orders and proposals get `session_id` NULL; chat and notes keep it. Proposals gain `status` (`pending`, `approved`, `rejected`, `expired`, `applied`), `requested_by`, `approved_by`, `expires_at`, `applied_at`.
+- Ingest: a live path beside `open_run` (the simulator's writer interface into TimescaleDB), designed in part 4. Contract 4 gains it; `open_run` is unchanged.
+- Agent API: session creation takes a mode; a `/clock/live` and `/clock/replay` pair; approvals need the approver role.
+
+**Replaces or changes.**
+- "Per-user sessions for self-serve" (2026-12-03): per-user clocks stay, as a time machine; the private layer shrinks to chat and notes; one shared story instead of a story replayed per visitor.
+- "Time series in TimescaleDB with a demo clock": no time shift for live data; the clock caps at the site's latest time, not a run end.
+- "Agents are advisory until live mode": ends once part 4's inbox is built; until then approved setpoints stay logged only.
+- "Upstream requests": live mode, multi-year runs and fault generation are built; the list is cleared.
+
+**Open questions, with my recommendations.**
+- *One shared plant for every customer, or one each?* Recommend one shared plant for the demo: a plant per customer means a simulator, 1.4 GB of history and an agent budget each. Keep `site` in the schema so a second site is possible later.
+- *Can visitors only watch, or ask and propose?* Recommend ask and draft proposals (chat under a per-user daily cap), with approval reserved to approvers. Watching only would hide demo moments 2 and 3.
+- *Agent budget.* Unattended agents need a daily plant budget (part 4, item 9). Suggest $3 a day to start, separate from per-user chat caps.
+
+**Order.** On approval: the contract change (clock modes, shared records, proposal fields) as one small PR tagged `contracts-v2`, then tracks D, E and F on batch data with the new clock, then part 4.
 ## 2026-12-07: Simulator pinned to the live-mode release; FI-105 added
 
 **Context.** ProcessSimulator released `plantsim-v0.4.0`, `ammsim-v0.3.0` and `ureasim-v0.2.0` (live mode) and regenerated the demo runs. UreaSim adds `UREA:FI-105`, NH3 export from T-100 to ships (UreaSim ADR 0014). The ammonia run is byte-identical; the urea run has a new noise realization and spike artifacts on different tags, with the same faults.
