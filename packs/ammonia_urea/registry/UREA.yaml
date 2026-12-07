@@ -52,11 +52,13 @@ units:
     criticality: medium
     tags:
     - FI-104
+    - FI-105
     - LI-100
     sources:
     - seed:T-100
     - tags:LI-100
     - tags:FI-104
+    - tags:FI-105
     - doc:PROCESS_DESCRIPTION.md#Feeds
   - id: FV-102
     name: Fresh NH3 control valve (FIC-102)

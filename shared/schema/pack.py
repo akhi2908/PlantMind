@@ -52,12 +52,20 @@ class FeedSpec(_Strict):
     to_equipment: str | None = None
 
 
+class SimulatorPin(_Strict):
+    """The simulator releases this pack was checked against. A snapshot of each plant's tags.csv from those releases
+    sits in tests/fixtures/simulator/<release>/, and a contract test holds the pack to it."""
+    core: str = Field(description="Release tag of the shared simulator core")
+    plants: dict[str, str] = Field(description="Plant code -> release tag of that plant's simulator")
+
+
 class PackManifest(_Strict):
     name: str
     title: str
     site: SiteSpec
     plants: list[PlantSpec]
     feeds: list[FeedSpec] = Field(default_factory=list)
+    simulator: SimulatorPin | None = None
 
 
 # ---------- registry/<PLANT>.yaml ----------
