@@ -2,9 +2,9 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
-## 2026-12-07: PROPOSED, for review: one live plant; sessions become a time machine (contract v2)
+## 2026-12-07: One live plant; sessions become a time machine (contract v2)
 
-**Status.** Proposed, not built. No code changes until AJ approves. Source: `docs/requests/recommended-changes.md` part 2 and ProcessSimulator's `docs/live-mode.md`.
+**Status.** Approved by AJ on 2026-12-07, including the recommendations under Open questions (one shared plant; visitors ask and draft proposals, approvers approve; $3 a day plant agent budget). Not built yet. Source: `docs/requests/recommended-changes.md` part 2 and ProcessSimulator's `docs/live-mode.md`.
 
 **Context.** ProcessSimulator now has live mode: one site running in real time with 6 months of history from its first start, random faults, and setpoint changes accepted through an inbox. Its contract: timestamps are real UTC, nothing exists after the store's `meta.now`, and readers may replay any past time but never pass `now`.
 
@@ -31,7 +31,7 @@ Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to Pro
 - "Agents are advisory until live mode": ends once part 4's inbox is built; until then approved setpoints stay logged only.
 - "Upstream requests": live mode, multi-year runs and fault generation are built; the list is cleared.
 
-**Open questions, with my recommendations.**
+**Open questions, answered (recommendations approved).**
 - *One shared plant for every customer, or one each?* Recommend one shared plant for the demo: a plant per customer means a simulator, 1.4 GB of history and an agent budget each. Keep `site` in the schema so a second site is possible later.
 - *Can visitors only watch, or ask and propose?* Recommend ask and draft proposals (chat under a per-user daily cap), with approval reserved to approvers. Watching only would hide demo moments 2 and 3.
 - *Agent budget.* Unattended agents need a daily plant budget (part 4, item 9). Suggest $3 a day to start, separate from per-user chat caps.

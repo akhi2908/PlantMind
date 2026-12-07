@@ -9,7 +9,7 @@ Contracts are locked at tag `contracts-v1`. Read `docs/PLAN.md`, `CLAUDE.md` and
 | B. Data + analytics | [B.md](B.md) | `track/b-analytics` | `plantmind_b` |
 | C. Static docgen | [C.md](C.md) | `track/c-docgen` | `plantmind_c` |
 
-Phase 2 (briefs drafted 2026-12-07; D and E wait for the part 2 decision in DECISIONS.md):
+Phase 2 (briefs drafted 2026-12-07; part 2 approved; D and E wait for the `contracts-v2` PR):
 
 | Track | Brief | Branch | Database |
 | --- | --- | --- | --- |
