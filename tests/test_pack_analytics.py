@@ -62,9 +62,10 @@ def test_validator_checks_operating_states(tmp_path):
     state = {"id": "s1", "name": "State", "when": {"tag": tag, "above": 1}, "explains": [tag, "NOPE-9"]}
     bad = _pack_with(tmp_path, {"plants": {plant: {"operating_states": [state, state]},
                                            "XX": {}}})
-    errors = validate_pack(bad).errors
+    rep = validate_pack(bad)
+    errors = rep.errors
+    assert rep.warnings == ["analytics: settings for plant XX, which the pack does not list"], rep.warnings
     assert sorted(errors) == sorted([
-        "analytics: unknown plant XX",
         f"analytics: {plant}: duplicate operating state s1",
         f"analytics: {plant}: operating state s1 names unknown tag NOPE-9",
         f"analytics: {plant}: operating state s1 names unknown tag NOPE-9",

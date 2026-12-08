@@ -251,7 +251,7 @@ def _validate_analytics(pack, codes, tags_by_plant, simulator_tags, rep) -> None
     a = pack.manifest.analytics
     for code, settings in a.plants.items():
         if code not in codes:
-            rep.errors.append(f"analytics: unknown plant {code}")
+            rep.warnings.append(f"analytics: settings for plant {code}, which the pack does not list")
             continue
         seen = set()
         for st in settings.operating_states:

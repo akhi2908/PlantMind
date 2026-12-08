@@ -16,7 +16,7 @@ Per plant, `operating_states` list known normal behaviour: a condition on one ta
 `hold` after it ends, and the tags it `explains`. An alert whose tags are all explained by a state that holds at
 its start (or ended less than `hold` before) is an `expected_response` with an `explained_by` edge to the
 condition tag, kind `operating_state` (new edge-props kind, documented in `shared/schema/edges.py`; no new
-`AlertExplanation` value). The validator checks plants and tags.
+`AlertExplanation` value). The validator checks tags (and warns about settings for a plant the pack does not list).
 
 **Consequences.** Plant-specific tuning and normal-operation rules leave core code. Analytics read the pack through
 `shared.packs`; the core still names no tag.
