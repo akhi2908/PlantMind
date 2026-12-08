@@ -13,7 +13,8 @@ export PLANTMIND_AMM_RUN=../ProcessSimulator/AmmoniaSim/runs/demo   # a ProcessS
 .venv/bin/python -m simulator_service.writer packs/ammonia_urea      # load the run, shifted to today
 .venv/bin/python -m knowledge.ingest.registry packs/ammonia_urea     # registry + failure modes -> graph
 .venv/bin/python -m knowledge.ingest.documents packs/ammonia_urea    # committed documents -> graph + chunks
-.venv/bin/python -m analytics.run packs/ammonia_urea               # alerts and cases -> graph
+.venv/bin/python -m analytics.run packs/ammonia_urea                # alerts and cases -> graph
+.venv/bin/python -m docgen.events write packs/ammonia_urea         # work orders, shift logs -> graph + search
 export ANTHROPIC_API_KEY=...                                         # for the chat panel
 .venv/bin/uvicorn agents.api:app --port 8000                         # open http://localhost:8000
 ```

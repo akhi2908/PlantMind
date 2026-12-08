@@ -1,0 +1,33 @@
+# Event-driven records for this pack (read by docgen/events/): work orders from cases, shift logs from operator
+# actions, alerts and work-order activity. The code is generic; site practice (shift pattern, crews, response times,
+# costs) lives here. Never reads key/ or scenarios: records follow only what the analytics found.
+llm:
+  model: claude-opus-5-5
+  effort: low
+  max_tokens: 8000
+
+shifts:
+  start: "06:00"            # first shift of the day starts at this plant time (UTC)
+  length: 12h
+  names: [Day, Night]
+  # Crews rotate 2 days, 2 nights, 4 off: crew of day d, shift s is crews[(d // 2 + 2 * s) % 4] (simple rotation).
+  crews: [A, B, C, D]
+
+work_orders:
+  raise_after: 2h           # planner raises the work order this long after the case opens
+  close_after: 4h           # technician closes it this long after the case closes (signal back to normal)
+  no_fault_found_shorter_than: 12h   # a case that closed this quickly is closed "no fault found"
+  labour_rate: 95           # USD per technician hour
+  hours:                    # technician hours by outcome and priority
+    repair: {low: 6, medium: 12, high: 24, critical: 36}
+    no_fault_found: {low: 2, medium: 3, high: 4, critical: 4}
+  priority_by_criticality: {low: low, medium: medium, high: high}
+  crafts:                   # who works on it, by equipment class (default: mechanical)
+    control_valve: Instrument
+    instrument: Instrument
+    default: Mechanical
+
+roles:
+  operator: Panel operator
+  supervisor: Shift supervisor
+  planner: Maintenance planner

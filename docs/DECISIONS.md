@@ -2,6 +2,37 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Event-driven records (track F)
+
+**Decision.** `docgen/events/` writes work orders and shift logs from what happened up to a given plant time
+(`--until`, default the data's latest time), read only through the data layer: cases and alerts from a graph view
+capped at that time (so a future `closed_at` or `cleared_at` is masked), operator actions from the read API with the
+analytics' cascade filter (`analytics.explain.operator_actions`, reused rather than copied). Settings and prompts are
+pack config (`docgen/records.yaml`, `prompts/records_system.md`, `work_order_request.md`, `work_order_report.md`,
+`shift_log.md`).
+- **Work orders:** one per case, raised 2 h after it opens, targeting the equipment the suspected failure mode
+  affects. Closed 4 h after the case closes (the signal returned to normal). Without the key the records can only
+  confirm what the analytics suspected or find nothing: a case that closed within 12 h is "no fault found", others
+  are repaired. Hours and cost come from pack tables (by outcome and priority, times a labour rate).
+- **Shift logs:** one per plant per 12 h shift (06:00 and 18:00, crews A-D), listing operator actions, alarms
+  raised and cleared and work-order activity. Busy shifts get an LLM-written handover; quiet shifts a fixed short
+  note. Logs report what operators see, never causes.
+- **Graph and search:** work order node `wo:WO-…` (`spawned` from its case, `targets` its equipment, `source=human`,
+  actor `records:<pack>`); documents `doc:<PLANT>:WO-…@A` (request, dated when raised), `doc:<PLANT>:WO-…-CR@A`
+  (completion report with findings, hours, cost, dated when closed) and `doc:<PLANT>:LOG-<yyyymmdd>-<SHIFT>@A`
+  (dated at shift end), chunked and embedded like other documents, so the clock reveals each at its date.
+- **Findings and cost stay off the work order node** (`finding`, `cost` are left empty, no `found` edge): the graph
+  view masks only time-valued props, so they would show before the job was done. They are in the completion
+  report. *Request to the contract owner:* mask `finding` and `cost` (and `found` edges) until `closed_at` passes;
+  then the writer can fill them.
+- **Bodies are generated once and committed** (`documents/<PLANT>/records/raw/<key>.md`) under the `docgen` budget
+  (Batches API, Opus 5.5, effort low). Keys are minutes or days from the start of the data, never dates, and bodies
+  carry clock times only, so reloading the same runs on another day reuses them; headers with dates and record
+  numbers are added by code at write time.
+- **Incremental:** running again with a later `--until` adds only new records and closes work orders whose cases
+  have closed since (`tests/test_records_site.py` checks that three incremental runs equal one run). For the live
+  plant, `generate` then `write` on a schedule (part 4).
+
 ## 2026-12-08: An operator change left in force stops explaining after 24 h (track F)
 
 **Context.** Rule A labelled any alert on equipment whose setpoint or mode was changed and left changed as an
