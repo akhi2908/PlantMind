@@ -38,12 +38,13 @@ def page() -> FileResponse:
 class NewSession(BaseModel):
     user_id: str = "demo"
     speed: float = 600.0
+    mode: Literal["live", "replay"] = "live"
 
 
 @app.post("/api/sessions")
 def new_session(body: NewSession) -> dict[str, Any]:
     with connect() as conn:
-        sid = clock.create_session(conn, body.user_id, speed=body.speed)
+        sid = clock.create_session(conn, body.user_id, speed=body.speed, mode=body.mode)
         return {"session_id": sid, **clock.state(conn, sid)}
 
 
@@ -57,7 +58,7 @@ def get_clock(sid: str) -> dict[str, Any]:
 
 
 class ClockAction(BaseModel):
-    action: Literal["play", "pause", "speed", "seek", "next_alert"]
+    action: Literal["live", "replay", "play", "pause", "speed", "seek", "next_alert"]
     speed: float | None = None
     time: datetime | None = None
 
@@ -66,7 +67,11 @@ class ClockAction(BaseModel):
 def set_clock(sid: str, body: ClockAction) -> dict[str, Any]:
     with connect() as conn:
         _ctx(conn, sid)
-        if body.action == "play":
+        if body.action == "live":
+            clock.go_live(conn, sid)
+        elif body.action == "replay":
+            clock.replay(conn, sid)
+        elif body.action == "play":
             clock.play(conn, sid)
         elif body.action == "pause":
             clock.pause(conn, sid)

@@ -66,7 +66,7 @@ def test_agent_tools_respect_the_clock(conn, amm_run):
     g = PostgresGraph(conn)
     ingest_pack(g, pack, tag_specs(pack, run.tags))
     analytics_run.run(conn, g, "AMM")
-    sid = clock.create_session(conn, "t", playing=False)
+    sid = clock.create_session(conn, "t", playing=False, mode="replay")
     ctx = core.ToolContext(conn, sid)
 
     assert core.find_alerts(ctx, FindAlertsInput(hours_back=24 * 60)).alerts == []    # clock at run start

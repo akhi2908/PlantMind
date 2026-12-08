@@ -79,7 +79,7 @@ async function ensureSession() {
   sid = state.session_id; localStorage.setItem("pm_session", sid);
 }
 async function clockAction(body) { state = await api(`/api/sessions/${sid}/clock`, {method:"POST", body:JSON.stringify(body)}); renderClock(); refresh(); }
-function renderClock() { $("clock").textContent = fmt(state.now) + " UTC"; $("play").textContent = state.playing ? "Pause" : "Play"; $("speed").value = String(state.speed); }
+function renderClock() { $("clock").textContent = fmt(state.now) + " UTC" + (state.mode === "live" ? " (live)" : ""); $("play").textContent = state.playing ? "Pause" : "Play"; $("speed").value = String(state.speed); }
 
 async function loadTags() {
   const tags = await api(`/api/sessions/${sid}/tags`);

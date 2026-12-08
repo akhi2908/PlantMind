@@ -1,11 +1,11 @@
 # Track D: agents
 
-**Status:** waits for the contract PR implementing the part 2 decision (DECISIONS.md, 2026-12-07) (`contracts-v2`).
+**Status:** ready once `contracts-v2` is merged (DECISIONS.md, 2026-12-07 and 2026-12-08).
 Runs after E and F have started.
 
 **Owns:** `agents/` (tools, agent loop, roster, approvals). **Contract owner for:** agent tool schemas
 (`agents/tools/spec.py`) and proposal records. **LLM budget:** per-user daily chat cap and a daily plant budget for
-unattended agents ($3 a day for the plant, approved; per-user cap to set).
+unattended agents ($3 a day for the plant and $2 per user per day for chat, both approved).
 
 ## Goal
 

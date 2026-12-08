@@ -1,6 +1,6 @@
 # Track E: web
 
-**Status:** starts after the `contracts-v2` PR (part 2). Can start the shell and login before it.
+**Status:** ready once `contracts-v2` is merged. Needs the login provider decided first.
 
 **Owns:** `web/` (Next.js) and read-only endpoints added to `agents/api.py`. Chat, approvals logic and the agent
 roster belong to D. **LLM budget:** none of its own; chat runs on D's per-user cap.
