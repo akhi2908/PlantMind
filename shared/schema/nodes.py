@@ -6,8 +6,9 @@ props model of its type (`PROPS_MODEL`). Pack-specific extras go in `attributes`
 - `event_time` is plant time (the demo clock), required for records that happen at a moment (alerts, cases,
   work orders, proposals) and optional for documents. The read API hides nodes whose event_time is after the
   session's clock. Static nodes (assets, failure modes) have none.
-- `session_id` marks records private to one user session. Records written by an agent or a user must carry
-  one; shared records (pack data, analytics output, generated history) must not.
+- `session_id` marks records private to one user session (contracts-v2). Plant records written by agents or users
+  (cases, work orders, proposals) are shared by default (no session_id), like analytics output; one may carry a
+  session_id when it belongs to one visitor's conversation. Records written by anything else never carry one.
 """
 from __future__ import annotations
 
@@ -187,6 +188,8 @@ class ProposalStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
+    EXPIRED = "expired"        # nobody decided before expires_at
+    APPLIED = "applied"        # an approved change was sent to the plant (live mode)
 
 
 class ProposalProps(_Props):
@@ -196,8 +199,11 @@ class ProposalProps(_Props):
     status: ProposalStatus = ProposalStatus.PENDING
     payload: dict[str, Any] = Field(default_factory=dict, description="e.g. {'tag': ..., 'value': ...}")
     estimated_cost: float | None = None
-    decided_by: str | None = None
+    requested_by: str | None = Field(default=None, description="Agent or user who asked for it, e.g. user:<id>")
+    decided_by: str | None = Field(default=None, description="Approver (or rejecter): a user with the approver role")
     decided_at: datetime | None = None
+    expires_at: datetime | None = Field(default=None, description="Plant time after which a pending proposal expires")
+    applied_at: datetime | None = None
 
 
 class SparePartProps(_Props):
@@ -255,8 +261,6 @@ class Node(BaseModel):
         if written_by_session_actor(self.provenance):
             if self.type not in SESSION_ALLOWED:
                 raise ValueError(f"agents and users may not write {self.type} nodes")
-            if self.session_id is None:
-                raise ValueError("records written by an agent or user need a session_id")
         elif self.session_id is not None:
             raise ValueError("only agent- or user-written records carry a session_id")
         return self

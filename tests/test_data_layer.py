@@ -29,7 +29,7 @@ def test_load_shifts_to_demo_start(loaded):
 
 
 def test_clock_controls(loaded):
-    sid = clock.create_session(loaded, "u1", speed=0, playing=False)
+    sid = clock.create_session(loaded, "u1", speed=0, playing=False, mode="replay")
     start, end = clock.run_window(loaded)
     assert clock.now(loaded, sid) == start
     clock.seek(loaded, sid, start + timedelta(hours=10))
@@ -43,7 +43,7 @@ def test_clock_controls(loaded):
 
 
 def test_reads_never_pass_the_clock(loaded):
-    sid = clock.create_session(loaded, "u1", playing=False)
+    sid = clock.create_session(loaded, "u1", playing=False, mode="replay")
     start, _ = clock.run_window(loaded)
     cap = start + timedelta(hours=12)
     clock.seek(loaded, sid, cap)
@@ -87,8 +87,8 @@ def test_graph_visibility_by_clock_and_session(loaded):
                        props={"severity": "medium", "detector": "t", "message": "m",
                               "cleared_at": (start + timedelta(hours=9)).isoformat()}))
     g.add_edge(Edge(src=aid, dst="eq:TST:E-1", type=EdgeType.RAISED_FOR, provenance=a))
-    s1 = clock.create_session(loaded, "u1", playing=False)
-    s2 = clock.create_session(loaded, "u2", playing=False)
+    s1 = clock.create_session(loaded, "u1", playing=False, mode="replay")
+    s2 = clock.create_session(loaded, "u2", playing=False, mode="replay")
     cid = g.next_record_id(NodeType.CASE)
     g.upsert_node(Node(id=cid, type=NodeType.CASE, provenance=from_agent("x", 0.6), session_id=s1,
                        event_time=start + timedelta(hours=1), props={"title": "agent case"}))
@@ -112,3 +112,60 @@ def test_record_ids_are_sequential(conn):
     g = PostgresGraph(conn)
     assert g.next_record_id(NodeType.ALERT) == "alert:ALR-000001"
     assert g.next_record_id(NodeType.ALERT) == "alert:ALR-000002"
+
+
+# ---------- contracts-v2: live and replay clocks, shared agent records ----------
+
+def test_live_clock_follows_latest_data(loaded):
+    start, end = clock.run_window(loaded)                       # the demo run lies in the past
+    sid = clock.create_session(loaded, "u1")                    # live by default
+    st = clock.state(loaded, sid)
+    assert st["mode"] == "live" and st["now"] == end and st["behind_live_s"] == 0
+    # new data moves the cap: a live clock follows it, never past the wall clock
+    loaded.execute("UPDATE runs SET end_ts = now() + interval '10 days'")
+    t = clock.now(loaded, sid)
+    assert abs((t - datetime.now(timezone.utc)).total_seconds()) < 60
+
+
+def test_replay_and_back_to_live(loaded):
+    start, end = clock.run_window(loaded)
+    sid = clock.create_session(loaded, "u1", playing=False)     # live; replay starts paused
+    clock.seek(loaded, sid, start + timedelta(hours=3))         # rewinding switches to replay
+    st = clock.state(loaded, sid)
+    assert st["mode"] == "replay" and st["now"] == start + timedelta(hours=3)
+    assert st["behind_live_s"] == pytest.approx((end - start - timedelta(hours=3)).total_seconds())
+    clock.seek(loaded, sid, end + timedelta(days=3))            # never past the data's latest time
+    assert clock.now(loaded, sid) == end
+    clock.go_live(loaded, sid)
+    assert clock.state(loaded, sid)["mode"] == "live" and clock.now(loaded, sid) == end
+    clock.pause(loaded, sid)                                    # any control enters replay at the current time
+    assert clock.state(loaded, sid)["mode"] == "replay" and clock.now(loaded, sid) == end
+
+
+def test_agent_records_are_shared(loaded):
+    g = PostgresGraph(loaded)
+    start, _ = clock.run_window(loaded)
+    s1 = clock.create_session(loaded, "u1", playing=False, mode="replay")
+    s2 = clock.create_session(loaded, "u2", playing=False, mode="replay")
+    shared = g.next_record_id(NodeType.CASE)
+    g.upsert_node(Node(id=shared, type=NodeType.CASE, provenance=from_agent("reliability", 0.7),
+                       event_time=start + timedelta(hours=1), props={"title": "shared"}))
+    private = g.next_record_id(NodeType.PROPOSAL)
+    g.upsert_node(Node(id=private, type=NodeType.PROPOSAL, provenance=from_agent("chat", 0.7), session_id=s1,
+                       event_time=start + timedelta(hours=1),
+                       props={"kind": "work_order", "title": "t", "reason": "r", "requested_by": "user:u1"}))
+    for s in (s1, s2):
+        clock.seek(loaded, s, start + timedelta(hours=2))
+    v1, v2 = g.view(session_id=s1), g.view(session_id=s2)
+    assert v1.get_node(shared) and v2.get_node(shared)          # every visitor sees the agents' plant records
+    assert v1.get_node(private) and v2.get_node(private) is None
+    clock.seek(loaded, s2, start)                               # replaying before it: not there yet
+    assert v2.get_node(shared) is None
+
+
+def test_chat_history_is_per_session(loaded):
+    sid = clock.create_session(loaded, "u1")
+    loaded.execute("INSERT INTO chat_messages (session_id, plant_time, role, content) VALUES (%s, %s, 'user', %s)",
+                   (sid, clock.now(loaded, sid), '{"text": "hi"}'))
+    loaded.execute("DELETE FROM plant_clock WHERE session_id = %s", (sid,))
+    assert loaded.execute("SELECT count(*) AS n FROM chat_messages").fetchone()["n"] == 0

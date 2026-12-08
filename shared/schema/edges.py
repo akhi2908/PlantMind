@@ -87,8 +87,6 @@ class Edge(BaseModel):
         pair = (node_type_of(self.src), node_type_of(self.dst))
         if pair not in EDGE_ENDPOINTS[self.type]:
             raise ValueError(f"{self.type} edge cannot connect {pair[0]} to {pair[1]}")
-        if written_by_session_actor(self.provenance) and self.session_id is None:
-            raise ValueError("edges written by an agent or user need a session_id")
         if not written_by_session_actor(self.provenance) and self.session_id is not None:
             raise ValueError("only agent- or user-written edges carry a session_id")
         return self

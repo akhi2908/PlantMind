@@ -2,6 +2,16 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: contracts-v2 built (tag `contracts-v2`)
+
+Implements the 2026-12-07 live-plant decision. Simpler choices than the proposal, same behaviour:
+- **Data's latest time** is `min(runs.end_ts)` over plants, read at query time, rather than a new `site_clock` table. Batch loads set it to the run end; the live ingest path (part 4) moves `end_ts` forward. `plant_clock` loses its fixed `sim_start`/`sim_end` copies and gains `mode` (`live` default, `replay`).
+- **Clock API:** `create_session(..., mode="live")`, `go_live`, `replay`; `play`, `pause`, `set_speed` and `seek` switch to replay at the current time. `state()` adds `mode`, `live_time` and `behind_live_s`. HTTP: actions `live` and `replay` on the existing clock endpoint instead of separate routes; `POST /api/sessions` takes `mode`.
+- **Shared records:** agent- and user-written nodes and edges no longer need a `session_id` (they may carry one for a private conversation); analytics, pack and other writers still must not. The type limits are unchanged (agents and users write cases, work orders, proposals).
+- **Proposals:** statuses add `expired` and `applied`; props add `requested_by`, `expires_at`, `applied_at`. `decided_by`/`decided_at` hold the approver or rejecter (no separate `approved_by`). Expiry (24 h of plant time) and the approver-role check are enforced in `agents/approvals.py` (track D).
+- **Chat history:** new `chat_messages` table, per session, deleted with the session.
+- **Caps approved by AJ:** F $10 (docgen budget), $2 per user per day for chat, $3 a day for unattended plant agents. Login provider still open (recommended Clerk).
+
 ## 2026-12-07: One live plant; sessions become a time machine (contract v2)
 
 **Status.** Approved by AJ on 2026-12-07, including the recommendations under Open questions (one shared plant; visitors ask and draft proposals, approvers approve; $3 a day plant agent budget). Not built yet. Source: `docs/requests/recommended-changes.md` part 2 and ProcessSimulator's `docs/live-mode.md`.

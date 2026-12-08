@@ -3,7 +3,7 @@
 **Status:** can start on batch data now; the live backfill path follows part 4.
 
 **Owns:** `docgen/events/` (new), `analytics/` settings plumbing, the pack's new `analytics` section (with the pack
-format contract change below). **LLM budget:** $10 cap (suggested; confirm), `docgen` budget key, Message Batches.
+format contract change below). **LLM budget:** $10 cap (approved), `docgen` budget key, Message Batches.
 
 ## Goal
 

@@ -46,8 +46,8 @@ def test_event_time_rules():
 
 def test_session_rules():
     case = {"title": "t"}
-    with pytest.raises(ValidationError):        # agent writes need a session
-        Node(id="case:CASE-000001", type=NodeType.CASE, provenance=from_agent("a", 0.6), event_time=T, props=case)
+    # contracts-v2: agent plant records are shared by default, or private to one conversation
+    Node(id="case:CASE-000001", type=NodeType.CASE, provenance=from_agent("a", 0.6), event_time=T, props=case)
     Node(id="case:CASE-000001", type=NodeType.CASE, provenance=from_agent("a", 0.6), event_time=T, props=case,
          session_id="s-1")
     with pytest.raises(ValidationError):        # shared writers must not set one
@@ -65,8 +65,11 @@ def test_edge_endpoints():
     Edge(src="unit:AMM:loop", dst="eq:AMM:R-501", type=EdgeType.CONTAINS, provenance=from_pack("p"))
     with pytest.raises(ValidationError):
         Edge(src="eq:AMM:R-501", dst="unit:AMM:loop", type=EdgeType.CONTAINS, provenance=from_pack("p"))
+    # contracts-v2: agent edges may be shared (no session_id); analytic edges may not carry one
+    Edge(src="case:CASE-000001", dst="fm:AMM:fouling", type=EdgeType.SUSPECTS, provenance=from_agent("a", 0.5))
     with pytest.raises(ValidationError):
-        Edge(src="case:CASE-000001", dst="fm:fouling", type=EdgeType.SUSPECTS, provenance=from_agent("a", 0.5))
+        Edge(src="case:CASE-000001", dst="fm:AMM:fouling", type=EdgeType.SUSPECTS,
+             provenance=from_analytic("a", 0.5), session_id="s-1")
 
 
 def test_alert_explanation_and_case_remaining_life():

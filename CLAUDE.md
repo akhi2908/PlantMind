@@ -36,7 +36,7 @@ Agent environment for industrial plants. AI agents run a simulated plant using r
 
 **Never read around the clock.** All time-series and alert reads go through the data layer's read API, which never returns data after the session's `plant_clock`. Direct SQL on the hypertable that skips the cap lets analytics and agents see the future. Detectors use only past data.
 
-**Sessions.** Each user session has its own clock. Records written by agents or users (cases, proposals, approvals, chats) carry a `session_id` and are visible only in that session; shared data (time series, registry, documents, analytics alerts) has none.
+**Sessions (contracts-v2).** Each user session has its own clock, `live` (follows the data's latest time, the default) or `replay` (the time machine: rewind, play, speed), never past the data's latest time. Plant records written by agents (cases, work orders, proposals, approvals) are shared, like time series, registry, documents and analytics alerts, and appear in each session as of its clock. Only chat history (`chat_messages`), a visitor's private notes and records an agent writes inside one visitor's conversation carry a `session_id`.
 
 Only one session changes a shared contract at a time. Other branches rebase after. Contracts are drafted in the thin slice (build order step 0) and locked only after it is done.
 
