@@ -26,7 +26,7 @@ def build_site(conn, pack, demo_start: date, analytics: bool = True) -> dict:
     graph_counts = ingest_pack(g, pack, {p: {t.tag: t for t in r.tags} for p, r in runs.items()})
     out = {"shift": shift, "points": {p: len(r.points) for p, r in runs.items()}, "graph": graph_counts}
     if analytics:
-        out["analytics"] = analytics_run.run_site(conn, g)
+        out["analytics"] = analytics_run.run_site(conn, g, pack=pack)
     return out
 
 

@@ -14,8 +14,8 @@ from pathlib import Path
 
 import yaml
 
-from shared.schema.pack import (EquipmentClass, FailureModesFile, GenericFailureMode, KpisFile, KpiSpec,
-                                PackManifest, PlantRegistry)
+from shared.schema.pack import (EquipmentClass, FailureModesFile, GenericFailureMode, KpisFile,
+                                KpiSpec, PackManifest, PlantAnalytics, PlantRegistry)
 
 STANDARD = Path(__file__).parent / "standard"
 
@@ -64,6 +64,24 @@ def load_pack(root: str | Path) -> Pack:
     kpi_path = root / "kpis.yaml"
     kpis = KpisFile(**_yaml(kpi_path)) if kpi_path.exists() else KpisFile(kpis=[])
     return Pack(root, manifest, registries, fms, kpis)
+
+
+# ---------- analytics settings ----------
+
+def _merge(base: dict, over: dict) -> dict:
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = _merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def analytics_settings(pack: Pack, plant: str) -> PlantAnalytics:
+    """A plant's analytics settings: the pack's `defaults` overridden field by field by its `plants` entry. Fields
+    still unset (None) keep the core default."""
+    a = pack.manifest.analytics
+    base = a.defaults.model_dump(exclude_none=True)
+    over = a.plants[plant].model_dump(exclude_none=True, exclude_unset=True) if plant in a.plants else {}
+    return PlantAnalytics.model_validate(_merge(base, over))
 
 
 # ---------- KPI expressions ----------
@@ -148,6 +166,7 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
             if c not in codes:
                 rep.errors.append(f"pack feed refers to unknown plant {c}")
     equipment_by_plant: dict[str, set[str]] = {}
+    tags_by_plant: dict[str, set[str]] = {}
     for code, reg in pack.registries.items():
         if reg.plant != code:
             rep.errors.append(f"registry/{code}.yaml says plant {reg.plant}")
@@ -178,6 +197,7 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
                 if e not in seen_eq:
                     rep.errors.append(f"{code}: feed refers to unknown equipment {e}")
         equipment_by_plant[code] = seen_eq
+        tags_by_plant[code] = set(tag_owner)
         if simulator_tags is not None:
             sim = simulator_tags.get(code, set())
             for t in sorted(sim - tag_owner.keys()):
@@ -223,7 +243,26 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
                 rep.errors.append(f"KPI {kpi.id}: unknown plant {plant} in {{{plant}:{tag}}}")
             elif simulator_tags is not None and tag not in simulator_tags.get(plant, set()):
                 rep.errors.append(f"KPI {kpi.id}: tag {plant}:{tag} is not a simulator tag")
+    _validate_analytics(pack, codes, tags_by_plant, simulator_tags, rep)
     return rep
+
+
+def _validate_analytics(pack, codes, tags_by_plant, simulator_tags, rep) -> None:
+    a = pack.manifest.analytics
+    for code, settings in a.plants.items():
+        if code not in codes:
+            rep.warnings.append(f"analytics: settings for plant {code}, which the pack does not list")
+            continue
+        seen = set()
+        for st in settings.operating_states:
+            if st.id in seen:
+                rep.errors.append(f"analytics: {code}: duplicate operating state {st.id}")
+            seen.add(st.id)
+            for t in (st.when.tag, *st.explains):
+                if code in tags_by_plant and t not in tags_by_plant[code]:
+                    rep.errors.append(f"analytics: {code}: operating state {st.id} names unknown tag {t}")
+                elif simulator_tags is not None and t not in simulator_tags.get(code, set()):
+                    rep.errors.append(f"analytics: {code}: operating state {st.id}: {t} is not a simulator tag")
 
 
 def simulator_tags_for(pack: Pack) -> dict[str, set[str]]:

@@ -30,7 +30,7 @@ docker compose -f ../PlantMind/docker-compose.yml up -d db
 .venv/bin/python -m shared.db migrate                       # creates plantmind_a
 .venv/bin/python -m simulator_service.writer packs/ammonia_urea
 .venv/bin/python -m knowledge.ingest.registry packs/ammonia_urea
-.venv/bin/python -m analytics.run
+.venv/bin/python -m analytics.run packs/ammonia_urea
 claude                           # then: "Read docs/tracks/A.md and start."
 ```
 

@@ -111,3 +111,11 @@ def test_alerts_are_never_explained_by_later_events(site):
     for r in rows:
         for _, props in r["why"]:
             assert props["lag_minutes"] >= 0
+
+
+def test_pack_settings_keep_todays_counts(site):
+    """Settings now come from the pack (today's values) and the in-force rule expires after 24 h: same alerts and
+    cases as before on the demo runs."""
+    _, out = site
+    got = {p: (c["alerts"], c.get("cases", 0)) for p, c in out["analytics"].items()}
+    assert got == {"AMM": (33, 2), "UREA": (38, 5)}, got

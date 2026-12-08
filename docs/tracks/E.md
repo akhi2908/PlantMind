@@ -1,6 +1,7 @@
 # Track E: web
 
-**Status:** ready (`contracts-v2` merged; login provider: Clerk).
+**Status:** built on dev login; Clerk wiring done and tested with signed tokens, waiting for the Clerk keys (to do
+below).
 
 **Owns:** `web/` (Next.js) and read-only endpoints added to `agents/api.py`. Chat, approvals logic and the agent
 roster belong to D. **LLM budget:** none of its own; chat runs on D's per-user cap.
@@ -33,3 +34,20 @@ the graph, documents and chat.
 - A visitor logs in, sees the live plant, rewinds to the ammonia fouling fault and watches the case open (moment 1).
 - The makeup cut shows on the urea side as attributed to the ammonia plant (moment 4).
 - A non-approver can't approve (test on the API).
+
+## To do: Clerk (AJ)
+
+The app runs with dev login until these are done. Nothing else in the code changes.
+
+1. Create an application at https://dashboard.clerk.com (sign-in with email, plus Google if wanted).
+2. **API keys:** copy the publishable key and the secret key into the repo's `.env` as `CLERK_PUBLISHABLE_KEY` and
+   `CLERK_SECRET_KEY` (the web app reads the same `.env`).
+3. **Sessions > Customize session token:** add `{"metadata": "{{user.public_metadata}}"}`. Without it the API
+   can't see roles and everyone is a visitor.
+4. **Users:** for each approver, edit **Public metadata** to `{"role": "approver"}`. Everyone else is a visitor
+   by default.
+5. Optional: `CLERK_AUTHORIZED_PARTIES=http://localhost:3000` (comma-separated; add the deployed URL later) so the
+   API only accepts tokens issued for this app; `CLERK_JWT_KEY` (the PEM public key from **API keys > JWT public
+   key**) to verify tokens without fetching Clerk's JWKS.
+6. Restart: the API **without** `PLANTMIND_AUTH=dev`, and `cd web && npm run dev`. Sign in, check the role badge in
+   the top bar, and that a visitor sees "Only approvers can approve or reject" on the approvals page.

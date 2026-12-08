@@ -2,6 +2,152 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Agents, tools and approvals (track D)
+
+- **`find_alerts` (contracts-v1.1 fields):** each `AlertSummary` carries `category`, `explanation` and
+  `explained_by` (target id, kind, `lag_minutes`, event time, and for operator actions previous and new value), and
+  the tool filters by `plant`.
+- **New tools** (`agents/tools/spec.py`, track D's contract): `search_documents` (wraps `knowledge/search.py`),
+  `get_procedure` (current SOP sections for a task, whole and in order, scoped to the equipment's unit),
+  `find_work_orders` (by equipment and its components, case or status), `find_shift_logs` (document nodes with
+  `doc_type = shift_log`, newest first; **track F should write shift logs that way**, and work orders as
+  `work_order` nodes with `targets`, `spawned` from their case, `found` and `used` edges), `find_proposals`,
+  `open_case` (no approval) and `propose_work_order` / `propose_setpoint_change` / `propose_schedule_change`.
+  Document chunks are read only for documents the session's graph view shows.
+- **Roster** (`agents/roster/`): diagnostics, reliability, operations, economics, compliance and supervisor, sharing
+  one tool registry; only reliability, operations and economics may propose, only diagnostics opens cases. The
+  supervisor routes with one low-effort structured-output call unless the caller names an agent. Prompts hold
+  roles and ways of working only; plant knowledge comes through tools. `agents/agent.py` (the slice agent) is
+  replaced by `agents/orchestrator.py`.
+- **Proposals are shared plant records** (no `session_id`), so every approver sees them; `requested_by` names the
+  visitor (`user:<id>`) or agent. Expiry: 24 h of plant time after `event_time`, written by `system:expiry` as a
+  decision at `expires_at` (so a session replaying an earlier time still sees it pending and may still decide it).
+  An approved work order becomes a `work_order` node (source human, the approver) with `resulted_in`, `targets` and
+  `spawned` edges; an approved setpoint or schedule change is logged only (`attributes.applied = false`).
+- **Cascade-driven setpoints are refused by a data rule, not a pack list:** a setpoint that moved more than 6 times
+  in the past day of plant time is written by a controller (the same threshold analytics uses to tell operator
+  actions apart). It catches `UREA:FIC-102.SP` with no pack-format change. If a pack ever needs to list such tags
+  explicitly, that is a pack-format change for its owner. Setpoints must also be SP tags and inside the tag range.
+- **`approvals.decide(conn, session_id, proposal_id, *, approve, user_id, role="approver", note=None)`** matches
+  the call in track E's decision endpoint; E verifies the role from the Clerk token. Errors: `ProposalNotFound`
+  (LookupError), `ApprovalError` (ValueError), `NotAllowed` (PermissionError).
+- **Budgets:** daily caps as ledger jobs in `shared.llm_budget`, no contract change: `chat:<user>:<UTC date>` ($2)
+  and `plant:<UTC date>` ($3, for unattended agents in part 4). Each model call is checked before and charged
+  after; a run stops with a note when the budget runs out. A fallback model the ledger has no price for is charged
+  at Opus 5.5 rates. Per run: `task_budget` 120k tokens, at most 14 loop steps.
+- **Caching:** tools then the agent's system prompt (breakpoint) are frozen per agent; the plant clock and the
+  question go in the user turn; automatic caching moves a second breakpoint along the loop.
+- **Chat history** is stored in `chat_messages` (text only, last 10 turns replayed); the request's `history` is
+  ignored.
+- **LLM tests** (`tests/test_agents_llm.py`) are opt-in (`PLANTMIND_LLM_TESTS=1`), run on the dev database and are
+  charged to user `llm-tests`'s chat budget. First run: moments 2, 3 and 4 passed for $1.03 in total (moment 3's
+  reliability agent made 27 tool calls, $0.53). Moment 2 cites the manual; citing a past work order waits on
+  track F's records.
+## 2026-12-08: Web front end and its API (track E)
+
+- **Next.js 16 app in `web/`** (App Router, client components, plain CSS, Cytoscape for the graph, hand-made SVG
+  trend charts). The browser talks only to the Next.js origin; `/api/*` is forwarded to the agent API
+  (`PLANTMIND_API_URL`, default `http://localhost:8000`). The web app reads the repo's `.env`. The slice page
+  (`web/slice/`) is removed and the API no longer serves `/`.
+- **Login (`agents/auth.py`).** Clerk session tokens are verified with Clerk's public key (JWKS URL read from the
+  publishable key, or `CLERK_JWT_KEY`); the role is `metadata.role` in the token (session token template, see
+  `docs/tracks/E.md`), missing means `visitor`. Until the keys exist, `PLANTMIND_AUTH=dev` accepts
+  `dev:<user>:<role>` tokens; it is never on by default, and with neither configured the API answers 503.
+- **Sessions belong to their user:** every `/api/sessions/<id>/...` route checks `plant_clock.user_id` against the
+  caller (404 otherwise). The browser remembers its session per user and creates one (live) if it is gone.
+- **Read endpoints** (`agents/read.py`), all through the session's clock-capped reader and graph view: plant
+  (hierarchy, latest values, active alerts per equipment), alerts (with `kind`: fault, control_loop, upstream,
+  operator, data_quality, and their `explained_by` targets with plant), cases (timeline, evidence, suspected
+  failure modes, remaining life), work orders, proposals (a pending one past `expires_at` shows as expired),
+  graph neighbourhood, nodes by type, documents (list, read by chunks, search), KPIs (hourly means over the pack's
+  expressions). The asset hierarchy is cached for a minute (assets carry no event time).
+- **Latest values in the plant view** read a 6 h window and fall back to `TimeSeriesReader.latest` only for tags
+  silent in it: `latest` scans the whole hypertable up to the clock (0.6 s on the site). A lower bound in
+  `latest` itself would be a data-layer change.
+- **Jumps:** clock action `jump` with a target (`case`, `alert`, or an alert kind such as `fault` or `upstream`)
+  and an optional `lead_minutes` (seek that long before, then play, so the visitor watches the record appear). The
+  API reads shared records up to the data's latest time to find the next time, and returns only that time.
+- **Approvals:** `POST /api/sessions/<id>/proposals/<id>/decision` (`approve` | `reject`, optional note) answers
+  403 to non-approvers, then calls `agents.approvals.decide(conn, session_id, proposal_id, *, approve, user_id,
+  note) -> dict` (track D; 501 until it exists). `LookupError` maps to 404, `ValueError`/`PermissionError` (e.g.
+  expired, not pending) to 409.
+- **Guided tour** of the four moments is generic: buttons jump to the next case or upstream-explained alert found
+  in the data, or open the cases and approvals pages; no process names.
+- **Guard test covers `web/`** (`.ts`, `.tsx`, `.js`, `.css`, `.html`, outside `node_modules` and `.next`). Four
+  ordinary words that the pack also uses (`export`, `bottom`, `middle`, `ratio`) are added to its generic list.
+- **Chat** keeps its history in the browser and sends it with each question, as the endpoint already takes it; D
+  may persist it in `chat_messages` without an API change.
+## 2026-12-08: Event-driven records (track F)
+
+**Decision.** `docgen/events/` writes work orders and shift logs from what happened up to a given plant time
+(`--until`, default the data's latest time), read only through the data layer: cases and alerts from a graph view
+capped at that time (so a future `closed_at` or `cleared_at` is masked), operator actions from the read API with the
+analytics' cascade filter (`analytics.explain.operator_actions`, reused rather than copied). Settings and prompts are
+pack config (`docgen/records.yaml`, `prompts/records_system.md`, `work_order_request.md`, `work_order_report.md`,
+`shift_log.md`).
+- **Work orders:** one per case, raised 2 h after it opens, targeting the equipment the suspected failure mode
+  affects. Closed 4 h after the case closes (the signal returned to normal). Without the key the records can only
+  confirm what the analytics suspected or find nothing: a case that closed within 12 h is "no fault found", others
+  are repaired. Hours and cost come from pack tables (by outcome and priority, times a labour rate).
+- **Shift logs:** one per plant per 12 h shift (06:00 and 18:00, crews A-D), listing operator actions, alarms
+  raised and cleared and work-order activity. Busy shifts get an LLM-written handover; quiet shifts a fixed short
+  note. Logs report what operators see, never causes.
+- **Graph and search:** work order node `wo:WO-…` (`spawned` from its case, `targets` its equipment, `source=human`,
+  actor `records:<pack>`); documents `doc:<PLANT>:WO-…@A` (request, dated when raised), `doc:<PLANT>:WO-…-CR@A`
+  (completion report with findings, hours, cost, dated when closed) and `doc:<PLANT>:LOG-<yyyymmdd>-<SHIFT>@A`
+  (dated at shift end), chunked and embedded like other documents, so the clock reveals each at its date.
+- **Findings and cost stay off the work order node** (`finding`, `cost` are left empty, no `found` edge): the graph
+  view masks only time-valued props, so they would show before the job was done. They are in the completion
+  report. *Request to the contract owner:* mask `finding` and `cost` (and `found` edges) until `closed_at` passes;
+  then the writer can fill them.
+- **Bodies are generated once and committed** (`documents/<PLANT>/records/raw/<key>.md`) under the `docgen` budget
+  (Batches API, Opus 5.5, effort low). Keys are minutes or days from the start of the data, never dates, and bodies
+  carry clock times only, so reloading the same runs on another day reuses them; headers with dates and record
+  numbers are added by code at write time.
+- **Incremental:** running again with a later `--until` adds only new records and closes work orders whose cases
+  have closed since (`tests/test_records_site.py` checks that three incremental runs equal one run). For the live
+  plant, `generate` then `write` on a schedule (part 4).
+
+## 2026-12-08: An operator change left in force stops explaining after 24 h (track F)
+
+**Context.** Rule A labelled any alert on equipment whose setpoint or mode was changed and left changed as an
+expected response, with no time limit, so a real fault developing days later on the same equipment was hidden
+(noted in the track B decision).
+
+**Decision.** Rule A expires: a change explains alerts on its equipment for `explain.in_force_for` after it was made
+(pack setting, default 24 h). Rules B and C keep their own windows. On the demo runs every rule-A explanation came
+within 11 h of its change, so alert and case counts are unchanged (AMM 33 alerts, 2 cases; UREA 38, 5).
+`tests/test_analytics_settings.py` plants a setpoint change on day 4 and a drift on the same equipment from day 7:
+the drift is no longer explained, and still is with the old behaviour (a 365-day expiry).
+
+**Consequences.** A slow process response that first shows more than 24 h after a change on the same equipment
+raises an unexplained alert; raise `in_force_for` for that plant in the pack if that happens.
+
+## 2026-12-08: Analytics settings in the pack (pack format, track F)
+
+**Decision.** `pack.yaml` gains an optional `analytics:` section (`AnalyticsSection` in `shared/schema/pack.py`),
+additive: `defaults` for every plant and `plants: {CODE: ...}` overriding them field by field
+(`shared.packs.analytics_settings(pack, plant)` merges them). Sections: `baseline` (with `by_class` by instrument
+class, never by tag), `data_quality`, `control_loop`, `alerts` (merge gap, evidence memory, high-severity z),
+`cases` (threshold, window), `explain` (response and cross-plant windows, cascade filter, and `in_force_for`, how
+long a change left in force keeps explaining alerts), `remaining_life`. Every field is optional; one left out keeps
+the core default, which is today's tuning. Durations are written `30min`, `2h`, `3d` (or seconds).
+
+Per plant, `operating_states` list known normal behaviour: a condition on one tag (`above` or `below` a value), a
+`hold` after it ends, and the tags it `explains`. An alert whose tags are all explained by a state that holds at
+its start (or ended less than `hold` before) is an `expected_response` with an `explained_by` edge to the
+condition tag, kind `operating_state` (new edge-props kind, documented in `shared/schema/edges.py`; no new
+`AlertExplanation` value). The validator checks tags (and warns about settings for a plant the pack does not list).
+
+**Consequences.** Plant-specific tuning and normal-operation rules leave core code. Analytics read the pack through
+`shared.packs`; the core still names no tag. `python -m analytics.run` now takes the pack folder.
+
+**First operating state** (`packs/ammonia_urea/pack.yaml`, UREA): `nh3-shipment`, `FI-105` above 100 t/h (never
+"above 0": it reads a few t/h of noise when idle), `hold` 12 h, explaining `LI-100` and `FI-105`. The demo runs
+have no shipment (`FI-105` peaks at 23 t/h), so it changes nothing there; a synthetic test covers it. The pack
+lists every setting with today's value, so the tuning is visible in the pack; `test_analytics_site` pins the
+counts.
+
 ## 2026-12-08: Login with Clerk
 
 **Decision.** Clerk, not Auth0: it is built for Next.js, so the web track gets sign-in with little code, and two roles are enough. Roles live in each user's public metadata (`visitor` by default, `approver` set by AJ in the Clerk dashboard) and are included in the session token. The agent API verifies the token and checks `approver` on approval endpoints.

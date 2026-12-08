@@ -13,10 +13,23 @@ export PLANTMIND_AMM_RUN=../ProcessSimulator/AmmoniaSim/runs/demo   # a ProcessS
 .venv/bin/python -m simulator_service.writer packs/ammonia_urea      # load the run, shifted to today
 .venv/bin/python -m knowledge.ingest.registry packs/ammonia_urea     # registry + failure modes -> graph
 .venv/bin/python -m knowledge.ingest.documents packs/ammonia_urea    # committed documents -> graph + chunks
-.venv/bin/python -m analytics.run                                    # alerts and cases -> graph
+.venv/bin/python -m analytics.run packs/ammonia_urea                # alerts and cases -> graph
+.venv/bin/python -m docgen.events write packs/ammonia_urea         # work orders, shift logs -> graph + search
 export ANTHROPIC_API_KEY=...                                         # for the chat panel
-.venv/bin/uvicorn agents.api:app --port 8000                         # open http://localhost:8000
 ```
+
+## Run the web app
+
+The agent API (port 8000) and the Next.js front end (`web/`, port 3000, which forwards `/api` to the API).
+Login is Clerk when `CLERK_PUBLISHABLE_KEY` is in `.env`; until then use dev login (`PLANTMIND_AUTH=dev` on the
+API, never in production), which offers a name and a role (`visitor` or `approver`) on the sign-in page.
+
+```
+PLANTMIND_AUTH=dev .venv/bin/uvicorn agents.api:app --port 8000
+cd web && npm install && npm run dev                                 # open http://localhost:3000
+```
+
+**Setting up Clerk:** see `docs/tracks/E.md`, "To do: Clerk".
 
 ## Documents (docgen)
 

@@ -1,0 +1,90 @@
+// Shapes returned by the agent API (agents/read.py).
+import type { AlertKind } from "./format";
+
+export type Brief = { id: string; type: string; label: string; plant: string | null; time: string | null };
+
+export type Tag = {
+  id: string; tag: string; description: string; units: string; role: string; series_key: string;
+  range_lo: number | null; range_hi: number | null; value?: number | null; quality?: number | null; time?: string | null;
+};
+
+export type Equipment = {
+  id: string; label: string; equipment_class: string; criticality: string;
+  components: { id: string; label: string }[]; tags: Tag[];
+  alerts: { id: string; kind: AlertKind; severity: string; message: string }[];
+  status: AlertKind | "ok";
+};
+
+export type PlantView = {
+  plant_time: string;
+  plants: { id: string; code: string; label: string; units: { id: string; label: string; equipment: Equipment[] }[] }[];
+};
+
+export type Explainer = {
+  id: string; type: string; label: string; plant: string | null; kind: string | null; event_time: string | null;
+  lag_minutes: number | null; previous: number | null; value: number | null;
+};
+
+export type Alert = {
+  id: string; time: string; severity: string; message: string; detector: string; category: string;
+  explanation: string | null; kind: AlertKind; cleared_at: string | null; active: boolean; confidence: number;
+  plant: string | null; equipment: { id: string; label: string } | null;
+  tags: { id: string; direction: string | null }[];
+  suggested_failure_modes: { id: string; label: string; confidence: number | null }[];
+  case_id: string | null; explained_by: Explainer[];
+};
+
+export type RemainingLife = {
+  tag_id: string; limit: number; estimated_at: string; reaches_limit_at: string | null; hours_left: number | null;
+  rate_per_day: number; method: string;
+};
+
+export type CaseSummary = {
+  id: string; title: string; status: string; summary: string | null; opened_at: string; closed_at: string | null;
+  confidence: number; source: string; plant: string | null; equipment: { id: string; label: string }[];
+  suspected_failure_modes: { id: string; label: string; confidence: number | null }[];
+  remaining_life: RemainingLife | null; evidence_count: number;
+};
+
+export type CaseDetail = CaseSummary & {
+  plant_time: string; evidence: Alert[];
+  work_orders: (Brief & { status: string })[]; proposals: (Brief & { status: string; kind: string })[];
+  timeline: { time: string; kind: string; id: string; text: string }[];
+};
+
+export type Proposal = Brief & {
+  kind: string; title: string; reason: string; status: string; payload: Record<string, unknown>;
+  estimated_cost: number | null; requested_by: string | null; decided_by: string | null; decided_at: string | null;
+  expires_at: string | null; applied_at: string | null; confidence: number; case_id: string | null;
+  work_order_id: string | null;
+};
+
+export type WorkOrder = Brief & {
+  title: string; status: string; priority: string; description: string | null; finding: string | null;
+  cost: number | null; closed_at: string | null; targets: Brief[]; case_id: string | null; source: string;
+};
+
+export type Kpi = {
+  id: string; plant: string; name: string; description: string | null; category: string; units: string;
+  better: "higher" | "lower"; target: number | null; value: number | null; series: [string, number][];
+};
+
+export type DocSummary = Brief & {
+  doc_type: string; title: string; revision: string | null; status: string; doc_date: string | null;
+  author: string | null; describes: Brief[];
+};
+
+export type DocDetail = DocSummary & {
+  uri: string | null; supersedes: Brief[]; superseded_by: Brief[];
+  chunks: { seq: number; section: string; text: string; node_ids: string[] }[];
+};
+
+export type DocHit = {
+  doc_id: string; title: string; doc_type: string; revision: string | null; status: string; section: string;
+  text: string; node_ids: string[]; score: number;
+};
+
+export type TrendData = {
+  tag_id: string; description: string; units: string; plant_time: string; points: [string, number][];
+  first: number | null; last: number | null; minimum: number | null; maximum: number | null; baseline_hint: string;
+};
