@@ -1,11 +1,11 @@
 # Track E: web
 
-**Status:** ready once `contracts-v2` is merged. Needs the login provider decided first.
+**Status:** ready (`contracts-v2` merged; login provider: Clerk).
 
 **Owns:** `web/` (Next.js) and read-only endpoints added to `agents/api.py`. Chat, approvals logic and the agent
 roster belong to D. **LLM budget:** none of its own; chat runs on D's per-user cap.
 
-**Open before start:** login provider, Auth0 or Clerk. It must carry a role (`visitor`, `approver`).
+**Login:** Clerk (decided 2026-12-08). Role in the user's public metadata: `visitor` (default) or `approver`. The API verifies Clerk session tokens and reads the role from them; Next.js uses Clerk's components and middleware.
 
 ## Goal
 
@@ -14,7 +14,7 @@ the graph, documents and chat.
 
 ## Work
 
-1. **Login** with roles from the provider; the API checks the role on approval endpoints.
+1. **Login** with Clerk, roles from public metadata; the API checks the role on approval endpoints.
 2. **Clock bar:** `live` by default; rewind, play, speed and jump to next event switch to `replay`; "back to live".
    Shows when the session is behind live.
 3. **Plant view:** units and equipment from the graph, latest values and trends through the clock-capped read API

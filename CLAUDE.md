@@ -48,7 +48,7 @@ Only one session changes a shared contract at a time. Other branches rebase afte
 
 ## Stack
 
-Python 3.12+, Pydantic, FastAPI, Postgres with TimescaleDB and pgvector (graph in Postgres tables), NetworkX (read-only snapshots), Next.js front end, Docker Compose. LLM: Claude via the Anthropic Python SDK; agents on `claude-opus-5-5`, loop run in our agent service (tool runner, not Managed Agents); docgen via the Message Batches API. Auth via a hosted provider (Auth0 or Clerk, decided at the web milestone).
+Python 3.12+, Pydantic, FastAPI, Postgres with TimescaleDB and pgvector (graph in Postgres tables), NetworkX (read-only snapshots), Next.js front end, Docker Compose. LLM: Claude via the Anthropic Python SDK; agents on `claude-opus-5-5`, loop run in our agent service (tool runner, not Managed Agents); docgen via the Message Batches API. Auth via Clerk (roles `visitor` and `approver` in user public metadata).
 
 ## Simulator upgrades
 
