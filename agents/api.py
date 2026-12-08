@@ -254,7 +254,7 @@ def decide(sid: str, proposal_id: str, body: Decision, user: User = Depends(curr
             raise HTTPException(501, "approvals are not built yet")
         try:
             return approvals.decide(conn, sid, proposal_id, approve=body.decision == "approve",
-                                    user_id=user.id, note=body.note)
+                                    user_id=user.id, role=user.role, note=body.note)
         except LookupError as e:
             raise HTTPException(404, str(e))
         except (ValueError, PermissionError) as e:

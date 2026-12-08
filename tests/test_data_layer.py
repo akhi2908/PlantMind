@@ -169,3 +169,37 @@ def test_chat_history_is_per_session(loaded):
                    (sid, clock.now(loaded, sid), '{"text": "hi"}'))
     loaded.execute("DELETE FROM plant_clock WHERE session_id = %s", (sid,))
     assert loaded.execute("SELECT count(*) AS n FROM chat_messages").fetchone()["n"] == 0
+
+
+def test_work_order_results_hidden_until_closed(loaded):
+    """A work order updated in place on closure must not show its finding, cost or found failure mode to anyone
+    replaying a time before the closure."""
+    from shared.provenance import from_human
+    g = PostgresGraph(loaded)
+    start, _ = clock.run_window(loaded)
+    a = from_pack("p")
+    g.upsert_node(Node(id="eq:TST:E-1", type=NodeType.EQUIPMENT, provenance=a,
+                       props={"name": "e", "equipment_class": "heat_exchanger"}))
+    g.upsert_node(Node(id="fm:TST:fouling", type=NodeType.FAILURE_MODE, provenance=a,
+                       props={"name": "fouling", "description": "d"}))
+    wo = g.next_record_id(NodeType.WORK_ORDER)
+    closed = start + timedelta(hours=10)
+    g.upsert_node(Node(id=wo, type=NodeType.WORK_ORDER, provenance=from_human("u1"),
+                       event_time=start + timedelta(hours=2),
+                       props={"title": "clean", "status": "closed", "finding": "bundle fouled", "cost": 1200.0,
+                              "closed_at": closed.isoformat()}))
+    g.add_edge(Edge(src=wo, dst="fm:TST:fouling", type=EdgeType.FOUND, provenance=from_human("u1")))
+    sid = clock.create_session(loaded, "u1", playing=False, mode="replay")
+    v = g.view(session_id=sid)
+
+    clock.seek(loaded, sid, start + timedelta(hours=5))          # open, job not done
+    n = v.get_node(wo)
+    assert n.props["finding"] is None and n.props["cost"] is None and n.props["status"] == "in_progress"
+    assert not v.neighbors(wo, [EdgeType.FOUND], "out")
+    assert not v.neighbors("fm:TST:fouling", [EdgeType.FOUND], "in")
+    assert all(x.props["finding"] is None for x in v.find_nodes(NodeType.WORK_ORDER))
+
+    clock.seek(loaded, sid, closed)                              # closed: results visible
+    n = v.get_node(wo)
+    assert n.props["finding"] == "bundle fouled" and n.props["cost"] == 1200.0
+    assert [x.id for _, x in v.neighbors(wo, [EdgeType.FOUND], "out")] == ["fm:TST:fouling"]

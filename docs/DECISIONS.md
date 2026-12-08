@@ -2,6 +2,12 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Work-order results hidden until the closure in replay; Clerk live
+
+**Context.** The graph keeps one current version of each record, and the clock decides only whether a record shows. A work order appears from its open date; if its finding and actual cost are written onto it at closure, anyone replaying a time between open and close would see them (track F's request).
+
+**Decision.** The graph view hides a work order's `finding` and `cost`, and its `found` edges, while its `closed_at` lies after the reader's clock (as it already did for `closed_at` and the status). A work order with no `closed_at` is shown as it stands, so an open job's estimated cost stays visible. Track F's records keep findings in a dated completion report as well. The approval endpoint now passes the user's role to `approvals.decide`, a second check behind the endpoint's own. Clerk keys are set; dev login (`PLANTMIND_AUTH=dev`) is for local use only.
+
 ## 2026-12-08: Agents, tools and approvals (track D)
 
 - **`find_alerts` (contracts-v1.1 fields):** each `AlertSummary` carries `category`, `explanation` and

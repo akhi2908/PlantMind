@@ -61,11 +61,27 @@ class Graph(Protocol):
 # The view hides them, and the status they imply, until the cap passes them.
 _FUTURE_PROPS = ("cleared_at", "closed_at", "decided_at")
 _STATUS_BEFORE_CLOSE = {NodeType.CASE: "open", NodeType.WORK_ORDER: "in_progress", NodeType.PROPOSAL: "pending"}
+# Results written when a record closes: hidden while its closed_at lies after the reader's cap, because a record
+# updated in place on closure would otherwise show them to anyone replaying an earlier time. A record with no
+# closed_at is shown as it stands (e.g. an open work order's estimated cost).
+_RESULT_PROPS = {NodeType.WORK_ORDER: ("finding", "cost")}
+# Edges that state such results (from the closing record): hidden on the same rule.
+_RESULT_EDGES = (EdgeType.FOUND,)
+
+
+def _closes_later(props: dict, cap: datetime) -> bool:
+    v = props.get("closed_at")
+    return v is not None and (datetime.fromisoformat(v) if isinstance(v, str) else v) > cap
 
 
 def _mask_future(node: Node, cap: datetime) -> Node:
     props = dict(node.props)
     changed = False
+    if node.type in _RESULT_PROPS and _closes_later(props, cap):
+        for k in _RESULT_PROPS[node.type]:
+            if props.get(k) is not None:
+                props[k] = None
+                changed = True
     for k in _FUTURE_PROPS:
         v = props.get(k)
         if v is not None and (datetime.fromisoformat(v) if isinstance(v, str) else v) > cap:
@@ -149,7 +165,11 @@ class PostgresGraphView:
                 f"({alias}.event_time IS NULL OR {alias}.event_time <= %s)", (self.session_id, self.as_of()))
 
     def _edge_visible(self, alias: str) -> tuple[str, tuple]:
-        return f"({alias}.session_id IS NULL OR {alias}.session_id = %s)", (self.session_id,)
+        """Session scope; result edges hidden while their source record closes after the cap."""
+        return (f"({alias}.session_id IS NULL OR {alias}.session_id = %s) AND ({alias}.type <> ALL(%s) OR NOT EXISTS "
+                f"(SELECT 1 FROM nodes c WHERE c.id = {alias}.src "
+                f"AND (c.props->>'closed_at')::timestamptz > %s))",
+                (self.session_id, [t.value for t in _RESULT_EDGES], self.as_of()))
 
     def get_node(self, node_id: str) -> Node | None:
         vis, params = self._visible("n")
