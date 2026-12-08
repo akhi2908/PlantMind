@@ -1,72 +1,95 @@
-"""Agent API (FastAPI): the only way the front end reaches PlantMind. Phase 0: sessions and clock, tags,
-trends, alerts, chat, and the slice's bare page.
+"""Agent API (FastAPI): the only way the front end reaches PlantMind.
+
+Every route needs a signed-in user (`agents.auth`). A session belongs to the user who created it; its routes read
+through that session's clock, so nothing after the clock is returned. Approving or rejecting a proposal needs the
+`approver` role.
 
     uvicorn agents.api:app --reload
 """
 from __future__ import annotations
 
-from datetime import datetime
-from pathlib import Path
+from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from fastapi import Depends, FastAPI, HTTPException, Query
+from pydantic import BaseModel, Field
 
+from agents import read
+from agents.auth import User, current_user
 from agents.tools import core
-from agents.tools.spec import FindAlertsInput, TagHistoryInput
+from agents.tools.spec import TagHistoryInput
 from shared.data import clock
 from shared.db import connect
 
 app = FastAPI(title="PlantMind agent API")
-PAGE = Path(__file__).resolve().parents[1] / "web" / "slice" / "index.html"
 
 
-def _ctx(conn, sid: str) -> core.ToolContext:
+def _ctx(conn, sid: str, user: User) -> core.ToolContext:
+    """The session's tool context, if it exists and belongs to the caller."""
     try:
-        clock.now(conn, sid)
+        st = clock.state(conn, sid)
     except clock.ClockError:
+        raise HTTPException(404, "unknown session")
+    if st["user_id"] != user.id:
         raise HTTPException(404, "unknown session")
     return core.ToolContext(conn, sid)
 
 
-@app.get("/")
-def page() -> FileResponse:
-    return FileResponse(PAGE)
+def _json_clock(st: dict) -> dict[str, Any]:
+    return {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in st.items()}
 
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/api/me")
+def me(user: User = Depends(current_user)) -> dict[str, Any]:
+    return {"user_id": user.id, "role": user.role, "is_approver": user.is_approver}
+
+
+# ---------------------------------------------------------------- sessions and the clock
 
 class NewSession(BaseModel):
-    user_id: str = "demo"
-    speed: float = 600.0
+    speed: float = Field(default=600.0, ge=0)
     mode: Literal["live", "replay"] = "live"
 
 
 @app.post("/api/sessions")
-def new_session(body: NewSession) -> dict[str, Any]:
+def new_session(body: NewSession, user: User = Depends(current_user)) -> dict[str, Any]:
     with connect() as conn:
-        sid = clock.create_session(conn, body.user_id, speed=body.speed, mode=body.mode)
-        return {"session_id": sid, **clock.state(conn, sid)}
+        try:
+            sid = clock.create_session(conn, user.id, speed=body.speed, mode=body.mode)
+        except clock.ClockError as e:
+            raise HTTPException(503, str(e))
+        return {"session_id": sid, **_json_clock(clock.state(conn, sid))}
 
 
 @app.get("/api/sessions/{sid}/clock")
-def get_clock(sid: str) -> dict[str, Any]:
+def get_clock(sid: str, user: User = Depends(current_user)) -> dict[str, Any]:
     with connect() as conn:
-        try:
-            return clock.state(conn, sid)
-        except clock.ClockError:
-            raise HTTPException(404, "unknown session")
+        _ctx(conn, sid, user)
+        return _json_clock(clock.state(conn, sid))
+
+
+JumpTarget = Literal["alert", "case", "fault", "upstream", "operator", "data_quality", "control_loop"]
 
 
 class ClockAction(BaseModel):
-    action: Literal["live", "replay", "play", "pause", "speed", "seek", "next_alert"]
+    action: Literal["live", "replay", "play", "pause", "speed", "seek", "jump", "next_alert"]
     speed: float | None = None
     time: datetime | None = None
+    target: JumpTarget = "alert"
+    lead_minutes: float = Field(default=0, ge=0, le=24 * 60,
+                                description="Jump this long before the record, then play, to watch it appear")
 
 
 @app.post("/api/sessions/{sid}/clock")
-def set_clock(sid: str, body: ClockAction) -> dict[str, Any]:
+def set_clock(sid: str, body: ClockAction, user: User = Depends(current_user)) -> dict[str, Any]:
     with connect() as conn:
-        _ctx(conn, sid)
+        ctx = _ctx(conn, sid, user)
+        st: dict[str, Any] = {}
         if body.action == "live":
             clock.go_live(conn, sid)
         elif body.action == "replay":
@@ -76,31 +99,46 @@ def set_clock(sid: str, body: ClockAction) -> dict[str, Any]:
         elif body.action == "pause":
             clock.pause(conn, sid)
         elif body.action == "speed":
-            clock.set_speed(conn, sid, body.speed or 0)
+            if body.speed is None or body.speed < 0:
+                raise HTTPException(422, "speed needs a value >= 0")
+            clock.set_speed(conn, sid, body.speed)
         elif body.action == "seek":
             if body.time is None:
                 raise HTTPException(422, "seek needs time")
             clock.seek(conn, sid, body.time)
-        elif body.action == "next_alert":
-            t = clock.next_event_time(conn, sid, "alert")
+        else:                                            # jump / next_alert
+            target = "alert" if body.action == "next_alert" else body.target
+            t = read.next_record_time(ctx, target)
+            st["jumped"] = t is not None
             if t is not None:
-                clock.seek(conn, sid, t)
-        return clock.state(conn, sid)
+                clock.seek(conn, sid, t - timedelta(minutes=body.lead_minutes))
+                if body.lead_minutes:
+                    clock.play(conn, sid)
+        return {**_json_clock(clock.state(conn, sid)), **st}
+
+
+# ---------------------------------------------------------------- plant, trends, alerts, KPIs
+
+@app.get("/api/sessions/{sid}/plant")
+def plant(sid: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        return read.plant(_ctx(conn, sid, user))
 
 
 @app.get("/api/sessions/{sid}/tags")
-def tags(sid: str, plant: str | None = None) -> list[dict[str, Any]]:
+def tags(sid: str, plant: str | None = None, user: User = Depends(current_user)) -> list[dict[str, Any]]:
     with connect() as conn:
-        df = _ctx(conn, sid).reader.tags(plant)
+        df = _ctx(conn, sid, user).reader.tags(plant)
         df = df[~df.role.isin(["SP", "MODE"])]
         return [{"tag_id": f"tag:{r.plant}:{r.tag}", "description": r.description, "units": r.units}
                 for r in df.itertuples()]
 
 
 @app.get("/api/sessions/{sid}/trend")
-def trend(sid: str, tag_id: str, hours: float = 72, resample_minutes: int = 10) -> dict[str, Any]:
+def trend(sid: str, tag_id: str, hours: float = Query(72, gt=0, le=24 * 60), resample_minutes: int = 10,
+          user: User = Depends(current_user)) -> dict[str, Any]:
     with connect() as conn:
-        ctx = _ctx(conn, sid)
+        ctx = _ctx(conn, sid, user)
         try:
             out = core.get_tag_history(ctx, TagHistoryInput(tag_id=tag_id, hours_back=hours,
                                                             resample_minutes=resample_minutes))
@@ -110,10 +148,119 @@ def trend(sid: str, tag_id: str, hours: float = 72, resample_minutes: int = 10) 
 
 
 @app.get("/api/sessions/{sid}/alerts")
-def alerts(sid: str, hours: float = 24 * 30) -> dict[str, Any]:
+def alerts(sid: str, hours: float | None = None, plant: str | None = None, equipment_id: str | None = None,
+           kind: str | None = None, limit: int = 200, user: User = Depends(current_user)) -> dict[str, Any]:
     with connect() as conn:
-        return core.find_alerts(_ctx(conn, sid), FindAlertsInput(hours_back=hours, limit=100)).model_dump(mode="json")
+        kinds = set(kind.split(",")) if kind else None
+        return read.alerts(_ctx(conn, sid, user), hours, plant, equipment_id, kinds, min(limit, 1000))
 
+
+@app.get("/api/sessions/{sid}/kpis")
+def kpis(sid: str, hours: float = 72, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        return read.kpis(_ctx(conn, sid, user), min(hours, 24 * 30))
+
+
+# ---------------------------------------------------------------- cases, work orders, graph
+
+@app.get("/api/sessions/{sid}/cases")
+def cases(sid: str, status: str | None = None, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        return read.cases(_ctx(conn, sid, user), status)
+
+
+@app.get("/api/sessions/{sid}/cases/{case_id}")
+def case(sid: str, case_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        out = read.case(_ctx(conn, sid, user), case_id)
+        if out is None:
+            raise HTTPException(404, "no such case at this plant time")
+        return out
+
+
+@app.get("/api/sessions/{sid}/work-orders")
+def work_orders(sid: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        return read.work_orders(_ctx(conn, sid, user))
+
+
+@app.get("/api/sessions/{sid}/graph")
+def graph(sid: str, node_id: str, depth: int = 1, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        out = read.graph(_ctx(conn, sid, user), node_id, depth)
+        if out is None:
+            raise HTTPException(404, "no such node at this plant time")
+        return out
+
+
+@app.get("/api/sessions/{sid}/nodes")
+def nodes(sid: str, type: str, plant: str | None = None, user: User = Depends(current_user)) -> list[dict]:
+    with connect() as conn:
+        try:
+            return read.nodes(_ctx(conn, sid, user), type, plant)
+        except ValueError:
+            raise HTTPException(422, f"unknown node type {type!r}")
+
+
+# ---------------------------------------------------------------- documents
+
+@app.get("/api/sessions/{sid}/documents")
+def documents(sid: str, node_id: str | None = None, user: User = Depends(current_user)) -> list[dict[str, Any]]:
+    with connect() as conn:
+        return read.documents(_ctx(conn, sid, user), node_id)
+
+
+@app.get("/api/sessions/{sid}/documents/search")
+def search(sid: str, q: str, node_id: str | None = None, k: int = 8,
+           user: User = Depends(current_user)) -> list[dict[str, Any]]:
+    with connect() as conn:
+        return read.search(_ctx(conn, sid, user), q, node_id, max(1, min(k, 20)))
+
+
+@app.get("/api/sessions/{sid}/documents/{doc_id}")
+def document(sid: str, doc_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        out = read.document(_ctx(conn, sid, user), doc_id)
+        if out is None:
+            raise HTTPException(404, "no such document at this plant time")
+        return out
+
+
+# ---------------------------------------------------------------- proposals and approvals
+
+@app.get("/api/sessions/{sid}/proposals")
+def proposals(sid: str, status: str | None = None, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        return read.proposals(_ctx(conn, sid, user), status)
+
+
+class Decision(BaseModel):
+    decision: Literal["approve", "reject"]
+    note: str | None = None
+
+
+@app.post("/api/sessions/{sid}/proposals/{proposal_id}/decision")
+def decide(sid: str, proposal_id: str, body: Decision, user: User = Depends(current_user)) -> dict[str, Any]:
+    """Approve or reject a proposal. Approvers only; the rules (status, expiry, what an approval creates) live in
+    `agents/approvals.py` (track D)."""
+    if not user.is_approver:
+        raise HTTPException(403, "only approvers can approve or reject proposals")
+    with connect() as conn:
+        _ctx(conn, sid, user)
+        try:
+            from agents import approvals
+        except ImportError:
+            raise HTTPException(501, "approvals are not built yet")
+        try:
+            return approvals.decide(conn, sid, proposal_id, approve=body.decision == "approve",
+                                    user_id=user.id, note=body.note)
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        except (ValueError, PermissionError) as e:
+            raise HTTPException(409, str(e))
+
+
+# ---------------------------------------------------------------- chat
 
 class Chat(BaseModel):
     question: str
@@ -121,12 +268,12 @@ class Chat(BaseModel):
 
 
 @app.post("/api/sessions/{sid}/chat")
-def chat(sid: str, body: Chat) -> dict[str, Any]:
+def chat(sid: str, body: Chat, user: User = Depends(current_user)) -> dict[str, Any]:
     import anthropic
 
     from agents.agent import ask
     with connect() as conn:
-        ctx = _ctx(conn, sid)
+        ctx = _ctx(conn, sid, user)
         try:
             r = ask(ctx, body.question, body.history)
         except anthropic.AuthenticationError:

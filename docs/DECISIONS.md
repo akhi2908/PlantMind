@@ -2,6 +2,41 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Web front end and its API (track E)
+
+- **Next.js 16 app in `web/`** (App Router, client components, plain CSS, Cytoscape for the graph, hand-made SVG
+  trend charts). The browser talks only to the Next.js origin; `/api/*` is forwarded to the agent API
+  (`PLANTMIND_API_URL`, default `http://localhost:8000`). The web app reads the repo's `.env`. The slice page
+  (`web/slice/`) is removed and the API no longer serves `/`.
+- **Login (`agents/auth.py`).** Clerk session tokens are verified with Clerk's public key (JWKS URL read from the
+  publishable key, or `CLERK_JWT_KEY`); the role is `metadata.role` in the token (session token template, see
+  `docs/tracks/E.md`), missing means `visitor`. Until the keys exist, `PLANTMIND_AUTH=dev` accepts
+  `dev:<user>:<role>` tokens; it is never on by default, and with neither configured the API answers 503.
+- **Sessions belong to their user:** every `/api/sessions/<id>/...` route checks `plant_clock.user_id` against the
+  caller (404 otherwise). The browser remembers its session per user and creates one (live) if it is gone.
+- **Read endpoints** (`agents/read.py`), all through the session's clock-capped reader and graph view: plant
+  (hierarchy, latest values, active alerts per equipment), alerts (with `kind`: fault, control_loop, upstream,
+  operator, data_quality, and their `explained_by` targets with plant), cases (timeline, evidence, suspected
+  failure modes, remaining life), work orders, proposals (a pending one past `expires_at` shows as expired),
+  graph neighbourhood, nodes by type, documents (list, read by chunks, search), KPIs (hourly means over the pack's
+  expressions). The asset hierarchy is cached for a minute (assets carry no event time).
+- **Latest values in the plant view** read a 6 h window and fall back to `TimeSeriesReader.latest` only for tags
+  silent in it: `latest` scans the whole hypertable up to the clock (0.6 s on the site). A lower bound in
+  `latest` itself would be a data-layer change.
+- **Jumps:** clock action `jump` with a target (`case`, `alert`, or an alert kind such as `fault` or `upstream`)
+  and an optional `lead_minutes` (seek that long before, then play, so the visitor watches the record appear). The
+  API reads shared records up to the data's latest time to find the next time, and returns only that time.
+- **Approvals:** `POST /api/sessions/<id>/proposals/<id>/decision` (`approve` | `reject`, optional note) answers
+  403 to non-approvers, then calls `agents.approvals.decide(conn, session_id, proposal_id, *, approve, user_id,
+  note) -> dict` (track D; 501 until it exists). `LookupError` maps to 404, `ValueError`/`PermissionError` (e.g.
+  expired, not pending) to 409.
+- **Guided tour** of the four moments is generic: buttons jump to the next case or upstream-explained alert found
+  in the data, or open the cases and approvals pages; no process names.
+- **Guard test covers `web/`** (`.ts`, `.tsx`, `.js`, `.css`, `.html`, outside `node_modules` and `.next`). Four
+  ordinary words that the pack also uses (`export`, `bottom`, `middle`, `ratio`) are added to its generic list.
+- **Chat** keeps its history in the browser and sends it with each question, as the endpoint already takes it; D
+  may persist it in `chat_messages` without an API change.
+
 ## 2026-12-08: Login with Clerk
 
 **Decision.** Clerk, not Auth0: it is built for Next.js, so the web track gets sign-in with little code, and two roles are enough. Roles live in each user's public metadata (`visitor` by default, `approver` set by AJ in the Clerk dashboard) and are included in the session token. The agent API verifies the token and checks `approver` on approval endpoints.
