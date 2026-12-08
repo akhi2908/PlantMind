@@ -38,10 +38,11 @@ class EdgeType(StrEnum):
     FITS = "fits"                    # spare part > equipment/component
     PROPOSED_FOR = "proposed_for"    # proposal > case
     RESULTED_IN = "resulted_in"      # proposal > work order (after approval)
-    EXPLAINED_BY = "explained_by"    # alert > what explains it: the setpoint/mode tag of an operator change, or an
-                                     # earlier alert it follows from (e.g. in a feeding plant). props: kind
-                                     # ('operator_action' | 'upstream_alert'), event_time, lag_minutes, and for
-                                     # operator actions previous, value
+    EXPLAINED_BY = "explained_by"    # alert > what explains it: the setpoint/mode tag of an operator change, the
+                                     # condition tag of a known operating state (pack), or an earlier alert it
+                                     # follows from (e.g. in a feeding plant). props: kind ('operator_action' |
+                                     # 'operating_state' | 'upstream_alert'), event_time, lag_minutes; for operator
+                                     # actions previous, value; for operating states state (its pack id)
 
 
 ASSETS = {N.PLANT, N.UNIT, N.EQUIPMENT, N.COMPONENT}

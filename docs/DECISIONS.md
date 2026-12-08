@@ -2,6 +2,25 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Analytics settings in the pack (pack format, track F)
+
+**Decision.** `pack.yaml` gains an optional `analytics:` section (`AnalyticsSection` in `shared/schema/pack.py`),
+additive: `defaults` for every plant and `plants: {CODE: ...}` overriding them field by field
+(`shared.packs.analytics_settings(pack, plant)` merges them). Sections: `baseline` (with `by_class` by instrument
+class, never by tag), `data_quality`, `control_loop`, `alerts` (merge gap, evidence memory, high-severity z),
+`cases` (threshold, window), `explain` (response and cross-plant windows, cascade filter, and `in_force_for`, how
+long a change left in force keeps explaining alerts), `remaining_life`. Every field is optional; one left out keeps
+the core default, which is today's tuning. Durations are written `30min`, `2h`, `3d` (or seconds).
+
+Per plant, `operating_states` list known normal behaviour: a condition on one tag (`above` or `below` a value), a
+`hold` after it ends, and the tags it `explains`. An alert whose tags are all explained by a state that holds at
+its start (or ended less than `hold` before) is an `expected_response` with an `explained_by` edge to the
+condition tag, kind `operating_state` (new edge-props kind, documented in `shared/schema/edges.py`; no new
+`AlertExplanation` value). The validator checks plants and tags.
+
+**Consequences.** Plant-specific tuning and normal-operation rules leave core code. Analytics read the pack through
+`shared.packs`; the core still names no tag.
+
 ## 2026-12-08: Login with Clerk
 
 **Decision.** Clerk, not Auth0: it is built for Next.js, so the web track gets sign-in with little code, and two roles are enough. Roles live in each user's public metadata (`visitor` by default, `approver` set by AJ in the Clerk dashboard) and are included in the session token. The agent API verifies the token and checks `approver` on approval endpoints.
