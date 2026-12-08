@@ -2,6 +2,12 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Login with Clerk
+
+**Decision.** Clerk, not Auth0: it is built for Next.js, so the web track gets sign-in with little code, and two roles are enough. Roles live in each user's public metadata (`visitor` by default, `approver` set by AJ in the Clerk dashboard) and are included in the session token. The agent API verifies the token and checks `approver` on approval endpoints.
+
+**Consequences.** Keys `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env`. Revisit Auth0 if customers need their own enterprise SSO.
+
 ## 2026-12-08: contracts-v2 built (tag `contracts-v2`)
 
 Implements the 2026-12-07 live-plant decision. Simpler choices than the proposal, same behaviour:
