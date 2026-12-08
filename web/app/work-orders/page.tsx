@@ -1,0 +1,33 @@
+"use client";
+import { useApi } from "@/lib/session";
+import { fmtTime } from "@/lib/format";
+import type { WorkOrder } from "@/lib/types";
+import { Empty, Loading, NodeLink, StatusBadge } from "@/components/ui";
+
+export default function WorkOrdersPage() {
+  const { data, error } = useApi<{ work_orders: WorkOrder[] }>("/work-orders");
+  if (!data) return <Loading error={error} />;
+  return (
+    <div>
+      <h1>Work orders</h1>
+      {data.work_orders.length === 0 ? <Empty>No work orders at this plant time.</Empty> : (
+        <table className="list">
+          <thead><tr><th>Work order</th><th>Targets</th><th>Created</th><th>Status</th><th>Priority</th><th>Cost</th><th>Finding</th></tr></thead>
+          <tbody>
+            {data.work_orders.map((w) => (
+              <tr key={w.id}>
+                <td>{w.title}<div className="muted small">{w.id}{w.case_id && <> · <NodeLink id={w.case_id} label={w.case_id} /></>}</div></td>
+                <td className="small">{w.targets.map((t) => <NodeLink key={t.id} id={t.id} label={t.label} />)}</td>
+                <td className="small">{fmtTime(w.time)}</td>
+                <td><StatusBadge status={w.status} />{w.closed_at && <div className="muted small">{fmtTime(w.closed_at)}</div>}</td>
+                <td>{w.priority}</td>
+                <td>{w.cost != null ? w.cost.toLocaleString() : "–"}</td>
+                <td className="small">{w.finding ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

@@ -17,12 +17,21 @@ GENERIC = {"plant", "unit", "equipment", "component", "control", "valve", "flow"
            "vessel", "reactor", "exchanger", "pressure", "temperature", "water", "cooling", "heat", "recovery",
            "purge", "steam", "generator", "transmitter", "poisoning", "separation", "makeup", "recycle",
            "compression", "quench", "site", "complex", "demo", "synthesis", "process", "speed", "variable",
-           "fresh", "capacity", "efficiency", "reading", "stiction"}
+           "fresh", "capacity", "efficiency", "reading", "stiction",
+           # ordinary words in web code (JavaScript keywords, CSS values), not process names
+           "export", "bottom", "middle", "ratio"}
+
+
+# The web front end is core too (track E): its source files, not installed or built output.
+WEB_SOURCE = ("*.ts", "*.tsx", "*.js", "*.mjs", "*.css", "*.html")
+WEB_SKIP = {"node_modules", ".next", "out", "build"}
 
 
 def core_files():
     for d in CORE:
         yield from (ROOT / d).rglob("*.py")
+    for pattern in WEB_SOURCE:
+        yield from (f for f in (ROOT / "web").rglob(pattern) if not WEB_SKIP & set(f.relative_to(ROOT).parts))
 
 
 def pack_vocabulary() -> set[str]:
