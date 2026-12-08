@@ -144,10 +144,11 @@ def test_operator_action_explains_alerts():
     assert explain.explain_local(["eq:A:E-9"], at(30), acts, topo, cfg) is None       # too late
     assert explain.explain_local(["eq:A:E-8"], at(12), acts, topo, cfg) is None       # not downstream
     assert explain.explain_local(["eq:A:E-9"], at(9), acts, topo, cfg) is None        # before the event
-    # Rule A: same equipment, change still in force, no time limit; not once the change is reverted.
-    assert explain.explain_local(["eq:A:FV-1"], at(100), acts, topo, cfg) is not None
-    assert explain.explain_local(["eq:A:FV-1"], at(100), acts + [ev("A:FC-1.SP", 50, 2, 1)], topo, cfg) is not None
-    assert explain.explain_local(["eq:A:FV-1"], at(100), acts, topo, cfg, allow_in_force=False) is None
+    # Rule A: same equipment, change still in force, for `in_force_for` (24 h).
+    assert explain.explain_local(["eq:A:FV-1"], at(30), acts, topo, cfg) is not None
+    assert explain.explain_local(["eq:A:FV-1"], at(100), acts, topo, cfg) is None
+    assert explain.explain_local(["eq:A:FV-1"], at(30), acts + [ev("A:FC-1.SP", 20, 2, 1)], topo, cfg) is not None
+    assert explain.explain_local(["eq:A:FV-1"], at(30), acts, topo, cfg, allow_in_force=False) is None
 
 
 def test_cascade_setpoints_are_not_operator_actions():

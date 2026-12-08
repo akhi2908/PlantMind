@@ -22,3 +22,78 @@ feeds:
   # Equipment ends where the registry has them. CO2 comes from the ammonia front end, which isn't modelled yet.
   - {from: AMM, to: UREA, what: ammonia product to NH3 storage, from_equipment: V-502, to_equipment: T-100}
   - {from: AMM, to: UREA, what: CO2 to the CO2 compressor suction header, to_equipment: K-101}
+analytics:
+  # Detector settings, alert and case rules, known operating states. `defaults` apply to both plants; `plants`
+  # override them field by field. Values below are the tuning the demo runs were checked with.
+  defaults:
+    baseline:
+      step: 10min
+      baseline: 3d          # known-good window at the start of the data
+      ewma_span: 6          # steps
+      z_on: 4.0
+      z_off: 2.0
+      sustain: 1h
+      clear_after: 2h
+      min_spread_frac: 0.002
+      integrating_r2: 0.9
+      rate_window: 6
+    data_quality:
+      baseline: 3d
+      outage_join: 5min
+      stuck_factor: 4.0
+      stuck_min: 2h
+      spike_return: 5min
+      spike_factor: 25.0
+      spike_min_frac: 0.01
+      spike_back_frac: 0.2
+      spike_repeat: 2
+      spike_window: 3d
+    control_loop:
+      step: 1min
+      baseline: 3d
+      sat_frac: 0.02
+      sat_sustain: 30min
+      sat_clear: 30min
+      osc_window: 4h
+      osc_every: 30min
+      osc_band: 3.0
+      osc_min_half_cycles: 10
+      osc_max_cv: 0.4
+      osc_sustain: 2
+      track_window: 2h
+      track_z: 5.0
+      track_sustain: 1h
+      track_clear: 2h
+      track_min: 0.5
+    alerts:
+      merge_gap: 2h
+      evidence_memory: 6h
+      high_severity_z: 8.0
+    cases:
+      threshold: 0.5
+      window: 2d
+    explain:
+      response_window: 12h
+      cross_window: 6h
+      max_changes_per_day: 6
+      learn: 1d
+      in_force_for: 24h     # a setpoint change left in force stops explaining alerts on its equipment after this
+    remaining_life:
+      step: 10min
+      window: 72h
+      now_window: 1h
+      baseline: 3d
+      limit_frac: 0.10
+      horizon: 365d
+  plants:
+    UREA:
+      operating_states:
+        - id: nh3-shipment
+          name: NH3 shipment loading from T-100
+          description: >-
+            A ship loads about 15,000 t at about 600 t/h for about 25 h, normally from about 80 % tank level. With no
+            ship loading FI-105 reads a few t/h of noise and offset, so a shipment is FI-105 above 100 t/h, never
+            above 0.
+          when: {tag: FI-105, above: 100}
+          hold: 12h
+          explains: [LI-100, FI-105]

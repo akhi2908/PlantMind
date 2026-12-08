@@ -2,6 +2,21 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: An operator change left in force stops explaining after 24 h (track F)
+
+**Context.** Rule A labelled any alert on equipment whose setpoint or mode was changed and left changed as an
+expected response, with no time limit, so a real fault developing days later on the same equipment was hidden
+(noted in the track B decision).
+
+**Decision.** Rule A expires: a change explains alerts on its equipment for `explain.in_force_for` after it was made
+(pack setting, default 24 h). Rules B and C keep their own windows. On the demo runs every rule-A explanation came
+within 11 h of its change, so alert and case counts are unchanged (AMM 33 alerts, 2 cases; UREA 38, 5).
+`tests/test_analytics_settings.py` plants a setpoint change on day 4 and a drift on the same equipment from day 7:
+the drift is no longer explained, and still is with the old behaviour (a 365-day expiry).
+
+**Consequences.** A slow process response that first shows more than 24 h after a change on the same equipment
+raises an unexplained alert; raise `in_force_for` for that plant in the pack if that happens.
+
 ## 2026-12-08: Analytics settings in the pack (pack format, track F)
 
 **Decision.** `pack.yaml` gains an optional `analytics:` section (`AnalyticsSection` in `shared/schema/pack.py`),
@@ -19,7 +34,13 @@ condition tag, kind `operating_state` (new edge-props kind, documented in `share
 `AlertExplanation` value). The validator checks tags (and warns about settings for a plant the pack does not list).
 
 **Consequences.** Plant-specific tuning and normal-operation rules leave core code. Analytics read the pack through
-`shared.packs`; the core still names no tag.
+`shared.packs`; the core still names no tag. `python -m analytics.run` now takes the pack folder.
+
+**First operating state** (`packs/ammonia_urea/pack.yaml`, UREA): `nh3-shipment`, `FI-105` above 100 t/h (never
+"above 0": it reads a few t/h of noise when idle), `hold` 12 h, explaining `LI-100` and `FI-105`. The demo runs
+have no shipment (`FI-105` peaks at 23 t/h), so it changes nothing there; a synthetic test covers it. The pack
+lists every setting with today's value, so the tuning is visible in the pack; `test_analytics_site` pins the
+counts.
 
 ## 2026-12-08: Login with Clerk
 

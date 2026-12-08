@@ -7,12 +7,17 @@ that changed that often in the 24 h before is skipped.
 
 An alert is an **expected response** (rule A or B) when an operator event comes before it and:
   A. the event's tag is on the same equipment as the alert, and the change is still in force (no later event on
-     the same tag before the alert); or
+     the same tag before the alert) and was made less than `in_force_for` before the alert (a change left in force
+     for days stops explaining, so a fault developing later on the same equipment still shows); or
   B. the event's equipment, or equipment in its unit, is the alert's equipment (or equipment in the alert's unit)
      or upstream of it (`feeds` edges), and the alert starts within `response_window` of the event. Units widen
      both ends because control valves usually sit outside the `feeds` chain.
 An alert in a plant fed by another plant (plant-level `feeds`) is **upstream_plant** (rule C) when an operator
 event or an alert in the feeding plant comes before it within `cross_window`.
+
+An alert is also an **expected response** when the plant is in a known operating state (pack `operating_states`):
+the state's condition holds at the alert's start, or stopped holding less than `hold` before it, and every tag of
+the alert is one the state explains.
 
 Only data before the alert is used. Data-quality and oscillation alerts are never explained: an operator action
 doesn't make a transmitter freeze or a loop hunt. Valve-tracking alerts only by rules B and C (a large, fast move
@@ -33,6 +38,7 @@ class ExplainConfig:
     cross_window: timedelta = timedelta(hours=6)
     max_changes_per_day: int = 6
     learn: timedelta = timedelta(days=1)
+    in_force_for: timedelta = timedelta(hours=24)     # rule A expires this long after the change
 
 
 @dataclass
@@ -96,7 +102,7 @@ def explain_local(alert_eqs: list[str], start: datetime, actions: list[OperatorE
         if eq is None:
             continue
         in_force = not any(x.series_key == e.series_key and e.timestamp < x.timestamp <= start for x in before)
-        if allow_in_force and eq in alert_eqs and in_force:                         # rule A
+        if allow_in_force and eq in alert_eqs and in_force and start - e.timestamp <= cfg.in_force_for:  # rule A
             hits.append(e)
             continue
         if start - e.timestamp > cfg.response_window:
@@ -108,6 +114,54 @@ def explain_local(alert_eqs: list[str], start: datetime, actions: list[OperatorE
         return None
     latest = max(hits, key=lambda e: e.timestamp)
     return Explanation("expected_response", [(topo.tag_ids[latest.series_key], _event_props(latest, start))])
+
+
+@dataclass(frozen=True)
+class StatePeriod:
+    """A period a known operating state held: from `start` until `end` (None: still holding at the data end)."""
+    state: str
+    series_key: str               # the condition tag
+    explains: frozenset[str]      # series keys the state explains
+    start: datetime
+    end: datetime | None
+    hold: timedelta
+
+
+def state_periods(data, states, step: str = "10min") -> list[StatePeriod]:
+    """Periods each operating state held, from its condition tag's mean per grid step (causal: a step's value uses
+    data up to its end). states: pack OperatingState items."""
+    out = []
+    for st in states:
+        key = f"{data.plant}:{st.when.tag}"
+        if key not in data.raw:
+            continue
+        v = data.mean_on_grid(key, step).ffill()
+        on = (v > st.when.above) if st.when.above is not None else (v < st.when.below)
+        explains = frozenset(f"{data.plant}:{t}" for t in st.explains)
+        start = None
+        for t, f in zip(v.index, on.to_numpy()):
+            if f and start is None:
+                start = t.to_pydatetime()
+            elif not f and start is not None:
+                out.append(StatePeriod(st.id, key, explains, start, t.to_pydatetime(), st.hold))
+                start = None
+        if start is not None:
+            out.append(StatePeriod(st.id, key, explains, start, None, st.hold))
+    return sorted(out, key=lambda p: p.start)
+
+
+def explain_state(alert_keys: set[str], start: datetime, periods: list[StatePeriod], topo: Topology
+                  ) -> Explanation | None:
+    """An operating state that holds at `start` (or ended less than its `hold` before) and explains every tag of
+    the alert. Points at the condition tag."""
+    hits = [p for p in periods if p.start <= start and (p.end is None or p.end > start - p.hold)
+            and alert_keys <= p.explains and p.series_key in topo.tag_ids]
+    if not hits:
+        return None
+    p = max(hits, key=lambda x: x.start)
+    return Explanation("expected_response", [(topo.tag_ids[p.series_key], {
+        "kind": "operating_state", "state": p.state, "event_time": p.start.isoformat(),
+        "lag_minutes": round((start - p.start).total_seconds() / 60)})])
 
 
 def explain_cross_plant(plant: str, start: datetime, actions_by_plant: dict[str, list[OperatorEvent]],

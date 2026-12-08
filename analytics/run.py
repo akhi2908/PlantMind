@@ -9,20 +9,25 @@ suggestion is confident enough open or join a case; a case gets a remaining-life
 Each session's clock then reveals the records: an alert is visible from its event_time, its `cleared_at` only once
 the clock passes it. Detection is causal, so the result equals running live.
 
-    python -m analytics.run
+Settings (detector tuning, alert and case rules, known operating states) come from the pack's `analytics:` section
+over the core defaults (`analytics.config`).
+
+    python -m analytics.run packs/<pack>
 """
 from __future__ import annotations
 
+import sys
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import psycopg
 
 from analytics import explain, rul
+from analytics.config import AnalyticsConfig, for_pack
 from analytics.data import PlantData, load_plant
 from analytics.detectors import baseline, control_loop, data_quality
-from analytics.detectors.baseline import BaselineConfig, TagEpisode
+from analytics.detectors.baseline import TagEpisode
 from analytics.matching import Signature, best_matches
 from knowledge.graph import Graph, PostgresGraph
 from shared.data.clock import run_window
@@ -40,21 +45,8 @@ METHODS = {
 }
 ACTORS = [f"analytic:{j}" for j in METHODS]
 DETECTOR_OF = {"process": "baseline", "data_quality": "data_quality", "control_loop": "control_loop"}
-CASE_THRESHOLD = 0.5            # open or join a case when the best suggestion reaches this confidence
-CASE_WINDOW = timedelta(days=2)
-MERGE_GAP = timedelta(hours=2)  # episodes on the same equipment closer than this form one alert
 NOT_EXPLAINABLE = {"oscillation"}
 NO_RULE_A = {"valve_tracking"}
-EVIDENCE_MEMORY = timedelta(hours=6)   # episodes that cleared this recently still count as evidence
-
-
-@dataclass
-class AnalyticsConfig:
-    baseline: BaselineConfig = field(default_factory=BaselineConfig)
-    data_quality: data_quality.DataQualityConfig = field(default_factory=data_quality.DataQualityConfig)
-    control_loop: control_loop.ControlLoopConfig = field(default_factory=control_loop.ControlLoopConfig)
-    explain: explain.ExplainConfig = field(default_factory=explain.ExplainConfig)
-    rul: rul.RulConfig = field(default_factory=rul.RulConfig)
 
 
 @dataclass
@@ -131,7 +123,7 @@ def plant_order(plants: list[str], feeders: dict[str, list[str]]) -> list[str]:
 
 # ---------------------------------------------------------------- grouping and messages
 
-def group_alerts(eps: list[TagEpisode], owner: dict[str, str]) -> list[AlertDraft]:
+def group_alerts(eps: list[TagEpisode], owner: dict[str, str], merge_gap) -> list[AlertDraft]:
     """One alert per (equipment, category) per period of overlapping or close episodes; one per outage group."""
     buckets: dict[tuple, list[TagEpisode]] = defaultdict(list)
     for ep in eps:
@@ -144,7 +136,7 @@ def group_alerts(eps: list[TagEpisode], owner: dict[str, str]) -> list[AlertDraf
         cur: AlertDraft | None = None
         for ep in items:
             eq = owner[ep.series_key]
-            if cur is not None and (cur.end is None or ep.start <= cur.end + MERGE_GAP):
+            if cur is not None and (cur.end is None or ep.start <= cur.end + merge_gap):
                 cur.tags.setdefault(ep.series_key, ep)
                 cur.end = None if (cur.end is None or ep.end is None) else max(cur.end, ep.end)
                 if eq not in cur.equipment_ids:
@@ -165,13 +157,13 @@ def message(a: AlertDraft, view) -> str:
     return f"{head} {eq_name}: " + ", ".join(parts)
 
 
-def severity(a: AlertDraft) -> Severity:
+def severity(a: AlertDraft, high_z: float) -> Severity:
     if a.category == "data_quality":
         return Severity.LOW
     if a.category == "control_loop":
         return Severity.MEDIUM
     first = min(a.tags.values(), key=lambda e: e.start)
-    return Severity.HIGH if first.z_at_start >= 8 else Severity.MEDIUM
+    return Severity.HIGH if first.z_at_start >= high_z else Severity.MEDIUM
 
 
 # ---------------------------------------------------------------- the run
@@ -184,30 +176,39 @@ def detect_plant(data: PlantData, owner: dict[str, str], cfg: AnalyticsConfig) -
 
 
 def run_site(conn: psycopg.Connection, graph: Graph, plants: list[str] | None = None,
-             cfg: AnalyticsConfig | None = None) -> dict[str, dict]:
+             cfg: AnalyticsConfig | dict[str, AnalyticsConfig] | None = None, pack=None) -> dict[str, dict]:
     """Detect and write alerts and cases for every loaded plant (or `plants`). Call clear() first when
-    re-running. Returns counts per plant."""
-    cfg = cfg or AnalyticsConfig()
+    re-running. Settings: `cfg` (one for all plants, or per plant code), else the `pack`'s analytics section, else
+    the core defaults. Returns counts per plant."""
     _, end = run_window(conn)
     view = graph.view(as_of=end)
     reader = TimeSeriesReader(conn, as_of=end)
     loaded = [r["plant"] for r in conn.execute("SELECT plant FROM runs ORDER BY plant").fetchall()]
+    if isinstance(cfg, dict):
+        cfgs = {p: cfg.get(p, AnalyticsConfig()) for p in loaded}
+    elif cfg is not None:
+        cfgs = {p: cfg for p in loaded}
+    elif pack is not None:
+        cfgs = for_pack(pack, loaded)
+    else:
+        cfgs = {p: AnalyticsConfig() for p in loaded}
     topo = topology(view)
     sigs = signatures(view)
-    actions = {p: explain.operator_actions(reader.events(plant=p), cfg.explain) for p in loaded}
+    actions = {p: explain.operator_actions(reader.events(plant=p), cfgs[p].explain) for p in loaded}
     alerts_by_plant: dict[str, list[tuple[str, datetime, str]]] = {}
     counts = {}
     for plant in plant_order(plants or loaded, topo.feeders):
         data = load_plant(reader, plant)
-        eps = detect_plant(data, topo.owner, cfg)
+        eps = detect_plant(data, topo.owner, cfgs[plant])
         alerts_by_plant[plant], counts[plant] = _write_plant(graph, view, data, eps, topo, sigs, actions,
-                                                             alerts_by_plant, cfg)
+                                                             alerts_by_plant, cfgs[plant])
     return counts
 
 
 def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, cfg):
     plant = data.plant
-    drafts = group_alerts(eps, topo.owner)
+    drafts = group_alerts(eps, topo.owner, cfg.alerts.merge_gap)
+    periods = explain.state_periods(data, cfg.operating_states, cfg.baseline.step)
     evidence = [e for e in eps if e.category != "data_quality"]
     counts = defaultdict(int)
     counts["tag_episodes"] = len(eps)
@@ -217,14 +218,16 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
     for a in drafts:
         # Evidence available at alert time only: episodes confirmed by then and active, or cleared recently.
         abnormal = {topo.tag_ids[e.series_key]: e.direction for e in evidence
-                    if e.start <= a.start and (e.end is None or e.end > a.start - EVIDENCE_MEMORY)
+                    if e.start <= a.start and (e.end is None or e.end > a.start - cfg.alerts.evidence_memory)
                     and e.series_key in topo.tag_ids}
         matches = best_matches(sigs, abnormal) if a.category != "data_quality" else []
         top = matches[0] if matches else None
         why = None
         if a.category != "data_quality" and not a.kinds <= NOT_EXPLAINABLE:
-            why = explain.explain_local(a.equipment_ids, a.start, actions.get(plant, []), topo, cfg.explain,
-                                        allow_in_force=not (a.kinds & NO_RULE_A))
+            why = explain.explain_state(set(a.tags), a.start, periods, topo)
+            if why is None:
+                why = explain.explain_local(a.equipment_ids, a.start, actions.get(plant, []), topo, cfg.explain,
+                                            allow_in_force=not (a.kinds & NO_RULE_A))
             if why is None:
                 why = explain.explain_cross_plant(plant, a.start, actions, alerts_by_plant, topo, cfg.explain)
         job = DETECTOR_OF[a.category]
@@ -232,7 +235,7 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
         prov = from_analytic(job, conf, METHODS[job])
         aid = graph.next_record_id(NodeType.ALERT)
         graph.upsert_node(Node(id=aid, type=NodeType.ALERT, event_time=a.start, provenance=prov,
-                               props={"severity": Severity.LOW if why else severity(a), "detector": job,
+                               props={"severity": Severity.LOW if why else severity(a, cfg.alerts.high_severity_z), "detector": job,
                                       "message": message(a, view), "cleared_at": a.end, "category": a.category,
                                       "explanation": why.kind if why else None,
                                       "attributes": {"kinds": sorted(a.kinds)}}))
@@ -259,9 +262,9 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
         elif a.category != "data_quality":
             counts["unexplained"] += 1
 
-        if why is None and a.category != "data_quality" and top and top.score >= CASE_THRESHOLD:
+        if why is None and a.category != "data_quality" and top and top.score >= cfg.cases.threshold:
             case = next((c for c in open_cases if c["fm"] == top.failure_mode_id
-                         and a.start - c["opened"] <= CASE_WINDOW), None)
+                         and a.start - c["opened"] <= cfg.cases.window), None)
             if case is None:
                 fm = view.get_node(top.failure_mode_id)
                 case = {"id": graph.next_record_id(NodeType.CASE), "fm": top.failure_mode_id, "opened": a.start,
@@ -306,9 +309,9 @@ def _remaining_life(data, match, sigs, abnormal, at, cfg):
     return None
 
 
-def run(conn: psycopg.Connection, graph: Graph, plant: str, cfg: AnalyticsConfig | None = None) -> dict:
+def run(conn: psycopg.Connection, graph: Graph, plant: str, cfg: AnalyticsConfig | None = None, pack=None) -> dict:
     """One plant only (alerts of plants feeding it are not written, so it can't attribute to them)."""
-    return run_site(conn, graph, [plant], cfg)[plant]
+    return run_site(conn, graph, [plant], cfg, pack)[plant]
 
 
 def clear(graph: Graph) -> int:
@@ -317,10 +320,14 @@ def clear(graph: Graph) -> int:
 
 def main() -> None:
     from shared.db import connect
+    from shared.packs import load_pack
+    if len(sys.argv) != 2:
+        sys.exit("usage: python -m analytics.run <pack folder>")
+    pack = load_pack(sys.argv[1])
     with connect() as conn:
         g = PostgresGraph(conn)
         clear(g)
-        for p, c in run_site(conn, g).items():
+        for p, c in run_site(conn, g, pack=pack).items():
             print(p, c)
 
 
