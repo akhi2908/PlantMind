@@ -2,6 +2,47 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-08: Agents, tools and approvals (track D)
+
+- **`find_alerts` (contracts-v1.1 fields):** each `AlertSummary` carries `category`, `explanation` and
+  `explained_by` (target id, kind, `lag_minutes`, event time, and for operator actions previous and new value), and
+  the tool filters by `plant`.
+- **New tools** (`agents/tools/spec.py`, track D's contract): `search_documents` (wraps `knowledge/search.py`),
+  `get_procedure` (current SOP sections for a task, whole and in order, scoped to the equipment's unit),
+  `find_work_orders` (by equipment and its components, case or status), `find_shift_logs` (document nodes with
+  `doc_type = shift_log`, newest first; **track F should write shift logs that way**, and work orders as
+  `work_order` nodes with `targets`, `spawned` from their case, `found` and `used` edges), `find_proposals`,
+  `open_case` (no approval) and `propose_work_order` / `propose_setpoint_change` / `propose_schedule_change`.
+  Document chunks are read only for documents the session's graph view shows.
+- **Roster** (`agents/roster/`): diagnostics, reliability, operations, economics, compliance and supervisor, sharing
+  one tool registry; only reliability, operations and economics may propose, only diagnostics opens cases. The
+  supervisor routes with one low-effort structured-output call unless the caller names an agent. Prompts hold
+  roles and ways of working only; plant knowledge comes through tools. `agents/agent.py` (the slice agent) is
+  replaced by `agents/orchestrator.py`.
+- **Proposals are shared plant records** (no `session_id`), so every approver sees them; `requested_by` names the
+  visitor (`user:<id>`) or agent. Expiry: 24 h of plant time after `event_time`, written by `system:expiry` as a
+  decision at `expires_at` (so a session replaying an earlier time still sees it pending and may still decide it).
+  An approved work order becomes a `work_order` node (source human, the approver) with `resulted_in`, `targets` and
+  `spawned` edges; an approved setpoint or schedule change is logged only (`attributes.applied = false`).
+- **Cascade-driven setpoints are refused by a data rule, not a pack list:** a setpoint that moved more than 6 times
+  in the past day of plant time is written by a controller (the same threshold analytics uses to tell operator
+  actions apart). It catches `UREA:FIC-102.SP` with no pack-format change. If a pack ever needs to list such tags
+  explicitly, that is a pack-format change for its owner. Setpoints must also be SP tags and inside the tag range.
+- **`approvals.decide(conn, session_id, proposal_id, *, approve, user_id, role="approver", note=None)`** matches
+  the call in track E's decision endpoint; E verifies the role from the Clerk token. Errors: `ProposalNotFound`
+  (LookupError), `ApprovalError` (ValueError), `NotAllowed` (PermissionError).
+- **Budgets:** daily caps as ledger jobs in `shared.llm_budget`, no contract change: `chat:<user>:<UTC date>` ($2)
+  and `plant:<UTC date>` ($3, for unattended agents in part 4). Each model call is checked before and charged
+  after; a run stops with a note when the budget runs out. A fallback model the ledger has no price for is charged
+  at Opus 5.5 rates. Per run: `task_budget` 120k tokens, at most 14 loop steps.
+- **Caching:** tools then the agent's system prompt (breakpoint) are frozen per agent; the plant clock and the
+  question go in the user turn; automatic caching moves a second breakpoint along the loop.
+- **Chat history** is stored in `chat_messages` (text only, last 10 turns replayed); the request's `history` is
+  ignored.
+- **LLM tests** (`tests/test_agents_llm.py`) are opt-in (`PLANTMIND_LLM_TESTS=1`), run on the dev database and are
+  charged to user `llm-tests`'s chat budget. First run: moments 2, 3 and 4 passed for $1.03 in total (moment 3's
+  reliability agent made 27 tool calls, $0.53). Moment 2 cites the manual; citing a past work order waits on
+  track F's records.
 ## 2026-12-08: Web front end and its API (track E)
 
 - **Next.js 16 app in `web/`** (App Router, client components, plain CSS, Cytoscape for the graph, hand-made SVG

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from agents import read
@@ -264,20 +265,61 @@ def decide(sid: str, proposal_id: str, body: Decision, user: User = Depends(curr
 
 class Chat(BaseModel):
     question: str
-    history: list[dict[str, Any]] = []
+    agent: str | None = None          # a roster agent; None lets the supervisor route
+    history: list[dict[str, Any]] = []   # ignored: history is kept per session in chat_messages
+
+
+def _chat_history(conn, sid: str, turns: int = 10) -> list[dict[str, Any]]:
+    rows = conn.execute("SELECT role, content FROM chat_messages WHERE session_id = %s ORDER BY id DESC LIMIT %s",
+                        (sid, 2 * turns)).fetchall()
+    msgs = [{"role": r["role"], "content": r["content"]["text"]} for r in reversed(rows)]
+    while msgs and msgs[0]["role"] != "user":
+        msgs.pop(0)
+    return msgs
+
+
+@app.get("/api/agents")
+def agents() -> list[dict[str, Any]]:
+    from agents.roster import ROSTER
+    return [{"name": a.name, "title": a.title, "covers": a.covers} for a in ROSTER.values()]
+
+
+@app.get("/api/sessions/{sid}/chat")
+def chat_log(sid: str) -> list[dict[str, Any]]:
+    with connect() as conn:
+        _ctx(conn, sid)
+        return conn.execute("SELECT role, content, plant_time, created_at FROM chat_messages WHERE session_id = %s "
+                            "ORDER BY id", (sid,)).fetchall()
 
 
 @app.post("/api/sessions/{sid}/chat")
 def chat(sid: str, body: Chat, user: User = Depends(current_user)) -> dict[str, Any]:
+    """Ask the roster. The chat budget and proposals are charged to the signed-in user."""
     import anthropic
 
-    from agents.agent import ask
+    from agents import orchestrator
+    from agents.roster import ROSTER
+    from shared.llm_budget import BudgetExceeded
+    if body.agent is not None and body.agent not in ROSTER:
+        raise HTTPException(422, f"unknown agent; roster: {sorted(ROSTER)}")
     with connect() as conn:
         ctx = _ctx(conn, sid, user)
+        user_id = user.id
+        history = _chat_history(conn, sid)
+        plant_time = ctx.reader.now()
         try:
-            r = ask(ctx, body.question, body.history)
+            r = orchestrator.run(ctx, body.question, history=history, agent=body.agent,
+                                 budget=orchestrator.chat_budget(user_id),
+                                 requested_by=f"user:{user_id}")
+        except BudgetExceeded:
+            raise HTTPException(429, "today's chat budget is used up; try again tomorrow")
         except anthropic.AuthenticationError:
             raise HTTPException(503, "LLM not configured: set ANTHROPIC_API_KEY")
         except anthropic.APIError as e:
             raise HTTPException(502, f"LLM error: {e}")
-        return {"answer": r.text, "tool_calls": r.tool_calls, "usage": r.usage, "stop_reason": r.stop_reason}
+        conn.execute("INSERT INTO chat_messages (session_id, plant_time, role, content) VALUES "
+                     "(%s, %s, 'user', %s), (%s, %s, 'assistant', %s)",
+                     (sid, plant_time, Jsonb({"text": body.question}), sid, plant_time,
+                      Jsonb({"text": r.text, "agent": r.agent, "tool_calls": r.tool_calls})))
+        return {"answer": r.text, "agent": r.agent, "routed": r.routed, "tool_calls": r.tool_calls,
+                "usage": r.usage, "cost_usd": r.cost_usd, "stop_reason": r.stop_reason}
