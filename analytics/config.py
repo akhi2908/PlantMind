@@ -19,6 +19,7 @@ class AlertConfig:
     merge_gap: timedelta = timedelta(hours=2)          # episodes on the same equipment closer than this: one alert
     evidence_memory: timedelta = timedelta(hours=6)    # episodes that cleared this recently still count as evidence
     high_severity_z: float = 8.0                       # |z| at confirmation for a high-severity alert
+    seam_quiet: timedelta = timedelta(hours=2)         # alerts this soon after a site-wide seam are dropped
 
 
 @dataclass(frozen=True)
@@ -79,3 +80,9 @@ def from_settings(s: PlantAnalytics | None, base: AnalyticsConfig | None = None)
 def for_pack(pack, plants: list[str]) -> dict[str, AnalyticsConfig]:
     from shared.packs import analytics_settings
     return {p: from_settings(analytics_settings(pack, p)) for p in plants}
+
+
+def configs_for_live(conn, pack=None) -> dict[str, AnalyticsConfig]:
+    """Settings for every plant with data: the pack's, else the core defaults."""
+    plants = [r["plant"] for r in conn.execute("SELECT plant FROM runs ORDER BY plant").fetchall()]
+    return for_pack(pack, plants) if pack is not None else {p: AnalyticsConfig() for p in plants}

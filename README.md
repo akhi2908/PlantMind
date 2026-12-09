@@ -44,7 +44,14 @@ docker compose --profile live logs -f simulator
 docker compose --profile live run --rm simulator --upgrade       # once, after a simulator upgrade
 ```
 
-Point the API at it with `PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/plantmind_live`.
+Then, against the live database (`PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/plantmind_live`):
+
+```
+.venv/bin/python -m simulator_service.site packs/ammonia_urea --live     # registry and documents into the graph
+.venv/bin/python -m analytics.live packs/ammonia_urea                    # live analytics every 10 minutes
+```
+
+Point the API at the same database.
 The engine's output folder (answer key, checkpoint) is the `simdata` volume, mounted by no other service.
 
 ## Documents (docgen)

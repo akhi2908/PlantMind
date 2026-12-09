@@ -40,14 +40,14 @@ class DataQualityConfig:
     spike_window: timedelta = timedelta(days=3)
 
 
-def find_spikes(df: pd.DataFrame, span: float, base_end, cfg: DataQualityConfig) -> np.ndarray:
-    """Boolean mask over df's rows: True for spike points."""
+def find_spikes(df: pd.DataFrame, span: float, base_end, cfg: DataQualityConfig, in_base=None) -> np.ndarray:
+    """Boolean mask over df's rows: True for spike points. in_base: rows to learn from (default: before base_end)."""
     good = df.quality.to_numpy() == int(Quality.GOOD)
     v, t = df.value.to_numpy(), _naive(df.timestamp)
     mask = np.zeros(len(df), dtype=bool)
     if len(df) < 3:
         return mask
-    base = np.abs(np.diff(v[(t < _naive_ts(base_end)) & good]))
+    base = np.abs(np.diff(v[(in_base if in_base is not None else t < _naive_ts(base_end)) & good]))
     step = np.median(base) if len(base) else 0.0
     thresh = max(cfg.spike_factor * step, cfg.spike_min_frac * span)
     prev, cur, nxt = v[:-2], v[1:-1], v[2:]
@@ -61,7 +61,7 @@ def find_spikes(df: pd.DataFrame, span: float, base_end, cfg: DataQualityConfig)
 
 def detect(data: PlantData, cfg: DataQualityConfig = DataQualityConfig()) -> list[TagEpisode]:
     """Returns data-quality episodes and records spike masks in `data.dropped` for the other detectors."""
-    base_end = pd.Timestamp(data.start) + cfg.baseline
+    base_end = data.base_end(cfg.baseline)
     out: list[TagEpisode] = []
     bad_points: list[tuple[pd.Timestamp, str, str, pd.Timestamp | None]] = []   # (time, node, key, end)
 
@@ -77,14 +77,15 @@ def detect(data: PlantData, cfg: DataQualityConfig = DataQualityConfig()) -> lis
             end = pd.Timestamp(nxt[0]).tz_localize("UTC") if len(nxt) else None
             bad_points.append((t.iloc[i], str(r.dcs_node or "unknown node"), key, end))
         # spikes
-        spikes = find_spikes(df, data.span(key), base_end, cfg)
+        in_base = data.in_base(t, cfg.baseline) if data.window is not None else None
+        spikes = find_spikes(df, data.span(key), base_end, cfg, in_base)
         data.dropped[key] = pd.Series(spikes)
         if spikes.any():
             confirmed = [t.iloc[i + 1] for i in np.flatnonzero(spikes)]   # known at the return point
             out += _spike_episodes(key, confirmed, cfg)
         # stuck
         if r.role in ("PV", "IND") and r.instrument_class not in ("status", "valve"):
-            out += _stuck(key, df, base_end, pd.Timestamp(data.end), cfg)
+            out += _stuck(key, df, base_end, pd.Timestamp(data.end), cfg, in_base)
 
     out += _outages(bad_points, cfg)
     return sorted(out, key=lambda e: (e.start, e.series_key))
@@ -105,10 +106,11 @@ def _spike_episodes(key: str, times: list[pd.Timestamp], cfg: DataQualityConfig)
     return eps
 
 
-def _stuck(key: str, df: pd.DataFrame, base_end, data_end, cfg: DataQualityConfig) -> list[TagEpisode]:
+def _stuck(key: str, df: pd.DataFrame, base_end, data_end, cfg: DataQualityConfig, in_base=None
+           ) -> list[TagEpisode]:
     t = df.timestamp
     gaps = t.diff()
-    base_gaps = gaps[t < base_end].dropna()
+    base_gaps = gaps[in_base if in_base is not None else t < base_end].dropna()
     if base_gaps.empty:
         return []
     limit = max(cfg.stuck_factor * base_gaps.max(), pd.Timedelta(cfg.stuck_min))

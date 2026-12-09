@@ -35,7 +35,7 @@ def estimate(data: PlantData, key: str, tag_id: str, direction: str, at: datetim
         return None
     s = data.mean_on_grid(key, cfg.step)
     s = s[s.index <= at].dropna()
-    base = s[s.index < pd.Timestamp(data.start) + cfg.baseline]
+    base = s[data.in_base(s.index, cfg.baseline)]
     recent = s[s.index > pd.Timestamp(at) - cfg.window]
     if len(base) < 10 or len(recent) < 10:
         return None

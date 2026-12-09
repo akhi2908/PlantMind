@@ -27,6 +27,13 @@ feeds:
 analytics:
   # Detector settings, alert and case rules, known operating states. `defaults` apply to both plants; `plants`
   # override them field by field. Values below are the tuning the demo runs were checked with.
+  live:
+    # Live database only (analytics.live). Transmitters are recalibrated every 60 days, staggered across tags:
+    # each steps by less than 1.5 % of span as its drift is removed, so smaller deviations are never flagged.
+    first_baseline: 7d      # the simulator keeps the first 7 days of live history free of faults
+    refresh: 30d
+    learn: 30d
+    min_deviation_frac: 0.015
   defaults:
     baseline:
       step: 10min

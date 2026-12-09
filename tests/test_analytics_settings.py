@@ -37,6 +37,8 @@ def _other(value):
         return timedelta(minutes=5) if value != "5min" else timedelta(minutes=15)
     if isinstance(value, int):
         return value + 1
+    if value == 0:
+        return 0.01
     return value / 2 if value <= 1 else value * 1.5
 
 

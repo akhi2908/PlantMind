@@ -19,13 +19,13 @@ from __future__ import annotations
 import sys
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import psycopg
 
 from analytics import explain, rul
 from analytics.config import AnalyticsConfig, for_pack
-from analytics.data import PlantData, load_plant
+from analytics.data import BaseWindow, PlantData, load_plant
 from analytics.detectors import baseline, control_loop, data_quality
 from analytics.detectors.baseline import TagEpisode
 from analytics.matching import Signature, best_matches
@@ -35,6 +35,7 @@ from shared.data.timeseries import TimeSeriesReader
 from shared.provenance import from_analytic
 from shared.schema import Edge, EdgeType, Node, NodeType, parse_id
 from shared.schema.nodes import CaseStatus, Severity
+from shared.schema.timeseries import OperatorEvent
 
 METHODS = {
     "baseline": "baseline-deviation v2",
@@ -175,14 +176,7 @@ def detect_plant(data: PlantData, owner: dict[str, str], cfg: AnalyticsConfig) -
     return eps
 
 
-def run_site(conn: psycopg.Connection, graph: Graph, plants: list[str] | None = None,
-             cfg: AnalyticsConfig | dict[str, AnalyticsConfig] | None = None, pack=None) -> dict[str, dict]:
-    """Detect and write alerts and cases for every loaded plant (or `plants`). Call clear() first when
-    re-running. Settings: `cfg` (one for all plants, or per plant code), else the `pack`'s analytics section, else
-    the core defaults. Returns counts per plant."""
-    _, end = run_window(conn)
-    view = graph.view(as_of=end)
-    reader = TimeSeriesReader(conn, as_of=end)
+def configs(conn, cfg=None, pack=None) -> dict[str, AnalyticsConfig]:
     loaded = [r["plant"] for r in conn.execute("SELECT plant FROM runs ORDER BY plant").fetchall()]
     if isinstance(cfg, dict):
         cfgs = {p: cfg.get(p, AnalyticsConfig()) for p in loaded}
@@ -192,30 +186,137 @@ def run_site(conn: psycopg.Connection, graph: Graph, plants: list[str] | None = 
         cfgs = for_pack(pack, loaded)
     else:
         cfgs = {p: AnalyticsConfig() for p in loaded}
+    return cfgs
+
+
+def run_site(conn: psycopg.Connection, graph: Graph, plants: list[str] | None = None,
+             cfg: AnalyticsConfig | dict[str, AnalyticsConfig] | None = None, pack=None) -> dict[str, dict]:
+    """Detect and write alerts and cases for every loaded plant (or `plants`), over all the data. Call clear()
+    first when re-running. Settings: `cfg` (one for all plants, or per plant code), else the `pack`'s analytics
+    section, else the core defaults. Returns counts per plant."""
+    return analyse(conn, graph, configs(conn, cfg, pack), plants, as_of=run_window(conn)[1])
+
+
+@dataclass
+class Segment:
+    """A live analytics segment: detection with one baseline version, from `start` (its verdicts) on."""
+    start: datetime
+    load_from: datetime
+    windows: dict[str, BaseWindow]
+    carry_window: timedelta = timedelta(hours=6)
+
+
+def operator_events(reader: TimeSeriesReader, plant: str) -> list[OperatorEvent]:
+    """Operator entries from the plant's journal (live data, with who made them); else setpoint and mode changes
+    derived from the data (batch runs)."""
+    j = reader.journal()
+    if not j.empty:
+        j = j[j.series_key.str.startswith(f"{plant}:") & j.previous.notna() & j.value.notna()]
+        return [OperatorEvent(series_key=r.series_key, timestamp=r.timestamp.to_pydatetime(),
+                              previous=float(r.previous), value=float(r.value)) for r in j.itertuples()]
+    return reader.events(plant=plant)
+
+
+def seams(reader: TimeSeriesReader) -> list[datetime]:
+    """Site-wide journal entries (e.g. a simulator upgrade): controlled values may step and settle after them."""
+    j = reader.journal()
+    return [] if j.empty else [t.to_pydatetime() for t in j[j.series_key == "SITE"].timestamp]
+
+
+def analyse(conn: psycopg.Connection, graph: Graph, cfgs: dict[str, AnalyticsConfig], plants: list[str] | None,
+            as_of: datetime, segment: Segment | None = None) -> dict[str, dict]:
+    """Detect over data up to `as_of` and write alerts and cases. With a `segment` (live analytics), only data
+    from `segment.load_from` is read, baselines come from its windows, alerts before `segment.start` are left alone,
+    and records already written are updated in place (same ids) rather than duplicated."""
+    view = graph.view(as_of=as_of)
+    reader = TimeSeriesReader(conn, as_of=as_of)
+    loaded = list(cfgs)
     topo = topology(view)
     sigs = signatures(view)
-    actions = {p: explain.operator_actions(reader.events(plant=p), cfgs[p].explain) for p in loaded}
+    actions = {p: explain.operator_actions(operator_events(reader, p), cfgs[p].explain) for p in loaded}
+    seam_times = seams(reader)
     alerts_by_plant: dict[str, list[tuple[str, datetime, str]]] = {}
     counts = {}
     for plant in plant_order(plants or loaded, topo.feeders):
-        data = load_plant(reader, plant)
+        if segment is None:
+            data = load_plant(reader, plant)
+        else:
+            data = load_plant(reader, plant, start=segment.load_from, window=segment.windows.get(plant))
+        if not data.raw:
+            continue
         eps = detect_plant(data, topo.owner, cfgs[plant])
         alerts_by_plant[plant], counts[plant] = _write_plant(graph, view, data, eps, topo, sigs, actions,
-                                                             alerts_by_plant, cfgs[plant])
+                                                             alerts_by_plant, cfgs[plant], seam_times, segment)
     return counts
 
 
-def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, cfg):
+def alert_key(category: str, start: datetime, equipment_id: str) -> str:
+    return f"{category}|{start.isoformat()}|{equipment_id}"
+
+
+def plant_of(view, node: Node) -> str | None:
+    """The plant of an alert or case (record ids carry no plant): from the equipment it is raised for or concerns."""
+    edge = EdgeType.RAISED_FOR if node.type is NodeType.ALERT else EdgeType.CONCERNS
+    for _, n in view.neighbors(node.id, [edge], "out"):
+        return parse_id(n.id)[1]
+    return None
+
+
+def _existing(view, plant: str, segment: Segment | None):
+    """Analytics records already written for the plant (live re-runs): alerts by key; open alerts from earlier
+    segments by (category, first equipment); cases by key, and the open ones from earlier segments."""
+    alerts, carry, cases, old_cases = {}, {}, {}, []
+    if segment is None:
+        return alerts, carry, cases, old_cases
+    for n in view.find_nodes(NodeType.ALERT, limit=100000):
+        key = n.props.get("attributes", {}).get("key")
+        if key is None or not n.provenance.actor.startswith("analytic:") or parse_id(key.split("|", 2)[2])[1] != plant:
+            continue
+        alerts[key] = n
+        if n.event_time < segment.start and n.props.get("cleared_at") is None:
+            cat, _, eq = key.split("|", 2)
+            carry[(cat, eq)] = n
+    for n in view.find_nodes(NodeType.CASE, limit=100000):
+        key = n.props.get("attributes", {}).get("key")
+        if key is None or not n.provenance.actor.startswith("analytic:") or plant_of(view, n) != plant:
+            continue
+        cases[key] = n
+        if n.event_time < segment.start and n.props.get("status") == CaseStatus.OPEN.value:
+            old_cases.append(n)
+    return alerts, carry, cases, old_cases
+
+
+def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, cfg, seam_times=(), segment=None):
     plant = data.plant
     drafts = group_alerts(eps, topo.owner, cfg.alerts.merge_gap)
+    drafts = [a for a in drafts if not any(s <= a.start < s + cfg.alerts.seam_quiet for s in seam_times)]
+    if segment is not None:
+        drafts = [a for a in drafts if a.start >= segment.start]
+    old_alerts, carry, old_case_by_key, old_open_cases = _existing(view, plant, segment)
     periods = explain.state_periods(data, cfg.operating_states, cfg.baseline.step)
     evidence = [e for e in eps if e.category != "data_quality"]
     counts = defaultdict(int)
     counts["tag_episodes"] = len(eps)
     written: list[tuple[str, datetime, str]] = []
     open_cases: list[dict] = []
+    for c in old_open_cases:                         # open cases from earlier segments can still take alerts
+        fm = next((m.id for _, m in view.neighbors(c.id, [EdgeType.SUSPECTS], "out")), None)
+        ends = [m.props.get("cleared_at") for e, m in view.neighbors(c.id, [EdgeType.OPENED], "in")]
+        open_cases.append({"id": c.id, "fm": fm, "opened": c.event_time, "ends": ends, "alerts": [],
+                           "conf": c.provenance.confidence, "title": c.props["title"],
+                           "affects": [m.id for _, m in view.neighbors(c.id, [EdgeType.CONCERNS], "out")],
+                           "rul": c.props.get("remaining_life"), "old": c})
 
     for a in drafts:
+        cont = carry.get((a.category, a.equipment_ids[0])) if segment else None
+        if cont is not None and a.start <= segment.start + segment.carry_window:
+            # the same alert, still active when the baseline was refreshed: extend it instead of a new one
+            del carry[(a.category, a.equipment_ids[0])]
+            graph.upsert_node(cont.model_copy(update={"props": {**cont.props, "cleared_at": _iso(a.end)}}))
+            _extend_old_cases(open_cases, view, cont.id, a.end)
+            written.append((cont.id, cont.event_time, a.category))
+            counts["alerts_extended"] += 1
+            continue
         # Evidence available at alert time only: episodes confirmed by then and active, or cleared recently.
         abnormal = {topo.tag_ids[e.series_key]: e.direction for e in evidence
                     if e.start <= a.start and (e.end is None or e.end > a.start - cfg.alerts.evidence_memory)
@@ -233,12 +334,13 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
         job = DETECTOR_OF[a.category]
         conf = top.score if top else (0.9 if a.category == "data_quality" else 0.3)
         prov = from_analytic(job, conf, METHODS[job])
-        aid = graph.next_record_id(NodeType.ALERT)
+        akey = alert_key(a.category, a.start, a.equipment_ids[0])
+        aid = old_alerts[akey].id if akey in old_alerts else graph.next_record_id(NodeType.ALERT)
         graph.upsert_node(Node(id=aid, type=NodeType.ALERT, event_time=a.start, provenance=prov,
                                props={"severity": Severity.LOW if why else severity(a, cfg.alerts.high_severity_z), "detector": job,
                                       "message": message(a, view), "cleared_at": a.end, "category": a.category,
                                       "explanation": why.kind if why else None,
-                                      "attributes": {"kinds": sorted(a.kinds)}}))
+                                      "attributes": {"kinds": sorted(a.kinds), "key": akey}}))
         for eq in a.equipment_ids:
             graph.add_edge(Edge(src=aid, dst=eq, type=EdgeType.RAISED_FOR, provenance=prov))
         for key, ep in a.tags.items():
@@ -267,7 +369,10 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
                          and a.start - c["opened"] <= cfg.cases.window), None)
             if case is None:
                 fm = view.get_node(top.failure_mode_id)
-                case = {"id": graph.next_record_id(NodeType.CASE), "fm": top.failure_mode_id, "opened": a.start,
+                ckey = f"{top.failure_mode_id}|{a.start.isoformat()}"
+                old = old_case_by_key.get(ckey)
+                case = {"id": old.id if old else graph.next_record_id(NodeType.CASE), "fm": top.failure_mode_id,
+                        "opened": a.start, "key": ckey,
                         "ends": [], "conf": top.score, "alerts": [],
                         "title": f"Suspected {fm.props['name'].lower()}",
                         "affects": [eq.id for _, eq in view.neighbors(fm.id, [EdgeType.AFFECTS], "out")],
@@ -278,14 +383,26 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
             case["conf"] = max(case["conf"], top.score)
             case["alerts"].append(aid)
 
+    if segment is not None and data.end > segment.start + segment.carry_window:
+        for cont in carry.values():          # not seen again after the refresh: it cleared at the refresh
+            graph.upsert_node(cont.model_copy(update={"props": {**cont.props, "cleared_at": _iso(segment.start)}}))
+            _extend_old_cases(open_cases, view, cont.id, segment.start)
+            counts["alerts_closed_at_refresh"] += 1
+
     for c in open_cases:
-        closed = None if any(e is None for e in c["ends"]) else max(c["ends"])
+        ends = [_dt(e) for e in c["ends"]]
+        closed = None if any(e is None for e in ends) else max(ends)
+        if "old" in c and not c["alerts"] and not c.get("touched"):
+            continue                                      # an earlier segment's case, unchanged
         prov = from_analytic("matching", c["conf"], METHODS["matching"])
+        props = {"title": c["title"], "status": CaseStatus.CLOSED if closed else CaseStatus.OPEN,
+                 "closed_at": closed, "remaining_life": c["rul"],
+                 "summary": "Opened automatically: alerts match this failure mode's signature",
+                 "attributes": {"key": c.get("key") or c["old"].props.get("attributes", {}).get("key")}}
+        if "old" in c:
+            props = {**c["old"].props, "status": props["status"].value, "closed_at": _iso(closed)}
         graph.upsert_node(Node(id=c["id"], type=NodeType.CASE, event_time=c["opened"], provenance=prov,
-                               props={"title": c["title"],
-                                      "status": CaseStatus.CLOSED if closed else CaseStatus.OPEN,
-                                      "closed_at": closed, "remaining_life": c["rul"],
-                                      "summary": "Opened automatically: alerts match this failure mode's signature"}))
+                               props=props))
         graph.add_edge(Edge(src=c["id"], dst=c["fm"], type=EdgeType.SUSPECTS, provenance=prov,
                             props={"confidence": round(c["conf"], 2)}))
         for eq in c["affects"]:
@@ -293,6 +410,23 @@ def _write_plant(graph, view, data, eps, topo, sigs, actions, alerts_by_plant, c
         for aid in c["alerts"]:
             graph.add_edge(Edge(src=aid, dst=c["id"], type=EdgeType.OPENED, provenance=prov))
     return written, dict(counts)
+
+
+def _iso(v):
+    return v.isoformat() if isinstance(v, datetime) else v
+
+
+def _dt(v):
+    return datetime.fromisoformat(v) if isinstance(v, str) else v
+
+
+def _extend_old_cases(open_cases: list[dict], view, alert_id: str, end) -> None:
+    """An alert from an earlier segment changed its end: update the ends of the earlier cases it opened."""
+    for c in open_cases:
+        if "old" in c and alert_id in [m.id for _, m in view.neighbors(c["id"], [EdgeType.OPENED], "in")]:
+            ids = [m.id for _, m in view.neighbors(c["id"], [EdgeType.OPENED], "in")]
+            c["ends"][ids.index(alert_id)] = end
+            c["touched"] = True
 
 
 def _remaining_life(data, match, sigs, abnormal, at, cfg):

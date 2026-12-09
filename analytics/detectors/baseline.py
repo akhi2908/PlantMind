@@ -34,6 +34,8 @@ class BaselineConfig:
     sustain: timedelta = timedelta(hours=1)
     clear_after: timedelta = timedelta(hours=2)
     min_spread_frac: float = 0.002     # spread floor, as a fraction of the tag's range
+    min_deviation_frac: float = 0.0    # values and control errors closer than this fraction of the range to the
+                                       # baseline mean are never flagged (e.g. small transmitter recalibration steps)
     integrating_r2: float = 0.9        # a baseline this well explained by a straight line is an inventory
     rate_window: int = 6               # steps over which an integrating tag's rate is taken
     # Tuning by tag class (instrument_class from the tag dictionary), never by tag name: {class: {field: value}}
@@ -58,17 +60,22 @@ class TagEpisode:
     detail: str = ""                   # short text for the alert message
 
 
-def zscores(wide: pd.DataFrame, spans: dict[str, float], cfg: BaselineConfig) -> pd.DataFrame:
-    """wide: index timestamp (regular grid), one column per signal. spans: {key: range_hi - range_lo}."""
+def zscores(wide: pd.DataFrame, spans: dict[str, float], cfg: BaselineConfig, base_mask=None, verdict_from=None,
+            min_dev: dict[str, float] | None = None) -> pd.DataFrame:
+    """wide: index timestamp (regular grid), one column per signal. spans: {key: range_hi - range_lo}.
+    base_mask: rows to learn from (default: the first `cfg.baseline`); verdict_from: no verdicts before it (default:
+    the end of that window); min_dev: {key: deviation} below which a signal counts as normal (z = 0)."""
     t0 = wide.index.min()
-    base = wide[wide.index < t0 + cfg.baseline]
+    base = wide[base_mask if base_mask is not None else wide.index < t0 + cfg.baseline]
     mean = base.mean()
     spread = base.std()
     floor = pd.Series({k: cfg.min_spread_frac * max(spans.get(k) or 1.0, 1e-9) for k in wide.columns})
     spread = np.maximum(spread.fillna(0), floor)
     smooth = wide.ffill().ewm(span=cfg.ewma_span, adjust=False).mean()
     z = (smooth - mean) / spread
-    z[z.index < t0 + cfg.baseline] = np.nan     # no verdicts inside the baseline window
+    for k, d in (min_dev or {}).items():
+        z.loc[(smooth[k] - mean[k]).abs() < d, k] = 0.0
+    z[z.index < (verdict_from if verdict_from is not None else t0 + cfg.baseline)] = np.nan   # no verdicts before
     return z
 
 
@@ -120,7 +127,6 @@ def signals(data, cfg: BaselineConfig) -> tuple[pd.DataFrame, dict[str, float], 
     from analytics.data import loop_parts
     loops = loop_parts(data)
     cols, spans, how = {}, {}, {}
-    base_end = pd.Timestamp(data.start) + cfg.baseline
     for key in data.keys(("PV", "IND")):
         r = data.tags.loc[key]
         if r.instrument_class in ("status", "valve"):
@@ -130,7 +136,7 @@ def signals(data, cfg: BaselineConfig) -> tuple[pd.DataFrame, dict[str, float], 
         if sp_key:
             v = v - data.last_on_grid(sp_key, cfg.step)
             how[key] = "error"
-        elif _integrating(v[v.index < base_end], cfg):
+        elif _integrating(v[data.in_base(v.index, cfg.baseline)], cfg):
             v = v.ffill().diff(cfg.rate_window)
             how[key] = "rate"
         else:
@@ -145,7 +151,13 @@ def detect(data, cfg: BaselineConfig = BaselineConfig()) -> list[TagEpisode]:
     if wide.empty:
         return []
     per_key = {k: cfg.for_class(data.tags.loc[k].instrument_class) for k in wide.columns}
-    eps = episodes(zscores(wide, spans, cfg), cfg, per_key)
+    min_dev = {k: c.min_deviation_frac * spans[k] for k, c in per_key.items()
+               if c.min_deviation_frac > 0 and how[k] in ("value", "error")}
+    if data.window is None:
+        z = zscores(wide, spans, cfg, min_dev=min_dev)
+    else:
+        z = zscores(wide, spans, cfg, data.in_base(wide.index, cfg.baseline), data.base_end(cfg.baseline), min_dev)
+    eps = episodes(z, cfg, per_key)
     for e in eps:
         e.detail = {"error": "away from setpoint", "rate": "rate of change"}.get(how[e.series_key], "")
     return eps
