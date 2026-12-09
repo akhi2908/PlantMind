@@ -51,8 +51,10 @@ TOOLS: dict[str, ToolDef] = {
     "propose_work_order": ToolDef(s.ProposeWorkOrderInput, core.propose_work_order,
         "Propose a work order for human approval, with the reason, priority and estimated cost.", writes=True),
     "propose_setpoint_change": ToolDef(s.ProposeSetpointChangeInput, core.propose_setpoint_change,
-        "Propose a setpoint change for human approval. Setpoint tags only; cascade-driven setpoints are refused. "
-        "Approved changes are logged, not yet sent to the plant.", writes=True),
+        "Propose a setpoint, mode (0 manual, 1 auto) or output change for human approval. Cascade-driven setpoints "
+        "and tags written by a controller are refused; an output can only be moved in manual mode. In a live plant "
+        "an approved change is applied at the next scan (status applied) or refused by the plant with a reason; "
+        "with recorded data it is logged only.", writes=True),
     "propose_schedule_change": ToolDef(s.ProposeScheduleChangeInput, core.propose_schedule_change,
         "Propose a schedule change (production plan, maintenance timing) for human approval.", writes=True),
 }

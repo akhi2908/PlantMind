@@ -3,7 +3,8 @@
 The engine (`plantsim.live.LiveSite`) runs in its own container with its own output folder, which holds the answer
 key, the checkpoint and the site file: nothing here opens them, and PlantMind's other services only see the
 database. This module is the writer the engine calls (the four methods of ProcessSimulator's writer interface; see
-`SQLiteWriter` in `plantsim/live.py`) and the start script that runs the engine with it.
+`SQLiteWriter` in `plantsim/live.py`), the inbox it reads approved changes from (`pending`, `mark`,
+`handled_after`, over `plant_commands`; see `SQLiteInbox`), and the start script that runs the engine with both.
 
     python -m simulator_service.live <site file> --out <output folder> [--fresh | --upgrade] [--backfill-days N]
 
@@ -123,6 +124,29 @@ class TimescaleWriter:
         self.conn.execute("DELETE FROM runs WHERE plant = ANY(%s)", (self.plants,))
 
 
+class CommandInbox:
+    """The engine's inbox over `plant_commands`, which approvals fill (agents/approvals.py). The engine applies each
+    pending command at its next scan and marks it applied or rejected, with the plant time and a reason."""
+
+    def __init__(self, conn: psycopg.Connection):
+        self.conn = conn
+
+    def pending(self):
+        """[(id, tag, value, user, note)] in submission order."""
+        return [tuple(r.values()) for r in self.conn.execute(
+            "SELECT id, series_key, value, user_name, note FROM plant_commands WHERE status = 'pending' ORDER BY id")]
+
+    def mark(self, cid, status, handled_ms, reason=None):
+        self.conn.execute("UPDATE plant_commands SET status = %s, handled_at = %s, reason = %s WHERE id = %s",
+                          (status, _ts(handled_ms), reason, cid))
+
+    def handled_after(self, ms):
+        """Commands handled after `ms`: [(id, handled_ms, tag, value, user, note)], replayed after a restart."""
+        return [tuple(r.values()) for r in self.conn.execute(
+            "SELECT id, (extract(epoch FROM handled_at) * 1000)::bigint, series_key, value, user_name, note "
+            "FROM plant_commands WHERE status <> 'pending' AND handled_at > %s ORDER BY handled_at, id", (_ts(ms),))]
+
+
 def main() -> None:
     from plantsim.live import LiveSite
 
@@ -145,7 +169,7 @@ def main() -> None:
     with connect() as conn:
         migrate(conn)
         writer = TimescaleWriter(conn)
-        site = LiveSite(a.site, a.out, writer=writer, fresh=a.fresh, upgrade=a.upgrade,
+        site = LiveSite(a.site, a.out, writer=writer, inbox=CommandInbox(conn), fresh=a.fresh, upgrade=a.upgrade,
                         backfill_days=a.backfill_days, start=a.start)
         site.run(until=a.until, stop=lambda: bool(stopping))
 

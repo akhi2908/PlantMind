@@ -216,8 +216,8 @@ class ProposeWorkOrderInput(_M):
 
 
 class ProposeSetpointChangeInput(_M):
-    tag_id: str = Field(description="The setpoint tag id, e.g. tag:<PLANT>:<LOOP>.SP")
-    value: float = Field(description="New setpoint, in the tag's units")
+    tag_id: str = Field(description="The setpoint, mode or output tag id, e.g. tag:<PLANT>:<LOOP>.SP")
+    value: float = Field(description="New value, in the tag's units (a mode: 0 manual, 1 auto)")
     reason: str = Field(min_length=10, description="Why, and the expected effect, citing the evidence ids")
     estimated_cost: float | None = Field(default=None, description="Cost (negative = saving) per day, if known")
     case_id: str | None = None
@@ -246,6 +246,8 @@ class ProposalSummary(_M):
     decided_at: datetime | None
     case_id: str | None
     work_order_id: str | None = Field(description="Work order created on approval")
+    applied_at: datetime | None = Field(default=None, description="When the plant applied the change (live plant)")
+    plant_note: str | None = Field(default=None, description="What happened to an approved change at the plant")
 
 
 class FindProposalsInput(_M):

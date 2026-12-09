@@ -59,7 +59,7 @@ class Graph(Protocol):
 
 # Time-valued props that may lie in the future of a reader's cap (a record written once for the whole run).
 # The view hides them, and the status they imply, until the cap passes them.
-_FUTURE_PROPS = ("cleared_at", "closed_at", "decided_at")
+_FUTURE_PROPS = ("cleared_at", "closed_at", "decided_at", "applied_at")
 _STATUS_BEFORE_CLOSE = {NodeType.CASE: "open", NodeType.WORK_ORDER: "in_progress", NodeType.PROPOSAL: "pending"}
 # Results written when a record closes: hidden while its closed_at lies after the reader's cap, because a record
 # updated in place on closure would otherwise show them to anyone replaying an earlier time. A record with no
@@ -89,6 +89,14 @@ def _mask_future(node: Node, cap: datetime) -> Node:
             changed = True
             if node.type in _STATUS_BEFORE_CLOSE and k in ("closed_at", "decided_at"):
                 props["status"] = _STATUS_BEFORE_CLOSE[node.type]
+            elif k == "applied_at" and props.get("decided_at") is not None:
+                props["status"] = "approved"           # decided before the cap, applied after it
+    attrs = props.get("attributes") or {}
+    handled = attrs.get("handled_at")                  # the plant's handling of an approved change (live mode)
+    if handled and datetime.fromisoformat(handled) > cap:
+        props["attributes"] = {k: v for k, v in attrs.items()
+                               if k not in ("plant", "handled_at", "plant_reason", "applied", "log")}
+        changed = True
     return node.model_copy(update={"props": props}) if changed else node
 
 

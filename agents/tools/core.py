@@ -258,7 +258,9 @@ def proposal_summary(view, p) -> ProposalSummary:
                            status=pr["status"], payload=pr.get("payload", {}), estimated_cost=pr.get("estimated_cost"),
                            requested_by=pr.get("requested_by"), created=p.event_time, expires_at=t("expires_at"),
                            decided_by=pr.get("decided_by"), decided_at=t("decided_at"), case_id=case,
-                           work_order_id=wo)
+                           work_order_id=wo, applied_at=t("applied_at"),
+                           plant_note=pr.get("attributes", {}).get("log") if pr["status"] in ("approved", "applied")
+                           else None)
 
 
 def _propose(ctx: ToolContext, agent: str, requested_by: str | None, confidence: float, **kw) -> ProposalSummary:

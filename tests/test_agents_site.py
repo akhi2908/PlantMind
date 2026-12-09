@@ -147,13 +147,15 @@ def test_moment_3_propose_approve_reject_expire(site):
     # Approved setpoint changes are logged only: nothing is written to the time series.
     assert site.execute("SELECT count(*) n FROM ts_points WHERE series_key = 'AMM:TIC-302.SP' AND value = 400"
                         ).fetchone()["n"] == 0
+    assert site.execute("SELECT count(*) n FROM plant_commands").fetchone()["n"] == 0     # batch data
 
 
 def test_setpoint_rules(site):
     from agents.tools import core
     from agents.tools.spec import ProposeSetpointChangeInput
     ctx = _proposal_ctx(site, 20)
-    for tag, value, why in (("tag:UREA:FIC-102.SP", 50, "cascade-driven"),
+    for tag, value, why in (("tag:UREA:FIC-102.SP", 50, "written by a controller"),
+                            ("tag:AMM:TIC-302.MODE", 2, "mode is 0"),
                             ("tag:AMM:TIC-302.SP", 9999, "outside the range"),
                             ("tag:AMM:FIC-101.PV", 50, "not a setpoint")):
         with pytest.raises(core.ToolError, match=why):

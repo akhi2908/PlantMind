@@ -45,6 +45,8 @@ class PlantSpec(_Strict):
     name: str
     adapter: str = Field(default="plantsim", description="Simulator adapter name")
     run_env: str = Field(description="Environment variable holding the run folder path")
+    not_settable: list[str] = Field(default_factory=list, description=(
+        "Tags of this plant that proposals must not target, e.g. a setpoint a controller rewrites every scan"))
 
 
 class FeedSpec(_Strict):

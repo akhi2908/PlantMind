@@ -22,7 +22,7 @@ Agent environment for industrial plants. AI agents run a simulated plant using r
 5. **Provenance on every write.** Every record written to the graph goes through `shared/provenance.py` and carries a source (sensor, simulator, analytic, agent, human) and a confidence.
 6. **Services talk only through the data layer or the agent API**, never directly to each other.
 7. **The graph sits behind one interface** in `knowledge/graph.py` (Postgres node and edge tables; NetworkX only as a read-only snapshot for algorithms), so the backend can be swapped without touching callers.
-8. **Agent proposals** (work orders, setpoint and schedule changes) go through `agents/approvals.py` and need human sign-off. Findings and cases need no approval. Until live mode exists, approved setpoint changes are logged only, never written to the time series.
+8. **Agent proposals** (work orders, setpoint and schedule changes) go through `agents/approvals.py` and need human sign-off. Findings and cases need no approval. In a live database an approved setpoint, mode or output change becomes a plant command that the live simulator applies at its next scan (never written to the time series by PlantMind); with batch data it is logged only.
 
 9. **The onboarding agent only drafts.** `onboarding/` proposes `registry.yaml` for human review; it never writes to the graph, and nothing enters the pack without review and the validator passing.
 
