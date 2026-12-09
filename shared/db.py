@@ -48,6 +48,11 @@ def migrate(conn: psycopg.Connection) -> list[str]:
     return applied
 
 
+def apply_live_policies(conn: psycopg.Connection) -> None:
+    """A live database: compression, hourly means and retention (shared/migrations/live/). Idempotent."""
+    conn.execute((MIGRATIONS / "live" / "retention.sql").read_text())
+
+
 def reset(conn: psycopg.Connection) -> None:
     """Drop everything (tests and local development only)."""
     conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")

@@ -18,13 +18,13 @@ PlantMind is a separate project (repo `plantmind`) built on top of the existing 
 
 ## What ProcessSimulator already provides
 
-About half of Steps 1 to 4 is already built in ProcessSimulator (as of release plantsim-v0.3.0, ammsim-v0.2.0, ureasim-v0.1.0). This project reuses it and builds only the gaps.
+About half of Steps 1 to 4 is already built in ProcessSimulator (pinned in the pack: plantsim-v0.4.0, ammsim-v0.3.0, ureasim-v0.2.0). This project reuses it and builds only the gaps.
 
 | Plan item | Already in ProcessSimulator | Gap this project fills |
 | --- | --- | --- |
 | Process-agnostic core | PlantSimCore: one `Unit` interface every simulator implements; units are plug-ins | Extend the same idea above the simulator: graph, analytics, agents, packs |
 | Tag list | `tags.csv` per run: units, ranges, instrument class, role (PV/SP/OP/MODE/IND), loop, DCS node; ISA naming | Equipment and component layer keyed to tags |
-| Realistic time series | Instruments with lag, coloured noise, drift, resolution; analyzers and lab tags with delays; DCS outages, stuck values, spikes; swinging-door compression | Multi-year horizon; live mode |
+| Realistic time series | Instruments with lag, coloured noise, drift, resolution; analyzers and lab tags with delays; DCS outages, stuck values, spikes; swinging-door compression | Load into TimescaleDB, batch and live (built) |
 | Faults and ground truth | 5 faults per unit with ramps, root cause and evidence tags; operator-action distractors; `key/answer_key.json` | Pack failure modes with detection signatures; faults found by analytics, never read from `key/` |
 | Ammonia-urea coupling | AmmoniaSim streams feed UreaSim each minute (CO2 and NH3) | None |
 | Data store and access | Site historian (SQLite) with prefixed tags (`AMM:`, `UREA:`); `Historian` Python client; operator events | Load runs into TimescaleDB with a demo clock that caps every read (decided, see below) |
@@ -38,7 +38,7 @@ About half of Steps 1 to 4 is already built in ProcessSimulator (as of release p
 - **PlantMind never reads `key/`.** No PlantMind code or agent reads answer keys or scenario files, and agents never see simulator source. The adapter does not load `key/`.
 - **PlantMind does not write scenarios.** Faults are scripted per scenario in ProcessSimulator. PlantMind consumes the resulting run folders as if they were real plant data. Changing the demo story means generating a new run upstream.
 
-**Open decision that blocks the product: live mode.** Today runs are generated in batch (30-day demos) and replayed against a simulated clock. A product where agents act on a running plant needs live mode (ProcessSimulator ROADMAP option B): plants step in real time and accept setpoint changes. Build it in ProcessSimulator, not here. Until then, use replay with a time shift (option A) for demos, and agents are advisory (see Step 6).
+**Live mode (built in ProcessSimulator, integrated here; see `docs/DECISIONS.md` 2026-12-09).** The live site builds 6 months of history on its first start, then runs in real time indefinitely, with random faults, operator actions and data artifacts, and accepts setpoint, mode and output changes. ProcessSimulator's engine runs in its own container and writes into PlantMind's database through PlantMind's writer; approved changes reach it through PlantMind's inbox. Batch runs (30-day demos, replayed with a time shift) remain for tests and the scripted demo.
 
 **Not used from the ProcessSimulator roadmap:** the MCP server over `Historian` (PlantMind reads TimescaleDB through its own clock-capped API, so it can't serve PlantMind's agents) and `plantsim score` (there is no evaluation mode).
 
@@ -48,7 +48,7 @@ Four layers, bottom to top:
 
 1. **Simulator**: ProcessSimulator (PlantSimCore with the AmmoniaSim and UreaSim units) produces process data, operator events and a hidden answer key.
 2. **Data layer**: time series store, knowledge graph, and vector store for document text.
-3. **Analytics layer**: anomaly detection, strategy and other models. Runs separately from agents to keep agent cost low. Writes alerts, cases and findings back into the knowledge graph.
+3. **Analytics layer**: anomaly detection, strategy and other models. Runs separately from agents to keep agent cost low. Writes alerts back into the knowledge graph, and opens a case when unexplained alerts match a failure mode's signature confidently enough. Agents open their own cases (e.g. a fault no signature covers) and write findings.
 4. **Agents**: work on top of the data and analytics to give insights and automate actions. There is no separate SaaS app per function (no standalone health or sustainability app).
 
 Every record written to the graph carries provenance (sensor, simulator, analytic, agent, human) and a confidence value, so agents can tell confirmed facts from model guesses and every action is auditable.
@@ -82,12 +82,12 @@ Add to the code structure: a `packs/` folder (one subfolder per process, startin
 
 ## Step 2: Realistic time series
 
-Most of this already exists in PlantSimCore's instruments and artifacts (see above). Do not re-implement it here. Remaining work is in ProcessSimulator: live mode, a multi-year horizon (today's demos are 30 days) and a fault-schedule generator for long runs (today 5 scripted faults per unit per scenario).
+Most of this already exists in PlantSimCore's instruments and artifacts (see above). Do not re-implement it here. Live mode, built in ProcessSimulator, provides the long horizon and a fault generator: 6 months of history on its first start, then real time indefinitely, with faults, operator actions and artifacts at random. It also has normal events that must not raise alerts: NH3 shipments, transmitter recalibration every 60 days and upgrade seams. These are described in the pack.
 
 - Sensor noise, drift, stuck values, dropouts and occasional bad quality flags.
 - Slow, coupled dynamics: an upset in one unit shows up downstream minutes later, including across plants: an ammonia plant upset cuts ammonia and CO2 feed to the urea plant.
 - Faults that develop gradually, not step changes.
-- Five-year run horizon to support maintenance and strategy decisions.
+- A horizon of months to years (live mode) to support maintenance and strategy decisions.
 
 ## Step 3: Synthetic documents and records
 
@@ -117,7 +117,8 @@ All analytics are real algorithms running on the simulated data. Nothing reads t
 - **Remaining life**: a basic remaining-life model.
 - **Strategy** (e.g. what to replace at the next turnaround): rules or simple models on the alert and work-order history, or an LLM reasoning over it.
 - Subtle faults (e.g. ones visible only in lab tags) may be caught late or missed. That is acceptable; tune detectors against the demo run's trends where the demo needs a fault to show.
-- All analytics outputs (alerts, cases, findings, recommended work orders) are written into the knowledge graph.
+- All analytics outputs (alerts with explanations and suggested failure modes, cases with remaining life) are written into the knowledge graph.
+- **Batch and live:** on a batch run, analytics run once over the whole run (detection is causal, so it equals running live). On a live database, `analytics.live` runs every 10 minutes: it re-detects the current baseline segment and updates records in place. Baselines are versioned: the first is learned from the first 7 days, then a new one every 30 days from recent fault-free data.
 
 ## Step 5: Knowledge graph design
 
@@ -192,19 +193,20 @@ Records created over time get readable sequential numbers: `alert:ALR-000123`, `
 
 **Agent tools:** wrap the graph, vector store, time series and analytics in a small tool set, e.g. get tag history, find work orders for an asset, get the procedure for a task, search documents, run an analytic. Agents call validated analytics as tools rather than re-doing that work. Tools are plain functions in the agent service, with input and output schemas in the shared contracts; agents pass them to the LLM directly, with no MCP layer. An MCP wrapper can be added later if outside clients need access, reusing the same schemas (decided, see `docs/DECISIONS.md`).
 
-**What agents may do (decided, see `docs/DECISIONS.md`):** agents are advisory until live mode exists.
+**What agents may do (decided, see `docs/DECISIONS.md`):**
 
 - **No approval needed:** write findings and open cases (stamped `source=agent` with a confidence).
 - **Proposals, approved by a human in the UI via `approvals.py`:** work orders, setpoint changes, schedule changes.
-- An approved work order becomes real in the graph. An approved setpoint change is logged as approved but not sent anywhere: replay data can't respond. With live mode, approved setpoint changes are sent to the simulator, with no redesign.
+- An approved work order becomes real in the graph. In a live database, an approved setpoint, mode or output change goes to the simulator's inbox, and the proposal shows whether the plant applied it or why it refused it. With batch data it is logged only.
+- Unattended plant agents (live): the reliability agent reviews each case analytics open and may propose a work order, under a plant budget of $3 a day.
 
 ## Step 7: Deployment as a web product
 
 Five pieces, each a Docker container, run together on one cloud server to start:
 
-1. **Simulator service**: loads ProcessSimulator runs into the store and advances the demo clock (replay now, live mode later).
+1. **Simulator service**: for batch, loads ProcessSimulator runs into the store; for live, runs ProcessSimulator's live engine in its own container with PlantMind's writer and inbox. Each session's clock is computed when read (live or replay).
 2. **Data layer**: Postgres with TimescaleDB for time series and pgvector for document search, with the graph alongside. A separate vector database (Qdrant or Chroma) is an option.
-3. **Analytics worker**: runs anomaly detection and other models on a schedule; writes alerts back.
+3. **Analytics worker**: on a live database, runs detection every 10 minutes (`analytics.live`) and writes alerts and cases back. A plant-agents worker reviews new cases. Time series are compressed after 7 days and kept raw for 12 months, with hourly means beyond that.
 4. **Agent service**: Python FastAPI backend that runs the agent loop itself (Anthropic Messages API with the SDK's tool runner) and calls Claude (decided, see `docs/DECISIONS.md`):
    - Agents use Claude Opus 5.5 (`claude-opus-5-5`) with adaptive thinking and explicit effort (`medium` by default, `high` for investigations), and server-side refusal fallbacks.
    - Prompt caching on the stable prefix (system prompt, tools, pack context); the session clock and the user's question go after the cache breakpoint, never in the system prompt.
@@ -212,7 +214,7 @@ Five pieces, each a Docker container, run together on one cloud server to start:
    - Docgen uses the Message Batches API (50% off), on Opus 5.5 by default; high-volume technician notes may move to a cheaper model later if cost matters.
 5. **Web front end**: e.g. Next.js, with dashboards, a plant view and a chat panel to the agents.
 
-- **Login**: use a hosted auth service such as Auth0 or Clerk.
+- **Login**: Clerk (decided), with roles `visitor` and `approver` in user public metadata.
 - **Hosting**: Docker Compose on a single VM, or a managed platform like Render or Railway. Scale out later.
 
 ## Code structure
@@ -230,9 +232,10 @@ plantmind/
 ├── packs/                    # process-specific config and data
 │   └── ammonia_urea/         # registry.yaml (hand-curated), failure modes + signatures, KPIs, templates, economics
 ├── simulator_service/        # Step 2: drives ProcessSimulator units
-│   ├── runner.py             # advances each session's plant_clock (replay now, live mode later); coupling stays in plantsim
 │   ├── adapters/             # one adapter over plantsim.unit.Unit + Historian; registry draft generator
-│   └── writer.py             # loads a whole run into TimescaleDB, time-shifted
+│   ├── writer.py             # loads a whole batch run into TimescaleDB, time-shifted
+│   ├── live.py               # live mode: the engine's writer and inbox, and its start script
+│   └── site.py               # one command per site: batch load, or a live database's registry and documents
 ├── docgen/                   # Step 3: synthetic documents
 │   ├── pid/                  # P&ID graph + renderer
 │   ├── manuals/              # LLM-written manuals, SOPs per equipment class
@@ -317,4 +320,4 @@ Three phases. Phase 0 builds the shared core in one session and proves it with a
 
 Run the four demo moments end to end (especially cross-plant), harden for self-serve, deploy.
 
-**Rules for parallel work:** each track writes only in its own folders; contract changes go through one session and the others rebase; each track has done criteria and tests and merges as soon as it is green. Upstream requests (live mode, multi-year runs, fault-schedule generator) don't block any phase: the demo runs on 30-day replays.
+**Rules for parallel work:** each track writes only in its own folders; contract changes go through one session and the others rebase; each track has done criteria and tests and merges as soon as it is green. The upstream requests (live mode, multi-year runs, a fault-schedule generator) were met by ProcessSimulator's live mode, which is integrated in part 4 (`docs/plans/part4-live.md`).

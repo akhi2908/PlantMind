@@ -2,6 +2,25 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-09: Live operations (part 4, PR 4)
+
+**Decision.**
+- **Volume.** In a live database, `ts_points` chunks are compressed after 7 days and raw points are kept 12 months. A continuous aggregate (`ts_hourly`, mean of good values per hour) keeps history beyond that, and `TimeSeriesReader.hourly` reads it, capped by the clock.
+  - The aggregate refreshes up to 330 days back, inside the raw retention, so a refresh never sees dropped raw data. Only changed buckets are recomputed.
+  - These policies are applied by the simulator's start script (`shared/migrations/live/`), not by `migrate`, so batch and test databases don't get background jobs.
+- **LLM spend ledger.** The ledger moves to the database (`llm_spend`) for services that share a cap: the API's chat ($2 per user per day) and the plant agents ($3 a day). Caps then hold across containers and restarts. Offline jobs (docgen, onboarding) keep the local file.
+- **Unattended plant agents** (`python -m agents.plant`, every 10 minutes): the reliability agent reviews each case analytics open, once (`plant_agent_runs`), and may propose a work order.
+  - Cases more than 2 days old (plant time) when first seen are skipped, so the 6-month backfill doesn't spend the budget on history.
+  - When the day's budget is used up, the remaining cases wait.
+- **Docker Compose, profile `live`:**
+  - `simulator`, with its own volume;
+  - `analytics`, which loads the registry and documents on its first start and then runs live analytics;
+  - `agents`;
+  - `api`.
+
+  The last three share one image (`docker/app.Dockerfile`) and only connect to the database. The web front end is not containerised yet.
+- **PLAN.md** brought in line with these decisions (part 5 of the requests).
+
 ## 2026-12-09: Live analytics (part 4, PR 3)
 
 **Decision.**
@@ -537,6 +556,4 @@ alerts open cases. A real fault on equipment whose setpoint was changed and left
 ## Upstream requests (ProcessSimulator)
 
 - **Installable packages** (2026-12-09): a non-editable install of PlantSimCore misses `templates/process_physics.md` (read relative to the source tree, not package data). The live image installs the pinned sources editable as a workaround.
-- **Live mode** (ROADMAP option B): plants step in real time and accept setpoint changes. Until then, replay with a time shift (option A).
-- **Multi-year horizon**: runs beyond 30 days.
-- **Fault-schedule generator** for long runs (today 5 scripted faults per unit per scenario).
+- **Live mode**, **multi-year horizon** and **fault-schedule generator**: met by live mode (plantsim-v0.4.0), integrated in part 4.

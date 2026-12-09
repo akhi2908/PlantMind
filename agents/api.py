@@ -309,7 +309,7 @@ def chat(sid: str, body: Chat, user: User = Depends(current_user)) -> dict[str, 
         plant_time = ctx.reader.now()
         try:
             r = orchestrator.run(ctx, body.question, history=history, agent=body.agent,
-                                 budget=orchestrator.chat_budget(user_id),
+                                 budget=orchestrator.chat_budget(user_id, conn),
                                  requested_by=f"user:{user_id}")
         except BudgetExceeded:
             raise HTTPException(429, "today's chat budget is used up; try again tomorrow")
