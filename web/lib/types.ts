@@ -57,6 +57,7 @@ export type Proposal = Brief & {
   estimated_cost: number | null; requested_by: string | null; decided_by: string | null; decided_at: string | null;
   expires_at: string | null; applied_at: string | null; confidence: number; case_id: string | null;
   work_order_id: string | null;
+  attributes?: { log?: string; plant?: string; plant_reason?: string };
 };
 
 export type WorkOrder = Brief & {

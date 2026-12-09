@@ -7,16 +7,19 @@ Rules:
 - A proposal expires `EXPIRY` of plant time after it was made. Expiry is written as a decision by
   `system:expiry` at `expires_at`, so a session replaying an earlier time still sees it pending (the graph view
   hides decisions after the reader's clock) and may still decide it before it expires.
-- A setpoint change must name a setpoint tag, stay inside the tag's range, and not be cascade-driven. A setpoint
+- A setpoint change (kind `setpoint_change`) names a setpoint, mode (0 manual, 1 auto) or output tag, inside the
+  tag's range. It is refused when the pack marks the tag not settable, or when a setpoint is cascade-driven: one
   that moved more than `MAX_SETPOINT_MOVES_PER_DAY` times in the past day is written by a controller, not by
-  operators, and is refused at proposal time (the same rule analytics uses to tell operator actions apart).
-- An approved work order becomes a work order node, linked to the proposal, its case and its equipment. An
-  approved setpoint or schedule change is logged as approved only, never written to the time series, until live
-  mode sends approved changes to the plant (status `applied`).
+  operators (the same rule analytics uses to tell operator actions apart).
+- An approved work order becomes a work order node, linked to the proposal, its case and its equipment.
+- An approved setpoint change in a live database (a run of kind `live`) becomes a plant command (`plant_commands`),
+  which the live simulator applies at its next scan or rejects with a reason. `sync_commands` copies the result
+  onto the proposal: `applied` with `applied_at` (the plant time it was handled), or a plant rejection in its
+  attributes. With batch data, approved setpoint and schedule changes are logged only.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import psycopg
@@ -33,6 +36,7 @@ EXPIRY = timedelta(hours=24)
 MAX_SETPOINT_MOVES_PER_DAY = 6
 APPROVER_ROLE = "approver"
 EXPIRY_ACTOR = "system:expiry"
+_END_OF_TIME = datetime(9999, 1, 1, tzinfo=timezone.utc)
 
 
 class ApprovalError(ValueError):
@@ -65,17 +69,34 @@ def _asset_check(g: PostgresGraph, view, node_id: str, types: set[NodeType], wha
     return n
 
 
+SETTABLE_ROLES = (TagRole.SP.value, TagRole.MODE.value, TagRole.OP.value)
+
+
+def is_live(conn: psycopg.Connection) -> bool:
+    """True in a live database: approved changes go to the plant."""
+    return conn.execute("SELECT EXISTS (SELECT 1 FROM runs WHERE kind = 'live') AS live").fetchone()["live"]
+
+
 def check_setpoint(conn: psycopg.Connection, view, reader: TimeSeriesReader, tag_id: str, value: float) -> Node:
-    """Refuse setpoint changes that name no setpoint, leave the range, or target a cascade-driven setpoint."""
+    """Refuse changes that name no setpoint, mode or output tag, leave the range, target a tag the pack marks not
+    settable, or target a cascade-driven setpoint."""
     tag = view.get_node(tag_id) if _is(tag_id, NodeType.TAG) else None
     if tag is None:
         raise ApprovalError(f"no tag {tag_id!r}")
     p = tag.props
-    if p.get("role") != TagRole.SP.value:
-        raise ApprovalError(f"{tag_id} is not a setpoint (role {p.get('role')}); propose changes to SP tags only")
+    if p.get("role") not in SETTABLE_ROLES:
+        raise ApprovalError(f"{tag_id} is not a setpoint, mode or output (role {p.get('role')}); "
+                            "propose changes to SP, MODE or OP tags only")
+    if p.get("attributes", {}).get("settable") is False:
+        raise ApprovalError(f"{tag_id} is written by a controller every scan, so a change would be undone: "
+                            "change the master loop's setpoint instead")
+    if p.get("role") == TagRole.MODE.value and value not in (0, 1):
+        raise ApprovalError(f"a mode is 0 (manual) or 1 (auto), not {value:g}")
     lo, hi = p.get("range_lo"), p.get("range_hi")
     if (lo is not None and value < lo) or (hi is not None and value > hi):
         raise ApprovalError(f"{value} {p.get('units', '')} is outside the range of {tag_id} ({lo} to {hi})")
+    if p.get("role") != TagRole.SP.value:
+        return tag
     now = reader.now()
     moves = [e for e in reader.events(start=now - timedelta(days=1)) if e.series_key == p["series_key"]]
     if len(moves) > MAX_SETPOINT_MOVES_PER_DAY:
@@ -114,8 +135,34 @@ def create(conn: psycopg.Connection, session_id: str, *, kind: ProposalKind, tit
     return node
 
 
+def sync_commands(conn: psycopg.Connection) -> int:
+    """Copy the plant's handling of approved changes onto their proposals. Returns how many were updated."""
+    rows = conn.execute("SELECT * FROM plant_commands WHERE status <> 'pending' AND NOT synced ORDER BY id").fetchall()
+    if not rows:
+        return 0
+    g = PostgresGraph(conn)
+    raw = g.view(as_of=_END_OF_TIME)                  # the stored record, nothing masked
+    for r in rows:
+        with conn.transaction():
+            p = raw.get_node(r["proposal_id"])
+            if p is not None:
+                at = r["handled_at"].isoformat()
+                attrs = {**p.props.get("attributes", {}), "plant": r["status"], "handled_at": at}
+                props = {**p.props}
+                if r["status"] == "applied":
+                    props.update(status=ProposalStatus.APPLIED.value, applied_at=at)
+                    attrs.update(applied=True, log="applied by the plant")
+                else:
+                    attrs.update(applied=False, plant_reason=r["reason"], log=f"the plant refused it: {r['reason']}")
+                g.upsert_node(p.model_copy(update={"props": {**props, "attributes": attrs}}))
+            conn.execute("UPDATE plant_commands SET synced = true WHERE id = %s", (r["id"],))
+    return len(rows)
+
+
 def expire_due(conn: psycopg.Connection, until: datetime | None = None) -> int:
-    """Mark pending proposals whose expiry is at or before `until` (default: the data's latest time) as expired."""
+    """Mark pending proposals whose expiry is at or before `until` (default: the data's latest time) as expired.
+    Also copies the plant's handling of approved changes onto their proposals (`sync_commands`)."""
+    sync_commands(conn)
     until = until or clock.run_window(conn)[1]
     g = PostgresGraph(conn)
     n = 0
@@ -160,9 +207,17 @@ def decide(conn: psycopg.Connection, session_id: str, proposal_id: str, *, appro
     with conn.transaction():
         if approve and raw.props["kind"] == ProposalKind.WORK_ORDER.value:
             _work_order_from(g, view, raw, user_id, now)
+        elif approve and raw.props["kind"] == ProposalKind.SETPOINT_CHANGE.value and is_live(conn):
+            tag = view.get_node(raw.props["payload"]["tag_id"])
+            conn.execute("INSERT INTO plant_commands (proposal_id, series_key, value, user_name, note) "
+                         "VALUES (%s, %s, %s, %s, %s)",
+                         (proposal_id, tag.props["series_key"], float(raw.props["payload"]["value"]), user,
+                          f"{proposal_id}: {raw.props['title']}"))
+            props["attributes"] = {**props.get("attributes", {}),
+                                   "applied": False, "log": "approved; sent to the plant (applied at its next scan)"}
         elif approve:
             props["attributes"] = {**props.get("attributes", {}),
-                                   "applied": False, "log": "approved; logged only until live mode"}
+                                   "applied": False, "log": "approved; logged only (batch data)"}
         g.upsert_node(raw.model_copy(update={"props": props}))
     from agents.tools.core import proposal_summary
     return proposal_summary(view, view.get_node(proposal_id)).model_dump(mode="json")

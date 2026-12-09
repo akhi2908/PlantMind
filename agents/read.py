@@ -284,7 +284,9 @@ def work_orders(ctx: ToolContext) -> dict[str, Any]:
 
 def proposals(ctx: ToolContext, status: str | None = None) -> dict[str, Any]:
     """Every proposal visible at the clock. A pending one past `expires_at` shows as expired (approvals.py
-    enforces expiry)."""
+    enforces expiry). The plant's handling of approved changes is copied in first (live mode)."""
+    from agents import approvals
+    approvals.sync_commands(ctx.conn)
     view = ctx.view
     now = view.as_of()
     out = []

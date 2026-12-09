@@ -244,6 +244,10 @@ def validate_pack(pack: Pack, simulator_tags: dict[str, set[str]] | None = None)
             elif simulator_tags is not None and tag not in simulator_tags.get(plant, set()):
                 rep.errors.append(f"KPI {kpi.id}: tag {plant}:{tag} is not a simulator tag")
     _validate_analytics(pack, codes, tags_by_plant, simulator_tags, rep)
+    for p in pack.manifest.plants:
+        for t in p.not_settable:
+            if p.code in tags_by_plant and t not in tags_by_plant[p.code]:
+                rep.errors.append(f"plant {p.code}: not_settable tag {t} is not in its registry")
     return rep
 
 

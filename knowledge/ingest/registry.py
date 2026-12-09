@@ -40,6 +40,7 @@ def ingest_pack(graph: Graph, pack: Pack, tag_specs: dict[str, dict[str, TagSpec
     for f in pack.manifest.feeds:
         edge(make_id(N.PLANT, f.from_plant), make_id(N.PLANT, f.to_plant), EdgeType.FEEDS, what=f.what)
 
+    fixed = {p.code: set(p.not_settable) for p in pack.manifest.plants}
     for code, reg in pack.registries.items():
         specs = tag_specs[code]
 
@@ -47,7 +48,8 @@ def ingest_pack(graph: Graph, pack: Pack, tag_specs: dict[str, dict[str, TagSpec
             s = specs[t]
             tid = node(tag_id(code, t), N.TAG, description=s.description, units=s.units, range_lo=s.range_lo,
                        range_hi=s.range_hi, role=s.role, instrument_class=s.instrument_class, loop=s.loop,
-                       dcs_node=s.dcs_node, series_key=series_key(code, t))
+                       dcs_node=s.dcs_node, series_key=series_key(code, t),
+                       attributes={"settable": False} if t in fixed.get(code, ()) else {})
             edge(owner_id, tid, EdgeType.HAS_TAG)
 
         for unit in reg.units:

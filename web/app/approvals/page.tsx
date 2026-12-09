@@ -42,6 +42,11 @@ function Card({ p, canDecide, onDone }: { p: Proposal; canDecide: boolean; onDon
       </div>
       {Object.keys(p.payload ?? {}).length > 0 && <pre className="payload">{JSON.stringify(p.payload, null, 2)}</pre>}
       {p.decided_by && <div className="small">decided by {p.decided_by} at {fmtTime(p.decided_at)}</div>}
+      {(p.status === "approved" || p.status === "applied") && p.attributes?.log && (
+        <div className={`small${p.attributes.plant === "rejected" ? " error" : ""}`}>
+          {p.attributes.log}{p.applied_at && <> at {fmtTime(p.applied_at)}</>}
+        </div>
+      )}
       {p.status === "pending" && (
         canDecide ? (
           <div className="row">

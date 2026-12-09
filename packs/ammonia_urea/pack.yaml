@@ -14,6 +14,8 @@ plants:
     name: Urea plant
     adapter: plantsim
     run_env: PLANTMIND_UREA_RUN
+    # The NH3 feed flow setpoint is written by the ratio cascade every scan: an approved change would be undone.
+    not_settable: [FIC-102.SP]
 simulator:
   # Releases the registry, failure modes and KPIs were checked against (snapshot in tests/fixtures/simulator/).
   core: plantsim-v0.4.0

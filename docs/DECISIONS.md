@@ -2,6 +2,20 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-09: Approved changes reach the live plant (part 4, PR 2)
+
+**Decision.**
+- In a live database, approving a `setpoint_change` proposal writes a row to `plant_commands`. The engine's inbox (`CommandInbox` in `simulator_service/live.py`) hands pending rows to the engine at its next scan, and the engine marks each one applied or rejected with the plant time and a reason.
+- `approvals.sync_commands` copies the result onto the proposal. It runs before proposals are listed or decided.
+  - Applied: status `applied`, with `applied_at`.
+  - Refused by the plant: the status stays `approved`, and the reason is in its attributes. This keeps it apart from a human rejection.
+- The journal records the approver as `user:<id>`.
+- A `setpoint_change` may target an SP, MODE (0 or 1) or OP tag.
+  - A pack can list tags proposals must not target (`plants[].not_settable` in `pack.yaml`; here `UREA:FIC-102.SP`, rewritten by the ratio cascade every scan). These reach the graph as tag attribute `settable: false`.
+  - The cascade rule for setpoints stays.
+- In replay, `applied_at` and the plant's result are hidden until the reader's clock passes them.
+- With batch data, approved changes are logged only, as before.
+
 ## 2026-12-09: Live integration (part 4): the engine writes through PlantMind's writer
 
 **Context.** ProcessSimulator's live mode runs the site around the clock. PlantMind will be hosted online, and it must never be able to reach the answer key, the engine's checkpoint or the site file. The plan is `docs/plans/part4-live.md`.
