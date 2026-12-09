@@ -96,6 +96,8 @@ class BaselineClassSettings(_Settings):
     sustain: Duration | None = None
     clear_after: Duration | None = None
     min_spread_frac: float | None = Field(default=None, gt=0)
+    min_deviation_frac: float | None = Field(default=None, ge=0, description=(
+        "Values and control errors closer than this fraction of the range to normal are never flagged"))
 
 
 class BaselineSettings(BaselineClassSettings):
@@ -145,6 +147,8 @@ class AlertSettings(_Settings):
     evidence_memory: Duration | None = Field(default=None, description="Episodes cleared this recently still count "
                                                                        "as matching evidence")
     high_severity_z: float | None = Field(default=None, gt=0, description="|z| at confirmation for high severity")
+    seam_quiet: Duration | None = Field(default=None, description=(
+        "Alerts starting this soon after a site-wide journal entry (a simulator upgrade seam) are dropped"))
 
 
 class CaseSettings(_Settings):
@@ -209,10 +213,23 @@ class PlantAnalytics(AnalyticsSettings):
     operating_states: list[OperatingState] = Field(default_factory=list)
 
 
+class LiveAnalyticsSettings(_Settings):
+    """Live analytics (a live database): baseline versions and the schedule."""
+    first_baseline: Duration | None = Field(default=None, description="Learned from the start of live data")
+    refresh: Duration | None = Field(default=None, description="A new baseline version this often")
+    learn: Duration | None = Field(default=None, description="Each refresh learns from this much recent data")
+    exclude_pad: Duration | None = Field(default=None, description="Also left out before each alert or case")
+    every: Duration | None = Field(default=None, description="How often live analytics run")
+    min_deviation_frac: float | None = Field(default=None, ge=0, description=(
+        "Live data only: values and control errors closer than this fraction of the range to normal are never "
+        "flagged (e.g. transmitter recalibration steps)"))
+
+
 class AnalyticsSection(_Strict):
     """Analytics behaviour for this pack. `defaults` apply to every plant; `plants` override them field by field."""
     defaults: AnalyticsSettings = Field(default_factory=AnalyticsSettings)
     plants: dict[str, PlantAnalytics] = Field(default_factory=dict)
+    live: LiveAnalyticsSettings = Field(default_factory=LiveAnalyticsSettings)
 
 
 class PackManifest(_Strict):

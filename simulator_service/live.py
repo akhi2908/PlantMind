@@ -8,8 +8,8 @@ database. This module is the writer the engine calls (the four methods of Proces
 
     python -m simulator_service.live <site file> --out <output folder> [--fresh | --upgrade] [--backfill-days N]
 
-Tags arrive prefixed (`<plant>:<tag>`, the same as `series_key`); timestamps are real UTC, so there is no time
-shift. Each write is one transaction and moves the live runs' `end_ts`, which live session clocks follow.
+Tags arrive prefixed (`<plant>:<tag>`, the same as `series_key`); loops and DCS nodes are stored without the
+prefix, as in batch tag dictionaries. Timestamps are real UTC, so there is no time shift. Each write is one transaction and moves the live runs' `end_ts`, which live session clocks follow.
 """
 from __future__ import annotations
 
@@ -50,9 +50,10 @@ class TimescaleWriter:
         rows = []
         for r in tags.to_dict("records"):
             plant, tag = str(r["tag"]).split(":", 1)
+            local = lambda v: v.split(":", 1)[1] if isinstance(v, str) and v.startswith(f"{plant}:") else v  # noqa: E731
             rows.append((r["tag"], plant, tag, _clean(r.get("description")) or "", str(_clean(r.get("units")) or ""),
                          _clean(r.get("range_lo")), _clean(r.get("range_hi")), _clean(r.get("instrument_class")),
-                         TagRole(r["role"]).value, _clean(r.get("loop")), _clean(r.get("dcs_node"))))
+                         TagRole(r["role"]).value, local(_clean(r.get("loop"))), local(_clean(r.get("dcs_node")))))
         self.plants = sorted({row[1] for row in rows})
         start = _ts(start_ms)
         with self.conn.transaction():

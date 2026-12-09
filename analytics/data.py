@@ -3,6 +3,11 @@
 Detectors work on `PlantData`: the tag dictionary plus each tag's raw points (as stored: irregular, compressed).
 Helpers put a tag on a regular grid. Grid convention: the value at grid time T summarises data in (T - step, T]
 (label = bucket end), so anything computed at T uses only data up to T.
+
+Detectors learn what normal looks like from a baseline window and give verdicts only after it. By default the
+window is each detector's `baseline` duration at the start of the data (batch runs). Live analytics set an explicit
+`BaseWindow` instead: a learning period with exclusions (times with alerts, cases or simulator upgrades), and
+verdicts from its end.
 """
 from __future__ import annotations
 
@@ -16,6 +21,18 @@ from shared.data.timeseries import TimeSeriesReader
 from shared.schema.timeseries import Quality
 
 
+@dataclass(frozen=True)
+class BaseWindow:
+    start: datetime
+    end: datetime                                          # verdicts from here on
+    exclude: tuple[tuple[datetime, datetime], ...] = ()    # periods not learned from
+
+
+def _utc_index(times) -> pd.DatetimeIndex:
+    idx = pd.DatetimeIndex(times)
+    return idx.tz_localize("UTC") if idx.tz is None else idx
+
+
 @dataclass
 class PlantData:
     plant: str
@@ -24,6 +41,22 @@ class PlantData:
     start: datetime
     end: datetime
     dropped: dict[str, pd.Series] = field(default_factory=dict)   # series_key -> bool mask of points to ignore
+    window: BaseWindow | None = None       # explicit baseline window (live); None: `baseline` at the start
+
+    def base_end(self, baseline) -> pd.Timestamp:
+        """Verdicts start here: the end of the baseline window."""
+        return pd.Timestamp(self.window.end if self.window else pd.Timestamp(self.start) + baseline)
+
+    def in_base(self, times, baseline) -> np.ndarray:
+        """Which of `times` (index, series or array; naive means UTC) lie in the baseline window."""
+        idx = _utc_index(times)
+        if self.window is None:
+            return np.asarray(idx < pd.Timestamp(self.start) + baseline)
+        w = self.window
+        ok = (idx >= pd.Timestamp(w.start)) & (idx < pd.Timestamp(w.end))
+        for a, b in w.exclude:
+            ok &= ~((idx >= pd.Timestamp(a)) & (idx < pd.Timestamp(b)))
+        return np.asarray(ok)
 
     def keys(self, roles: tuple[str, ...] | None = None) -> list[str]:
         t = self.tags if roles is None else self.tags[self.tags.role.isin(roles)]
@@ -68,15 +101,17 @@ class PlantData:
         return s.reindex(s.index.union(idx)).ffill().reindex(idx)
 
 
-def load_plant(reader: TimeSeriesReader, plant: str) -> PlantData:
+def load_plant(reader: TimeSeriesReader, plant: str, start: datetime | None = None,
+               window: BaseWindow | None = None) -> PlantData:
+    """The plant's data up to the reader's cap, from `start` (default: the beginning)."""
     tags = reader.tags(plant).set_index("series_key")
-    pts = reader.query(list(tags.index))
+    pts = reader.query(list(tags.index), start=start)
     pts["timestamp"] = pd.to_datetime(pts.timestamp, utc=True)
     pts["value"] = pts.value.astype(float)
     raw = {k: g.drop(columns="series_key").reset_index(drop=True) for k, g in pts.groupby("series_key", sort=False)}
     start = pts.timestamp.min().to_pydatetime()
     end = min(pts.timestamp.max().to_pydatetime(), reader.now())
-    return PlantData(plant, tags, raw, start, end)
+    return PlantData(plant, tags, raw, start, end, window=window)
 
 
 def loop_parts(data: PlantData) -> dict[str, dict[str, str]]:

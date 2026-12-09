@@ -79,7 +79,7 @@ def detect(data: PlantData, owner: dict[str, str], cfg: ControlLoopConfig = Cont
            ) -> list[TagEpisode]:
     """owner: series_key -> equipment id (to pair valve positions with controller outputs)."""
     out: list[TagEpisode] = []
-    base_end = pd.Timestamp(data.start) + cfg.baseline
+    base_end = data.base_end(cfg.baseline)
     for loop, parts in loop_parts(data).items():
         mode = data.last_on_grid(parts["MODE"], cfg.step) if "MODE" in parts else None
         auto = (mode >= 0.5) if mode is not None else pd.Series(True, index=data.grid(cfg.step))
@@ -122,7 +122,7 @@ def _half_periods(e: np.ndarray, band: float) -> list[int]:
 
 def _oscillation(data, pv_key, sp_key, auto, base_end, cfg) -> list[TagEpisode]:
     err = (data.last_on_grid(pv_key, cfg.step) - data.last_on_grid(sp_key, cfg.step))
-    base = err[err.index < base_end].dropna()
+    base = err[data.in_base(err.index, cfg.baseline)].dropna()
     if len(base) < 100:
         return []
     spread = max(float(base.std()), 1e-6)
@@ -155,7 +155,7 @@ def _tracking(data, op_key, pos_key, base_end, cfg) -> list[TagEpisode]:
     op, pos = data.last_on_grid(op_key, cfg.step), data.last_on_grid(pos_key, cfg.step)
     win = int(cfg.track_window / pd.Timedelta(cfg.step))
     m = (op - pos).abs().rolling(win, min_periods=win // 2).mean()
-    base = m[m.index < base_end].dropna()
+    base = m[data.in_base(m.index, cfg.baseline)].dropna()
     if len(base) < 100:
         return []
     mean, spread = float(base.mean()), max(float(base.std()), 1e-6)

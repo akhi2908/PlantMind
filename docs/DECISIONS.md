@@ -2,6 +2,25 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-09: Live analytics (part 4, PR 3)
+
+**Decision.**
+- **Explicit baseline windows.** Detectors learn from an explicit baseline window (`analytics.data.BaseWindow`: a learning period with exclusions) and give verdicts from its end. Batch runs keep the old default (each detector's `baseline` at the start of the data) and their results are unchanged.
+- **Baseline versions** (`analytics_baselines`):
+  - version 1 learns from the first 7 days of live data;
+  - every 30 days a new version learns from the previous 30 days, leaving out times with alerts or cases (padded 12 h before) and the 2 h after simulator upgrade seams.
+  - A version applies from its `valid_from` to the next one.
+- **Incremental runs** (`python -m analytics.live`, every 10 minutes) re-detect the current segment (its learning period plus everything since `valid_from`) and reconcile with what was written.
+  - Alerts are keyed by (category, start, first equipment) and cases by (failure mode, opened), so ids stay stable and records update in place.
+  - Earlier segments are left alone. An alert still active at a refresh is extended, not duplicated; one not seen again is cleared at the refresh. Open cases from earlier segments can take new alerts.
+  - On 45 days of real live data, the first catch-up took 40 s and a later run 21 s.
+- **Normal events:**
+  - explanations use the operator journal when there is one (with who made each change), else SP and MODE changes from the data;
+  - alerts starting within `alerts.seam_quiet` (2 h) of a `SITE` journal entry are dropped;
+  - on live data only (`analytics.live.min_deviation_frac`, 0.015 in this pack), values and control errors closer than 1.5 % of span to normal are never flagged, for recalibration steps. On the batch demo the same rule would drop 3 alerts and break committed records, and batch runs have no recalibration.
+  - Shipments are already a pack operating state.
+- **Live site build:** `python -m simulator_service.site <pack> --live` loads the registry, using the tag dictionary the simulator wrote, and the documents into a live database.
+
 ## 2026-12-09: Approved changes reach the live plant (part 4, PR 2)
 
 **Decision.**
