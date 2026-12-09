@@ -96,3 +96,18 @@ class TimeSeriesReader:
             "WHERE ts <= %s" + (" AND ts >= %s" if start else "") + " ORDER BY ts, id",
             (end, start) if start else (end,)).fetchall()
         return pd.DataFrame(rows, columns=["timestamp", "series_key", "previous", "value", "user", "note"])
+
+    def hourly(self, series_keys: str | list[str], start: datetime | None = None,
+               end: datetime | None = None) -> pd.DataFrame:
+        """Hourly means of good values (series_key, timestamp, value), kept beyond the raw data's retention in a
+        live database (`ts_hourly`). Only whole hours before the cap."""
+        keys = [series_keys] if isinstance(series_keys, str) else list(series_keys)
+        cap = self.now()
+        end = min(end, cap) if end is not None else cap
+        if self.conn.execute("SELECT to_regclass('ts_hourly') IS NOT NULL AS ok").fetchone()["ok"] is False:
+            return self.query(keys, start, end, resample="1h")
+        rows = self.conn.execute(
+            "SELECT series_key, ts AS timestamp, value FROM ts_hourly WHERE series_key = ANY(%s) "
+            "AND ts + interval '1 hour' <= %s" + (" AND ts >= %s" if start else "") + " ORDER BY 1, 2",
+            (keys, end, start) if start else (keys, end)).fetchall()
+        return pd.DataFrame(rows, columns=["series_key", "timestamp", "value"])

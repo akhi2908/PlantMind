@@ -151,7 +151,7 @@ class CommandInbox:
 def main() -> None:
     from plantsim.live import LiveSite
 
-    from shared.db import connect, ensure_database, migrate
+    from shared.db import apply_live_policies, connect, ensure_database, migrate
 
     ap = argparse.ArgumentParser(description="Run the live site, writing into PlantMind's database.")
     ap.add_argument("site", help="the simulator's site file (passed to the engine, never read here)")
@@ -169,6 +169,7 @@ def main() -> None:
         signal.signal(sig, lambda *_: stopping.append(True))
     with connect() as conn:
         migrate(conn)
+        apply_live_policies(conn)
         writer = TimescaleWriter(conn)
         site = LiveSite(a.site, a.out, writer=writer, inbox=CommandInbox(conn), fresh=a.fresh, upgrade=a.upgrade,
                         backfill_days=a.backfill_days, start=a.start)

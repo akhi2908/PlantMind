@@ -44,14 +44,18 @@ docker compose --profile live logs -f simulator
 docker compose --profile live run --rm simulator --upgrade       # once, after a simulator upgrade
 ```
 
-Then, against the live database (`PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/plantmind_live`):
+The same profile runs live analytics every 10 minutes (`analytics`, which loads the registry and documents into
+the graph on its first start), the unattended plant agents (`agents`, $3 a day, needs `ANTHROPIC_API_KEY`) and the
+API (`api`, on port 8010; Clerk keys from the environment). Point the web app at that API. Run any of them by hand
+against `PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/plantmind_live`:
 
 ```
 .venv/bin/python -m simulator_service.site packs/ammonia_urea --live     # registry and documents into the graph
-.venv/bin/python -m analytics.live packs/ammonia_urea                    # live analytics every 10 minutes
+.venv/bin/python -m analytics.live packs/ammonia_urea [--once]           # live analytics
+.venv/bin/python -m agents.plant [--once]                                # unattended plant agents
 ```
 
-Point the API at the same database.
+Raw points are compressed after 7 days and kept 12 months, with hourly means beyond that.
 The engine's output folder (answer key, checkpoint) is the `simdata` volume, mounted by no other service.
 
 ## Documents (docgen)

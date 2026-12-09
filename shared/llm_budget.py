@@ -6,7 +6,10 @@ a job checks its cap before each call and stops when the next call could cross i
     msg = client.messages.create(...)
     budget.charge(msg.model, msg.usage, batch=False, note="manual K-401")
 
-The ledger is `var/llm_spend.jsonl` (gitignored); `python -m shared.llm_budget` prints spend per job.
+The ledger is `var/llm_spend.jsonl` (gitignored) for offline jobs; `python -m shared.llm_budget` prints spend per
+job. Services that share a cap (the API's chat, the unattended plant agents) pass a database connection instead
+(`Budget(job, cap, conn=conn)`): the ledger is then the `llm_spend` table, so caps hold across containers and
+restarts.
 Prices are list prices per million tokens; update PRICES when models or prices change.
 """
 from __future__ import annotations
@@ -48,8 +51,12 @@ class Budget:
     job: str
     cap_usd: float
     ledger: Path = LEDGER
+    conn: Any = None                 # a psycopg connection: the ledger is the llm_spend table
 
     def spent(self) -> float:
+        if self.conn is not None:
+            return float(self.conn.execute("SELECT coalesce(sum(usd), 0) AS s FROM llm_spend WHERE job = %s",
+                                           (self.job,)).fetchone()["s"])
         if not self.ledger.exists():
             return 0.0
         return sum(r["usd"] for r in map(json.loads, self.ledger.read_text().splitlines()) if r["job"] == self.job)
@@ -64,6 +71,10 @@ class Budget:
 
     def charge(self, model: str, usage: Any, batch: bool = False, note: str = "") -> float:
         usd = cost_usd(model, usage, batch)
+        if self.conn is not None:
+            self.conn.execute("INSERT INTO llm_spend (job, model, batch, usd, note) VALUES (%s, %s, %s, %s, %s)",
+                              (self.job, model, batch, round(usd, 6), note))
+            return usd
         self.ledger.parent.mkdir(parents=True, exist_ok=True)
         with self.ledger.open("a") as f:
             f.write(json.dumps({"time": datetime.now(timezone.utc).isoformat(), "job": self.job, "model": model,

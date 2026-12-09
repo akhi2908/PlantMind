@@ -1,4 +1,5 @@
-# The database, and the live simulator (profile `live`: docker compose --profile live up -d).
+# The database; with profile `live` (docker compose --profile live up -d): the live simulator, live analytics,
+# the unattended plant agents and the API, all on the live database. Only the simulator mounts its output folder.
 services:
   db:
     image: timescale/timescaledb-ha:pg17   # includes TimescaleDB and pgvector
@@ -35,6 +36,41 @@ services:
         condition: service_healthy
     restart: unless-stopped
     stop_grace_period: 60s
+
+  analytics:
+    profiles: ["live"]
+    build: {context: ., dockerfile: docker/app.Dockerfile}
+    image: plantmind-app
+    command: ["python", "-m", "analytics.live", "packs/ammonia_urea"]
+    environment: &live-db
+      PLANTMIND_DATABASE_URL: postgresql://plantmind:plantmind@db:5432/${PLANTMIND_LIVE_DB:-plantmind_live}
+    depends_on: {simulator: {condition: service_started}}
+    restart: unless-stopped
+
+  agents:
+    profiles: ["live"]
+    image: plantmind-app
+    command: ["python", "-m", "agents.plant"]
+    environment:
+      <<: *live-db
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on: {analytics: {condition: service_started}}
+    restart: unless-stopped
+
+  api:
+    profiles: ["live"]
+    image: plantmind-app
+    command: ["uvicorn", "agents.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *live-db
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:-}
+    ports:
+      - "${PLANTMIND_API_PORT:-8010}:8000"
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
 
 volumes:
   pgdata:

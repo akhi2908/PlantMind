@@ -38,7 +38,7 @@ def site(db_url):
     os.environ.setdefault("PLANTMIND_UREA_RUN", str(urea))
     from simulator_service.site import build_site
     with connect(db_url) as c:
-        c.execute("TRUNCATE ts_points, ts_snapshot, ts_journal, plant_commands, analytics_baselines, ts_tags, runs, plant_clock, edges, nodes, chunks RESTART IDENTITY CASCADE")
+        c.execute("TRUNCATE ts_points, ts_snapshot, ts_journal, plant_commands, analytics_baselines, llm_spend, plant_agent_runs, ts_tags, runs, plant_clock, edges, nodes, chunks RESTART IDENTITY CASCADE")
         out = build_site(c, load_pack(PACK), DEMO_START)
         yield c, out
 

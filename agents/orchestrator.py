@@ -34,12 +34,13 @@ CALL_ESTIMATE_USD = 0.15      # checked before each model call; one loop step ra
 BETAS = ["server-side-fallback-2026-07-01", "task-budgets-2026-03-13"]
 
 
-def chat_budget(user_id: str) -> Budget:
-    return Budget(f"chat:{user_id}:{datetime.now(timezone.utc):%Y-%m-%d}", CHAT_CAP_USD)
+def chat_budget(user_id: str, conn=None) -> Budget:
+    """With `conn`, the ledger is the database (shared by every API process)."""
+    return Budget(f"chat:{user_id}:{datetime.now(timezone.utc):%Y-%m-%d}", CHAT_CAP_USD, conn=conn)
 
 
-def plant_budget() -> Budget:
-    return Budget(f"plant:{datetime.now(timezone.utc):%Y-%m-%d}", PLANT_CAP_USD)
+def plant_budget(conn=None) -> Budget:
+    return Budget(f"plant:{datetime.now(timezone.utc):%Y-%m-%d}", PLANT_CAP_USD, conn=conn)
 
 
 @dataclass

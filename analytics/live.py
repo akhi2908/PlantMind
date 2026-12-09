@@ -141,8 +141,12 @@ def main() -> None:
     cfg = LiveConfig.for_pack(pack)
     with connect() as conn:
         migrate(conn)
-        if not is_live(conn):
-            raise SystemExit("not a live database (no live runs): use analytics.run for batch data")
+        while not is_live(conn):              # the simulator writes the first hour of history within seconds
+            print("waiting for live data", flush=True)
+            time.sleep(30)
+        if not conn.execute("SELECT EXISTS (SELECT 1 FROM nodes WHERE type = 'tag') AS t").fetchone()["t"]:
+            from simulator_service.site import build_live_site
+            print("first start: registry and documents into the graph", build_live_site(conn, pack), flush=True)
         while True:
             t0 = time.time()
             out = run_live(conn, PostgresGraph(conn), pack, cfg)
