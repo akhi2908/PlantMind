@@ -56,7 +56,7 @@ def db_url() -> str:
 def conn(db_url):
     """A connection to a clean test database (data tables truncated, schema kept)."""
     with connect(db_url) as c:
-        c.execute("TRUNCATE ts_points, ts_tags, runs, plant_clock, edges, nodes, chunks RESTART IDENTITY CASCADE")
+        c.execute("TRUNCATE ts_points, ts_snapshot, ts_journal, ts_tags, runs, plant_clock, edges, nodes, chunks RESTART IDENTITY CASCADE")
         for s in ("seq_alert", "seq_case", "seq_work_order", "seq_proposal"):
             c.execute(f"ALTER SEQUENCE {s} RESTART WITH 1")
         yield c

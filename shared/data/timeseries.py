@@ -3,7 +3,10 @@
 A reader is bound either to a user session (cap = that session's clock) or to an explicit `as_of` time
 (analytics replaying the run step by step). No method returns a point after the cap. Semantics mirror
 ProcessSimulator's `Historian` client: query (optionally resampled to the mean of good values), latest,
-events (setpoint and mode changes from SP/MODE tags).
+events (setpoint and mode changes from SP/MODE tags), journal (operator entries with the user, live data only).
+
+Live data has a snapshot (`ts_snapshot`): each tag's latest value, archived into ts_points one scan later. Reads see
+the archived points plus the snapshot, so a trend reaches the clock.
 """
 from __future__ import annotations
 
@@ -14,6 +17,12 @@ import psycopg
 
 from shared.data import clock
 from shared.schema.timeseries import OperatorEvent, Quality
+
+
+# Archived points plus snapshot rows not (yet) archived. Postgres pushes the outer filters into both branches.
+_POINTS = ("(SELECT series_key, ts, value, quality FROM ts_points UNION ALL "
+           "SELECT s.series_key, s.ts, s.value, s.quality FROM ts_snapshot s WHERE NOT EXISTS "
+           "(SELECT 1 FROM ts_points a WHERE a.series_key = s.series_key AND a.ts = s.ts))")
 
 
 class TimeSeriesReader:
@@ -39,13 +48,13 @@ class TimeSeriesReader:
         start = start if start is not None else datetime.min.replace(tzinfo=cap.tzinfo)
         if resample is None:
             rows = self.conn.execute(
-                "SELECT series_key, ts AS timestamp, value, quality FROM ts_points "
+                f"SELECT series_key, ts AS timestamp, value, quality FROM {_POINTS} p "
                 "WHERE series_key = ANY(%s) AND ts >= %s AND ts <= %s ORDER BY series_key, ts",
                 (keys, start, end)).fetchall()
             return pd.DataFrame(rows, columns=["series_key", "timestamp", "value", "quality"])
         step = pd.Timedelta(resample).to_pytimedelta()
         rows = self.conn.execute(
-            "SELECT series_key, time_bucket(%s, ts) AS timestamp, avg(value) AS value FROM ts_points "
+            f"SELECT series_key, time_bucket(%s, ts) AS timestamp, avg(value) AS value FROM {_POINTS} p "
             "WHERE series_key = ANY(%s) AND ts >= %s AND ts <= %s AND quality = %s "
             "GROUP BY 1, 2 ORDER BY 1, 2", (step, keys, start, end, int(Quality.GOOD))).fetchall()
         return pd.DataFrame(rows, columns=["series_key", "timestamp", "value"])
@@ -56,7 +65,7 @@ class TimeSeriesReader:
         where = "AND series_key = ANY(%s)" if series_keys else ""
         params = (cap, series_keys) if series_keys else (cap,)
         rows = self.conn.execute(
-            f"SELECT DISTINCT ON (series_key) series_key, ts AS timestamp, value, quality FROM ts_points "
+            f"SELECT DISTINCT ON (series_key) series_key, ts AS timestamp, value, quality FROM {_POINTS} p "
             f"WHERE ts <= %s {where} ORDER BY series_key, ts DESC", params).fetchall()
         return pd.DataFrame(rows, columns=["series_key", "timestamp", "value", "quality"])
 
@@ -76,3 +85,14 @@ class TimeSeriesReader:
             + (" AND timestamp >= %s" if start else "") + " ORDER BY timestamp",
             tuple(v for v in (end, plant, start) if v is not None)).fetchall()
         return [OperatorEvent(**r) for r in rows]
+
+    def journal(self, start: datetime | None = None, end: datetime | None = None) -> pd.DataFrame:
+        """Operator entries up to the cap (live data): timestamp, series_key, previous, value, user, note. Entries
+        with series_key 'SITE' mark site-wide events such as a simulator upgrade."""
+        cap = self.now()
+        end = min(end, cap) if end is not None else cap
+        rows = self.conn.execute(
+            "SELECT ts AS timestamp, series_key, previous, value, user_name AS user, note FROM ts_journal "
+            "WHERE ts <= %s" + (" AND ts >= %s" if start else "") + " ORDER BY ts, id",
+            (end, start) if start else (end,)).fetchall()
+        return pd.DataFrame(rows, columns=["timestamp", "series_key", "previous", "value", "user", "note"])

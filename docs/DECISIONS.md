@@ -2,6 +2,26 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-09: Live integration (part 4): the engine writes through PlantMind's writer
+
+**Context.** ProcessSimulator's live mode runs the site around the clock. PlantMind will be hosted online, and it must never be able to reach the answer key, the engine's checkpoint or the site file. The plan is `docs/plans/part4-live.md`.
+
+**Decision (approved).**
+- ProcessSimulator's `LiveSite` runs in its own `simulator` container from the pinned releases, with its output folder on its own volume. A PlantMind start script (`simulator_service/live.py`) passes it PlantMind's writer, which writes TimescaleDB, and later an inbox over approvals. This is the engine's documented interface, so ProcessSimulator is not changed. PlantMind's other containers only connect to the database.
+- Rejected:
+  - one container for both, which would put the key on the agents' filesystem and restart the plant on every deploy;
+  - tailing `site.sqlite`, which needs a volume shared with the key;
+  - reading `site.sqlite` directly, which adds a second store.
+- A live deployment uses its own database (`plantmind_live`). Batch demo databases are unchanged.
+- In a live database, approved setpoint, mode and output proposals go to the simulator's inbox. In batch they stay logged only (rule 8).
+- Normal events (shipments, recalibration steps, upgrade seams, tags not to target) are pack settings read by generic core mechanisms.
+
+**Data.**
+- Live data is real UTC (no shift).
+- `ts_snapshot` holds each tag's latest value, which the read API adds to archived points up to the clock.
+- `ts_journal` holds operator entries with the user.
+- `runs.kind` is `batch` or `live`, and a live run's `end_ts` moves with every write.
+
 ## 2026-12-08: Work-order results hidden until the closure in replay; Clerk live
 
 **Context.** The graph keeps one current version of each record, and the clock decides only whether a record shows. A work order appears from its open date; if its finding and actual cost are written onto it at closure, anyone replaying a time between open and close would see them (track F's request).
@@ -483,6 +503,7 @@ alerts open cases. A real fault on equipment whose setpoint was changed and left
 
 ## Upstream requests (ProcessSimulator)
 
+- **Installable packages** (2026-12-09): a non-editable install of PlantSimCore misses `templates/process_physics.md` (read relative to the source tree, not package data). The live image installs the pinned sources editable as a workaround.
 - **Live mode** (ROADMAP option B): plants step in real time and accept setpoint changes. Until then, replay with a time shift (option A).
 - **Multi-year horizon**: runs beyond 30 days.
 - **Fault-schedule generator** for long runs (today 5 scripted faults per unit per scenario).

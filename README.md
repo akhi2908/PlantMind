@@ -31,6 +31,22 @@ cd web && npm install && npm run dev                                 # open http
 
 **Setting up Clerk:** see `docs/tracks/E.md`, "To do: Clerk".
 
+## Run the live plant
+
+ProcessSimulator's live engine runs in its own container and writes into a live database (`plantmind_live`)
+through PlantMind's writer (`simulator_service/live.py`). The image takes ProcessSimulator at the releases pinned
+in `pack.yaml` from a local checkout (`PROCESSSIMULATOR_DIR`, default `../ProcessSimulator`). The first start
+builds 6 months of history (about 12 minutes), then runs in real time.
+
+```
+docker compose --profile live up -d --build simulator           # first start, and resumes after restarts
+docker compose --profile live logs -f simulator
+docker compose --profile live run --rm simulator --upgrade       # once, after a simulator upgrade
+```
+
+Point the API at it with `PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/plantmind_live`.
+The engine's output folder (answer key, checkpoint) is the `simdata` volume, mounted by no other service.
+
 ## Documents (docgen)
 
 Generated documents are committed under `packs/<pack>/documents/`, so ingest needs no LLM. To regenerate:

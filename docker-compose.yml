@@ -1,4 +1,4 @@
-# Phase 0: the data layer only. Other services are added as their tracks land.
+# The database, and the live simulator (profile `live`: docker compose --profile live up -d).
 services:
   db:
     image: timescale/timescaledb-ha:pg17   # includes TimescaleDB and pgvector
@@ -16,5 +16,26 @@ services:
       timeout: 3s
       retries: 30
 
+  # ProcessSimulator's engine at the pinned releases, writing through PlantMind's writer. Its output folder
+  # (answer key, checkpoint) is its own volume: no other service mounts `simdata`. After a simulator upgrade:
+  #   docker compose --profile live run --rm simulator --upgrade   (then up -d as usual)
+  simulator:
+    profiles: ["live"]
+    build:
+      context: .
+      dockerfile: docker/simulator.Dockerfile
+      additional_contexts:
+        processsimulator: ${PROCESSSIMULATOR_DIR:-../ProcessSimulator}
+    environment:
+      PLANTMIND_DATABASE_URL: postgresql://plantmind:plantmind@db:5432/${PLANTMIND_LIVE_DB:-plantmind_live}
+    volumes:
+      - simdata:/data/live
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+
 volumes:
   pgdata:
+  simdata:
