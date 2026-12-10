@@ -70,6 +70,9 @@ def test_clerk_token_verified_and_role_read(monkeypatch):
     other, _ = _keypair()
     assert c.get("/api/me", headers=token(k=other)).status_code == 401              # wrong signer
     assert c.get("/api/me", headers=token(exp=int(time.time()) - 600)).status_code == 401   # expired
+    # a client clock up to a minute ahead (a Docker VM lagging after sleep) is tolerated; further is not
+    assert c.get("/api/me", headers=token(iat=int(time.time()) + 30)).status_code == 200
+    assert c.get("/api/me", headers=token(iat=int(time.time()) + 300)).status_code == 401
     assert c.get("/api/me", headers=VISITOR).status_code == 401                      # dev tokens refused
     monkeypatch.setenv("CLERK_AUTHORIZED_PARTIES", "https://demo.example")
     assert c.get("/api/me", headers=token(azp="https://evil.example")).status_code == 401

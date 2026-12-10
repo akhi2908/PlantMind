@@ -66,7 +66,8 @@ def verify_clerk(token: str) -> User:
             key = pem.replace("\\n", "\n")
         else:
             key = _jwks_client(jwks_url(os.environ["CLERK_PUBLISHABLE_KEY"])).get_signing_key_from_jwt(token).key
-        claims = jwt.decode(token, key, algorithms=["RS256"], options={"require": ["sub", "exp"]}, leeway=5)
+        # 60 s of clock skew: a laptop's Docker VM clock lags after sleep, and Clerk tokens live only ~60 s anyway.
+        claims = jwt.decode(token, key, algorithms=["RS256"], options={"require": ["sub", "exp"]}, leeway=60)
     except (jwt.PyJWTError, KeyError, ValueError) as e:
         raise HTTPException(401, f"invalid session token: {e}")
     parties = [p for p in os.environ.get("CLERK_AUTHORIZED_PARTIES", "").split(",") if p]
