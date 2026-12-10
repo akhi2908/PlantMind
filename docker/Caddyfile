@@ -1,0 +1,11 @@
+# HTTPS with automatic certificates; everything goes to the web front end, which forwards /api to the API.
+{$PLANTMIND_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy web:3000
+}

@@ -1,0 +1,40 @@
+# Server overlay (docs/plans/part5-hosting.md):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile live up -d
+# Only Caddy is reachable (80, 443); the database password comes from .env (applied when the volume is created).
+x-live-db: &live-db postgresql://plantmind:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/plantmind_live
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: !reset []
+    restart: unless-stopped
+  simulator:
+    environment: {PLANTMIND_DATABASE_URL: *live-db}
+  analytics:
+    environment: {PLANTMIND_DATABASE_URL: *live-db}
+  agents:
+    environment: {PLANTMIND_DATABASE_URL: *live-db}
+  api:
+    environment:
+      PLANTMIND_DATABASE_URL: *live-db
+      CLERK_AUTHORIZED_PARTIES: https://${PLANTMIND_DOMAIN:?set PLANTMIND_DOMAIN in .env}
+    ports: !reset []
+  web:
+    ports: !reset []
+  caddy:
+    profiles: ["live"]
+    image: caddy:2
+    environment:
+      PLANTMIND_DOMAIN: ${PLANTMIND_DOMAIN:?set PLANTMIND_DOMAIN in .env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
