@@ -215,6 +215,17 @@ def test_jump_to_case_then_case_detail(client, site):
 
 
 @pytest.mark.db
+def test_jump_with_nothing_ahead_rewinds_to_latest(client, site):
+    # on a live clock there is no future: the jump rewinds to the most recent record instead
+    start = site
+    sid = client.post("/api/sessions", json={"mode": "live"}, headers=VISITOR).json()["session_id"]
+    base = f"/api/sessions/{sid}"
+    st = client.post(f"{base}/clock", json={"action": "jump", "target": "case"}, headers=VISITOR).json()
+    assert st["jumped"] and st["mode"] == "replay"
+    assert timedelta(0) <= datetime.fromisoformat(st["now"]) - (start + timedelta(hours=5)) < timedelta(minutes=10)
+
+
+@pytest.mark.db
 def test_upstream_alert_shown_as_explained(client, site):
     start = site
     sid = _session(client)

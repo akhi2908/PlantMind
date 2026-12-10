@@ -390,7 +390,8 @@ def kpis(ctx: ToolContext, hours: float = 72) -> dict[str, Any]:
 
 def next_record_time(ctx: ToolContext, target: str) -> datetime | None:
     """Plant time of the next record of a kind after the session clock, for 'jump to next ...'. Reads shared
-    records up to the data's latest time but returns only a time, never the record."""
+    records up to the data's latest time but returns only a time, never the record. With none ahead (always the
+    case on a live clock) it returns the most recent one, so the jump rewinds to it."""
     now = ctx.reader.now()
     _, end = run_window(ctx.conn)
     view = PostgresGraph(ctx.conn).view(as_of=end)
@@ -399,5 +400,8 @@ def next_record_time(ctx: ToolContext, target: str) -> datetime | None:
     else:
         cands = [a for a in view.find_nodes(NodeType.ALERT, limit=100000)
                  if target == "alert" or alert_kind(a.props) == target]
-    times = [n.event_time for n in cands if n.event_time > now]
-    return min(times) if times else None
+    ahead = [n.event_time for n in cands if n.event_time > now]
+    if ahead:
+        return min(ahead)
+    past = [n.event_time for n in cands if n.event_time <= now]
+    return max(past) if past else None

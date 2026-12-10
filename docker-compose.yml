@@ -72,6 +72,24 @@ services:
     depends_on: {db: {condition: service_healthy}}
     restart: unless-stopped
 
+  # The web front end. The browser talks only to this origin; /api goes to the api service.
+  web:
+    profiles: ["live"]
+    build:
+      context: ./web
+      dockerfile: ../docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+        PLANTMIND_API_URL: http://api:8000
+    environment:
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      PLANTMIND_API_URL: http://api:8000
+    ports:
+      - "${PLANTMIND_WEB_PORT:-3010}:3000"
+    depends_on: {api: {condition: service_started}}
+    restart: unless-stopped
+
 volumes:
   pgdata:
   simdata:
