@@ -2,6 +2,36 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-15: Phase 3 integration on the live stack (deployment deferred)
+
+**Decision.**
+- **Web in a container.** `docker/web.Dockerfile` adds a `web` service to the `live` profile, on port 3010. The browser talks only to it; `/api` is rewritten to the `api` service. The Clerk publishable key and the API address are fixed when the image is built; the Clerk secret key is read when it runs.
+- **Embedding model in the image.** The app image includes the embedding model (`PLANTMIND_MODEL_CACHE=/opt/models`), so containers never download it at start.
+- **Server overlay.** `docker-compose.prod.yml` and `docker/Caddyfile`:
+  - Caddy serves `PLANTMIND_DOMAIN` over HTTPS and is the only service with open ports.
+  - The Postgres password comes from `.env`.
+  - `CLERK_AUTHORIZED_PARTIES` is `https://<domain>`.
+  - There is no per-IP rate limit (stock Caddy has none). Invite-only sign-up and the per-user budget bound the cost.
+- **Jumping on a live clock.** With no record ahead of the clock, which is always so on a live clock, "jump to next case/alert" rewinds to the most recent one. Without this, the tour did nothing on live data.
+- **Clock skew.** Clerk tokens are accepted with 60 s of skew (was 5 s). A laptop's Docker VM clock lags after sleep, and fresh tokens were refused as "not yet valid".
+- **Workers wait for the backfill.** `analytics.live` and `agents.plant` wait while live data trails real time by more than 15 minutes (`clock.live_lag`), during the first backfill or a catch-up after a stop.
+  - Measured locally: the 6-month backfill took about 95 minutes, not the 12 that ProcessSimulator's guide gives, while analytics ran at the same time.
+  - The first full analytics pass took 54 minutes, then about 27 s per 10-minute run.
+- **First-start review.** On first start, the plant agents review the newest open case whatever its age. Every case is older than the 2-day horizon after a backfill, so otherwise nothing would be reviewed.
+- **Routing action requests.** The router sees which agents can propose (`[can propose actions]`) and sends action requests to one of them, even when the question also asks for a diagnosis. Before this, such a question went to diagnostics, which cannot propose.
+- **Chat history** (`GET /chat`) checks the session owner. It took no user before and always failed.
+
+**Walk-through on live data** (6 months of history, judged by eye):
+- **Detection:** the jump lands an hour before the latest case, with a failure mode and its confidence.
+- **Investigation:** the agent explained a converter cooling event from trends, alerts and procedures, with citations. It disagreed with the matcher's stiction hypothesis and named a gas ratio drop instead.
+- **Propose and approve:** after the routing fix, a work order was proposed with cited reasons; an approver approved it, a visitor could not, and it appeared in the graph. It had no cost, because the documents give none for that job.
+- **Cross-plant:** a urea alert was attributed to the ammonia plant's rate cut.
+- The unattended agents reviewed each new case within 10 minutes of it opening.
+
+**Deferred** (owner's call, 2026-12-15):
+- **Deployment:** provider and domain; see `docs/plans/part5-hosting.md`.
+- **Chat cost:** an answer costs $0.40 to $0.73, so the $2 daily budget allows 3 or 4 questions. Raise the budget or use a cheaper model.
+
 ## 2026-12-09: Live operations (part 4, PR 4)
 
 **Decision.**

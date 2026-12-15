@@ -36,7 +36,8 @@ cd web && npm install && npm run dev                                 # open http
 ProcessSimulator's live engine runs in its own container and writes into a live database (`plantmind_live`)
 through PlantMind's writer (`simulator_service/live.py`). The image takes ProcessSimulator at the releases pinned
 in `pack.yaml` from a local checkout (`PROCESSSIMULATOR_DIR`, default `../ProcessSimulator`). The first start
-builds 6 months of history (about 12 minutes), then runs in real time.
+builds 6 months of history (about 95 minutes measured locally), then runs in real time. Analytics and the plant
+agents wait until it has caught up.
 
 ```
 docker compose --profile live up -d --build simulator           # first start, and resumes after restarts
@@ -46,7 +47,9 @@ docker compose --profile live run --rm simulator --upgrade       # once, after a
 
 The same profile runs live analytics every 10 minutes (`analytics`, which loads the registry and documents into
 the graph on its first start), the unattended plant agents (`agents`, $3 a day, needs `ANTHROPIC_API_KEY`) and the
-API (`api`, on port 8010; Clerk keys from the environment). Point the web app at that API. Run any of them by hand
+API (`api`, on port 8010; Clerk keys from the environment) and the web app (`web`, on http://localhost:3010,
+which forwards `/api` to the API). Start everything with `docker compose --profile live up -d --build`. Run any of
+them by hand
 against `PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/plantmind_live`:
 
 ```
@@ -57,6 +60,13 @@ against `PLANTMIND_DATABASE_URL=postgresql://plantmind:plantmind@localhost:5433/
 
 Raw points are compressed after 7 days and kept 12 months, with hourly means beyond that.
 The engine's output folder (answer key, checkpoint) is the `simdata` volume, mounted by no other service.
+
+On a server, add the overlay, which puts Caddy (HTTPS) in front and closes every other port. It needs
+`PLANTMIND_DOMAIN` and `POSTGRES_PASSWORD` in `.env` (see `docs/plans/part5-hosting.md`):
+
+```
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile live up -d --build
+```
 
 ## Documents (docgen)
 

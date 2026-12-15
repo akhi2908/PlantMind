@@ -1,6 +1,6 @@
 # Part 5: hosting PlantMind online
 
-Status: draft for review. Open decisions are marked **Decide**.
+Status: draft, deferred (2026-12-15) until the provider and domain are chosen. Open decisions are marked **Decide**.
 
 ## What runs
 
@@ -50,7 +50,7 @@ My recommendation is Hetzner CPX31, unless the demo has to live in a company clo
 1. **Images.** GitHub Actions builds `plantmind-app`, `plantmind-web` and `plantmind-simulator` on a tag and pushes them to GHCR. The simulator image needs the pinned ProcessSimulator tags, so CI checks out that repo with a read-only deploy key. Until CI exists, build on the server from both repos.
 2. **Server.** Docker and Compose, a firewall allowing only 22, 80 and 443, SSH by key only, and unattended security upgrades.
 3. **Secrets.** A `.env` on the server (mode 600) with `ANTHROPIC_API_KEY`, the Clerk live keys and a strong Postgres password. The database password stops being `plantmind`. Never committed.
-4. **First start.** `docker compose --profile live up -d`. The backfill builds about 6 months of history, which takes roughly 25 minutes measured locally. Analytics and agents catch up on their own.
+4. **First start.** `docker compose --profile live up -d`. The backfill builds about 6 months of history, which took about 95 minutes measured locally. Analytics and agents catch up on their own.
 5. **Upgrades.**
    - For PlantMind: pull the new images, then `up -d`.
    - For the simulator: `docker compose --profile live run --rm simulator --upgrade`, then `up -d`. History is kept.
