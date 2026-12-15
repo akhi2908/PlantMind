@@ -320,4 +320,9 @@ Three phases. Phase 0 builds the shared core in one session and proves it with a
 
 Run the four demo moments end to end (especially cross-plant), harden for self-serve, deploy.
 
+Status (2026-12-15):
+- The four moments pass on the live stack.
+- The web app is in a container, and the server overlay with Caddy is written (see DECISIONS.md).
+- Deployment is deferred until a provider and domain are chosen (`docs/plans/part5-hosting.md`).
+
 **Rules for parallel work:** each track writes only in its own folders; contract changes go through one session and the others rebase; each track has done criteria and tests and merges as soon as it is green. The upstream requests (live mode, multi-year runs, a fault-schedule generator) were met by ProcessSimulator's live mode, which is integrated in part 4 (`docs/plans/part4-live.md`).
