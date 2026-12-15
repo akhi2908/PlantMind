@@ -12,7 +12,7 @@ to replay (re-anchored at its current time); `go_live` switches it back.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 import psycopg
@@ -120,3 +120,13 @@ def next_event_time(conn: psycopg.Connection, session_id: str, node_type: str = 
     row = conn.execute("SELECT min(event_time) AS t FROM nodes WHERE type = %s AND event_time > %s "
                        "AND (session_id IS NULL OR session_id = %s)", (node_type, t, session_id)).fetchone()
     return row["t"]
+
+
+CAUGHT_UP = timedelta(minutes=15)
+
+
+def live_lag(conn: psycopg.Connection) -> timedelta | None:
+    """How far live data trails real time, if more than `CAUGHT_UP`: the simulator is still building its history or
+    catching up after a stop, and scheduled workers wait. None once caught up, and for batch data."""
+    lag = conn.execute("SELECT now() - max(end_ts) AS lag FROM runs WHERE kind = 'live'").fetchone()["lag"]
+    return lag if lag is not None and lag > CAUGHT_UP else None

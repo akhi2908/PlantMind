@@ -4,7 +4,8 @@ money, so wall-clock days; DECISIONS.md 2026-12-07/08), with the ledger in the d
 
 Each case is taken once (`plant_agent_runs`). When the budget is used up, the remaining cases wait for the next day;
 cases older than `MAX_AGE` of plant time when first seen are skipped, so a long backfill doesn't spend the budget on
-history.
+history. On first start (no case reviewed yet) the most recent open case is reviewed whatever its age, so a fresh
+plant shows one agent review instead of none.
 
     python -m agents.plant [--once]
 """
@@ -57,8 +58,12 @@ def triage(conn: psycopg.Connection, client=None) -> dict:
     now = clock.now(conn, sid)
     budget = orchestrator.plant_budget(conn)
     out = {"done": 0, "skipped": 0, "failed": 0, "waiting": 0}
-    for c in pending_cases(conn, sid):
-        if now - c.event_time > MAX_AGE:
+    cases = pending_cases(conn, sid)
+    reviewed = conn.execute("SELECT EXISTS (SELECT 1 FROM plant_agent_runs WHERE status <> 'skipped') AS r"
+                            ).fetchone()["r"]
+    first = cases[-1].id if cases and not reviewed else None
+    for c in cases:
+        if now - c.event_time > MAX_AGE and c.id != first:
             conn.execute("INSERT INTO plant_agent_runs (case_id, agent, status, summary) VALUES (%s, %s, 'skipped', "
                          "'older than the agents'' horizon when first seen')", (c.id, AGENT))
             out["skipped"] += 1
@@ -97,7 +102,10 @@ def main() -> None:
             raise SystemExit("not a live database: plant agents run only on live data")
         while True:
             t0 = time.time()
-            print(f"{time.strftime('%H:%M:%S')} {triage(conn)}", flush=True)
+            if behind := clock.live_lag(conn):      # the simulator is still building history: cases would be old
+                print(f"{time.strftime('%H:%M:%S')} waiting: the simulator is {behind} behind real time", flush=True)
+            else:
+                print(f"{time.strftime('%H:%M:%S')} {triage(conn)}", flush=True)
             if a.once:
                 break
             time.sleep(max(0.0, EVERY.total_seconds() - (time.time() - t0)))

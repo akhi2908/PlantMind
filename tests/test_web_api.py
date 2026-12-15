@@ -276,3 +276,12 @@ def test_graph_and_nodes(client, site):
     assert [n["id"] for n in client.get(f"{base}/nodes", params={"type": "plant"}, headers=VISITOR).json()] == \
         ["plant:TST", "plant:UP"]
     assert client.get(f"{base}/nodes", params={"type": "nope"}, headers=VISITOR).status_code == 422
+
+
+@pytest.mark.db
+def test_chat_history_only_for_the_session_owner(client, site):
+    sid = _session(client)
+    assert client.get(f"/api/sessions/{sid}/chat", headers=VISITOR).json() == []
+    other = {"Authorization": "Bearer dev:someone-else:visitor"}
+    assert client.get(f"/api/sessions/{sid}/chat", headers=other).status_code == 404
+    assert client.get(f"/api/sessions/{sid}/chat").status_code == 401

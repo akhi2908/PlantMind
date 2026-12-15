@@ -27,7 +27,7 @@ from analytics.config import configs_for_live
 from analytics.data import BaseWindow
 from analytics.run import Segment, analyse, plant_of, seams
 from knowledge.graph import Graph, PostgresGraph
-from shared.data.clock import run_window
+from shared.data.clock import live_lag, run_window
 from shared.data.timeseries import TimeSeriesReader
 from shared.schema import NodeType
 
@@ -149,6 +149,10 @@ def main() -> None:
             print("first start: registry and documents into the graph", build_live_site(conn, pack), flush=True)
         while True:
             t0 = time.time()
+            if behind := live_lag(conn):      # backfill or catch-up still running: leave it the CPU
+                print(f"{datetime.now():%H:%M:%S} waiting: the simulator is {behind} behind real time", flush=True)
+                time.sleep(60)
+                continue
             out = run_live(conn, PostgresGraph(conn), pack, cfg)
             last = out.get("segments", [{}])[-1]
             print(f"{datetime.now():%H:%M:%S} {out.get('waiting') or last} ({time.time() - t0:.0f} s)", flush=True)

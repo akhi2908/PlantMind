@@ -285,9 +285,9 @@ def agents() -> list[dict[str, Any]]:
 
 
 @app.get("/api/sessions/{sid}/chat")
-def chat_log(sid: str) -> list[dict[str, Any]]:
+def chat_log(sid: str, user: User = Depends(current_user)) -> list[dict[str, Any]]:
     with connect() as conn:
-        _ctx(conn, sid)
+        _ctx(conn, sid, user)
         return conn.execute("SELECT role, content, plant_time, created_at FROM chat_messages WHERE session_id = %s "
                             "ORDER BY id", (sid,)).fetchall()
 
