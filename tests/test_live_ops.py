@@ -101,3 +101,38 @@ def test_plant_agents_take_each_case_once(conn, monkeypatch):
                        provenance=from_analytic("matching", 0.7, "test"), props={"title": "x", "status": "open"}))
     Budget(orchestrator.plant_budget().job, 3.0, conn=conn).charge("claude-opus-5-5", {"output_tokens": 150_000})
     assert plant.triage(conn)["waiting"] == 1                    # the day's $3 is spent: it waits for tomorrow
+
+
+def test_first_start_reviews_the_latest_case_whatever_its_age(conn, monkeypatch):
+    # after a 6-month backfill every case is old: the newest one is still reviewed once, the rest are skipped
+    w = TimescaleWriter(conn)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    w.open(pd.DataFrame([("P1:TI-1", "t", "degC", 0.0, 100.0, "IND", "", "", "")], columns=COLS),
+           {"name": "test"}, _ms(now - timedelta(days=30)), fresh=True)
+    w.write([], [], [], _ms(now), "live")
+    from knowledge.graph import PostgresGraph
+    g = PostgresGraph(conn)
+    for cid, age in (("case:CASE-000001", timedelta(days=20)), ("case:CASE-000002", timedelta(days=9))):
+        g.upsert_node(Node(id=cid, type=NodeType.CASE, event_time=now - age,
+                           provenance=from_analytic("matching", 0.7, "test"), props={"title": "x", "status": "open"}))
+    calls = []
+    monkeypatch.setattr(orchestrator, "run", lambda ctx, q, **kw: calls.append(q) or
+                        SimpleNamespace(text="reviewed", cost_usd=0.1))
+    assert plant.triage(conn) == {"done": 1, "skipped": 1, "failed": 0, "waiting": 0}
+    assert "case:CASE-000002" in calls[0]
+    g.upsert_node(Node(id="case:CASE-000003", type=NodeType.CASE, event_time=now - timedelta(days=5),
+                       provenance=from_analytic("matching", 0.7, "test"), props={"title": "x", "status": "open"}))
+    assert plant.triage(conn)["skipped"] == 1                    # only on first start
+
+
+def test_live_lag_while_the_simulator_builds_history(conn):
+    from shared.data.clock import live_lag
+    assert live_lag(conn) is None                                # no live data: batch or empty
+    w = TimescaleWriter(conn)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    w.open(pd.DataFrame([("P1:TI-1", "t", "degC", 0.0, 100.0, "IND", "", "", "")], columns=COLS),
+           {"name": "test"}, _ms(now - timedelta(days=180)), fresh=True)
+    w.write([], [], [], _ms(now - timedelta(days=100)), "backfill")
+    assert live_lag(conn) > timedelta(days=99)                   # backfill running: workers wait
+    w.write([], [], [], _ms(now - timedelta(minutes=1)), "live")
+    assert live_lag(conn) is None

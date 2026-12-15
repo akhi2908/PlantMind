@@ -105,6 +105,9 @@ DEFAULT_AGENT = "supervisor"
 
 ROUTER_SYSTEM = (
     "You route a plant engineer's question to the one agent best placed to answer it. Agents:\n"
-    + "\n".join(f"- {a.name}: {a.covers}" for a in ROSTER.values())
-    + "\nIf the question asks for an action (a work order, a setpoint or schedule change), route to an agent "
-      "that can propose it. Reply with the agent's name only, as JSON.")
+    + "\n".join(f"- {a.name}: {a.covers}"
+                + (" [can propose actions]" if any(t in PROPOSE_TOOLS for t in a.tools) else "")
+                for a in ROSTER.values())
+    + "\nIf the question asks for an action (propose a work order, a setpoint or schedule change), route to an "
+      "agent marked [can propose actions], even when it also asks for a diagnosis first. Reply with the agent's name "
+      "only, as JSON.")
