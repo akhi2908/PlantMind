@@ -681,6 +681,7 @@ td .nodelink + a { margin-left: 0.45rem; }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 10px 14px 12px;
+  min-width: 0;
 }
 .graphs-context-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin-bottom: 4px; }
 .graphs-context-k { font-family: var(--font-brand); font-weight: 600; font-size: 0.8rem; }
@@ -695,6 +696,19 @@ td .nodelink + a { margin-left: 0.45rem; }
 }
 .explorer-panes.explorer-panes-two {
   grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+}
+/* Plotting card shares the tags column so plots can start beside it. */
+.explorer-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.explorer-mid .trend-controls { min-width: 0; max-width: 100%; }
+.explorer-mid .trend-controls input[type="datetime-local"] {
+  width: 10.5rem;
+  max-width: 100%;
+  min-width: 0;
 }
 .explorer-pane {
   background: var(--panel);

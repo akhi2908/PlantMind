@@ -228,47 +228,48 @@ export function GraphsWorkbench() {
       </header>
       <PinnedFilterBanner />
 
-      <section className="graphs-context" aria-label="Plot context">
-        <div className="graphs-context-line">
-          <span className="graphs-context-k">Plotting</span>
-          <span className="graphs-context-v">{contextBits.join(" · ")}</span>
-          {focus && (
-            <Link className="small" href={`/plant?asset=${enc(focus.id)}`}>
-              Open in Plant
-            </Link>
-          )}
-          {focus && (
-            <Link className="small" href={`/graph?node=${enc(focus.equipmentId ?? focus.id)}`}>
-              Knowledge graph
-            </Link>
-          )}
-        </div>
-        {crumb.length > 0 && (
-          <div className="crumb graphs-crumb">
-            {crumb.map((n, i) => (
-              <span key={n.id}>
-                {i > 0 && <span className="explore-sep"> / </span>}
-                <button type="button" className="link" onClick={() => selectAsset(n.id)}>
-                  {n.label}
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        <TrendWindowControls
-          win={win}
-          range={range}
-          showAlerts={showAlerts}
-          alertCount={relatedAlerts.length}
-          onPreset={(hours) => setWin({ kind: "preset", hours })}
-          onAll={() => setWin({ kind: "all" })}
-          onCustom={(start, end) => setWin({ kind: "custom", start, end })}
-          onToggleAlerts={(on) => replace({ tags: tagIds, win, asset: assetParam, alerts: on })}
-        />
-      </section>
-
       <div className="explorer-panes explorer-panes-two">
-        <section className="explorer-tags explorer-pane" aria-label="Tags at this level">
+        <div className="explorer-mid">
+          <section className="graphs-context" aria-label="Plot context">
+            <div className="graphs-context-line">
+              <span className="graphs-context-k">Plotting</span>
+              <span className="graphs-context-v">{contextBits.join(" · ")}</span>
+              {focus && (
+                <Link className="small" href={`/plant?asset=${enc(focus.id)}`}>
+                  Open in Plant
+                </Link>
+              )}
+              {focus && (
+                <Link className="small" href={`/graph?node=${enc(focus.equipmentId ?? focus.id)}`}>
+                  Knowledge graph
+                </Link>
+              )}
+            </div>
+            {crumb.length > 0 && (
+              <div className="crumb graphs-crumb">
+                {crumb.map((n, i) => (
+                  <span key={n.id}>
+                    {i > 0 && <span className="explore-sep"> / </span>}
+                    <button type="button" className="link" onClick={() => selectAsset(n.id)}>
+                      {n.label}
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <TrendWindowControls
+              win={win}
+              range={range}
+              showAlerts={showAlerts}
+              alertCount={relatedAlerts.length}
+              onPreset={(hours) => setWin({ kind: "preset", hours })}
+              onAll={() => setWin({ kind: "all" })}
+              onCustom={(start, end) => setWin({ kind: "custom", start, end })}
+              onToggleAlerts={(on) => replace({ tags: tagIds, win, asset: assetParam, alerts: on })}
+            />
+          </section>
+
+          <section className="explorer-tags explorer-pane" aria-label="Tags at this level">
           <div className="explorer-pane-head">
             <span className="hier-title">Tags</span>
             {focus && (
@@ -326,7 +327,8 @@ export function GraphsWorkbench() {
             </table>
           )}
           {atCap && <p className="muted small pad">Plot is full ({MAX_PLOT_TAGS} tags). Remove one to add another.</p>}
-        </section>
+          </section>
+        </div>
 
         <section className="graphs-main explorer-plots explorer-pane" aria-label="Plots">
           <div className="explorer-pane-head">
