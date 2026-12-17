@@ -103,6 +103,20 @@ ROSTER: dict[str, AgentSpec] = {a.name: a for a in (
 
 DEFAULT_AGENT = "supervisor"
 
+
+def public_roster() -> list[dict]:
+    """Roster payload for GET /api/agents and the Agents home (no plant data)."""
+    return [{
+        "name": a.name,
+        "title": a.title,
+        "covers": a.covers,
+        "effort": a.effort,
+        "can_propose": any(t in PROPOSE_TOOLS for t in a.tools),
+        "can_open_case": "open_case" in a.tools,
+        "plant_worker": a.name == "reliability",
+        "tools": list(a.tools),
+    } for a in ROSTER.values()]
+
 ROUTER_SYSTEM = (
     "You route a plant engineer's question to the one agent best placed to answer it. Agents:\n"
     + "\n".join(f"- {a.name}: {a.covers}"

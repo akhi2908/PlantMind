@@ -19,6 +19,19 @@ def test_roster_shape():
     assert any("open_case" in a.tools for a in ROSTER.values())
 
 
+def test_public_roster_lists_capabilities():
+    """Roster contract for GET /api/agents / Agents home (no DB)."""
+    from agents.roster import public_roster
+    rows = public_roster()
+    assert {r["name"] for r in rows} == set(ROSTER)
+    for r in rows:
+        assert r["title"] and r["covers"] and r["effort"] in ("low", "medium", "high")
+        assert isinstance(r["can_propose"], bool) and isinstance(r["can_open_case"], bool)
+        assert r["can_propose"] == any(t in PROPOSE_TOOLS for t in r["tools"])
+        assert r["can_open_case"] == ("open_case" in r["tools"])
+        assert r["plant_worker"] == (r["name"] == "reliability")
+
+
 def test_prompts_and_tools_are_frozen():
     """Same agent, same bytes: the cached prefix (tools, then system) never varies between runs or sessions."""
     def defs(sid):

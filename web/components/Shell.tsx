@@ -14,6 +14,7 @@ const EXPLORE = [
   ["/cases", "Cases"],
   ["/work-orders", "Work orders"],
   ["/approvals", "Approvals"],
+  ["/agents", "Agents"],
   ["/graph", "Graph"],
   ["/documents", "Documents"],
 ] as const;
