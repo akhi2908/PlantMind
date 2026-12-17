@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useApi, useSession } from "@/lib/session";
 import { enc, fmtNum, fmtTime } from "@/lib/format";
-import { alertOverlaps, fromUtcInput, hoursBack, PRESETS, spanHours, trendPath } from "@/lib/trendWindow";
+import { alertOverlaps, hoursBack, spanHours, trendPath } from "@/lib/trendWindow";
+import type { GraphsWindow } from "@/lib/graphsUrl";
 import type { Alert, DocSummary, Equipment, TrendData } from "@/lib/types";
 import { AlertRow } from "./AlertRow";
 import { TrendChart } from "./TrendChart";
+import { TrendWindowControls } from "./TrendWindowControls";
 import { useChat } from "./Chat";
 
 export function Trend({
@@ -44,21 +46,18 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
   const preset = initialTag && values.some((t) => t.id === initialTag) ? initialTag : null;
   const { clock } = useSession();
   const [tag, setTag] = useState<string | null>(preset ?? values.find((t) => t.role === "PV" || t.role === "IND")?.id ?? values[0]?.id ?? null);
-  const [hours, setHours] = useState<number | "all">(72);
-  const [custom, setCustom] = useState<{ start: string; end: string } | null>(null);
-  const [draftStart, setDraftStart] = useState("");
-  const [draftEnd, setDraftEnd] = useState("");
-  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [win, setWin] = useState<GraphsWindow>({ kind: "preset", hours: 72 });
   const [showAlerts, setShowAlerts] = useState(true);
   const alerts = useApi<{ alerts: Alert[] }>(`/alerts?equipment_id=${enc(eq.id)}&hours=${24 * 14}&limit=20`, [eq.id]);
   const plotAlerts = useApi<{ alerts: Alert[] }>(`/alerts?equipment_id=${enc(eq.id)}&limit=1000`, [eq.id]);
   const docs = useApi<DocSummary[]>(`/documents?node_id=${enc(eq.id)}`, [eq.id]);
   const plantNow = clock?.now ?? null;
-  const range = custom
-    ? custom
-    : plantNow
-      ? { start: hours === "all" ? (clock?.sim_start ?? plantNow) : hoursBack(plantNow, hours), end: plantNow }
-      : null;
+  const range = useMemo(() => {
+    if (!plantNow) return null;
+    if (win.kind === "custom") return win;
+    if (win.kind === "all") return { start: clock?.sim_start ?? plantNow, end: plantNow };
+    return { start: hoursBack(plantNow, win.hours), end: plantNow };
+  }, [win, plantNow, clock?.sim_start]);
   const windowAlerts = (plotAlerts.data?.alerts ?? []).filter((a) =>
     range ? alertOverlaps(a.time, a.cleared_at, Date.parse(range.start), Date.parse(range.end)) : false);
   const onTag = windowAlerts.filter((a) => !tag || a.tags.length === 0 || a.tags.some((t) => t.id === tag));
@@ -69,21 +68,6 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
     severity: a.severity,
     clearedAt: a.cleared_at,
   }));
-  const applyRange = () => {
-    const start = fromUtcInput(draftStart);
-    const end = fromUtcInput(draftEnd);
-    if (!start || !end) {
-      setRangeError("Enter both a start and an end.");
-      return;
-    }
-    if (Date.parse(start) >= Date.parse(end)) {
-      setRangeError("Start has to be before end.");
-      return;
-    }
-    setRangeError(null);
-    setCustom({ start, end });
-    setHours(72);
-  };
   return (
     <section className="card eq-panel">
       <header>
@@ -95,6 +79,7 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
       </header>
       <div className="muted small">
         {eq.equipment_class} · criticality {eq.criticality} ·{" "}
+        <Link href={`/graphs?asset=${enc(eq.id)}${tag ? `&tags=${enc(tag)}` : ""}`}>Explorer</Link> ·{" "}
         <Link href={`/graph?node=${enc(eq.id)}`}>graph</Link> ·{" "}
         <button className="link" onClick={() => ask(`What's wrong with ${eq.label} (${eq.id})? Cite the trends, alerts, work orders and manuals you use.`)}>
           ask the agent
@@ -116,33 +101,17 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
       </table>
       {tag && (
         <>
-          <div className="row small trend-controls">
-            <span>Window</span>
-            {PRESETS.map((p) => (
-              <button key={p.hours} type="button" className={!custom && hours === p.hours ? "primary tiny" : "tiny"}
-                      onClick={() => { setCustom(null); setDraftStart(""); setDraftEnd(""); setRangeError(null); setHours(p.hours); }}>
-                {p.label}
-              </button>
-            ))}
-            <button type="button" className={!custom && hours === "all" ? "primary tiny" : "tiny"}
-                    onClick={() => { setCustom(null); setDraftStart(""); setDraftEnd(""); setRangeError(null); setHours("all"); }}>
-              All
-            </button>
-            <label>From
-              <input type="datetime-local" value={draftStart} onChange={(e) => setDraftStart(e.target.value)} aria-label="Window start, UTC" />
-            </label>
-            <label>To
-              <input type="datetime-local" value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)} aria-label="Window end, UTC" />
-            </label>
-            <button type="button" className="tiny" onClick={applyRange}>Apply</button>
-            <label className="trend-alerts">
-              <input type="checkbox" checked={showAlerts} onChange={(e) => setShowAlerts(e.target.checked)} />
-              Alerts{range ? ` (${onTag.length})` : ""}
-            </label>
-          </div>
-          <div className="muted small">Times are UTC and stop at the plant clock.{range ? ` ${fmtTime(range.start)} – ${fmtTime(range.end)}` : ""}{range && spanHours(range.start, range.end) > 24 * 30 ? " · coarser samples on a long window" : ""}</div>
-          {rangeError && <div className="error small">{rangeError}</div>}
-          {range && (
+          <TrendWindowControls
+            win={win}
+            range={range}
+            showAlerts={showAlerts}
+            alertCount={onTag.length}
+            onPreset={(hours) => setWin({ kind: "preset", hours })}
+            onAll={() => setWin({ kind: "all" })}
+            onCustom={(start, end) => setWin({ kind: "custom", start, end })}
+            onToggleAlerts={setShowAlerts}
+          />
+          {range && spanHours(range.start, range.end) > 0 && (
             <Trend tagId={tag} start={range.start} end={range.end} markers={markers} height={180} />
           )}
         </>
