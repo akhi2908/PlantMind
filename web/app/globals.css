@@ -105,39 +105,40 @@ input.search { flex: 1; min-width: 260px; }
 @keyframes live-breath { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: 0.55; } }
 .role-badge { font-size: 0.75rem; font-weight: 500; padding: 4px 9px; border-radius: var(--radius); background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(201, 213, 224, 0.2); color: rgba(244, 250, 249, 0.9); text-transform: lowercase; }
-.pin-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; padding: 4px 8px 4px 10px;
-  background: rgba(11, 110, 102, 0.22); border: 1px solid rgba(216, 243, 239, 0.35); border-radius: var(--radius);
-  color: var(--brand-on-shell); font-size: 0.75rem; }
-.pin-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.topbar .pin-chip-clear { padding: 1px 6px; font-size: 0.7rem; color: #fff; background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 4px; }
-.topbar .pin-chip-clear:hover { background: rgba(255, 255, 255, 0.18); }
-.topbar button.shell-rail-tog { font-weight: 500; color: rgba(244, 250, 249, 0.78); }
-.topbar button.shell-rail-tog.on, .topbar button.shell-rail-tog:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 .pin-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--accent-soft); border-radius: var(--radius);
   background: linear-gradient(135deg, rgba(216, 243, 239, 0.85), rgba(247, 250, 252, 0.9)); font-size: 0.85rem; }
 .pin-banner strong { font-weight: 600; color: var(--accent); }
 .shell-body { display: block; }
-.app.with-rail.rail-open .shell-body {
+.app.with-rail .shell-body {
   display: grid;
-  grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
   gap: 12px;
   align-items: start;
   max-width: 1760px;
   margin: 0 auto;
   padding: 0 12px;
 }
+.app.with-rail.rail-docked .shell-body { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); }
+.app.with-rail:not(.rail-docked) .shell-body { grid-template-columns: auto minmax(0, 1fr); }
 .shell-rail-slot { min-width: 0; }
-.app.with-rail.rail-open .shell-rail-slot .shell-rail,
-.app.with-rail.rail-open .shell-rail-slot .home-tree.shell-rail {
+.shell-rail-undock { padding-top: 12px; }
+.app.with-rail.rail-docked .shell-rail-slot .shell-rail,
+.app.with-rail.rail-docked .shell-rail-slot .home-tree.shell-rail {
   position: sticky;
   top: 64px;
   max-height: calc(100vh - 80px);
   overflow: auto;
 }
-.app.with-rail.rail-open main { max-width: none; margin: 0; padding: 12px 8px 28px 0; }
-.app.with-rail:not(.rail-open) main { max-width: 1400px; margin: 0 auto; padding: 12px 20px 28px; }
+.app.with-rail main { max-width: none; margin: 0; padding: 12px 8px 28px 0; }
+.hier-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rail-pin {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; flex: none;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel-raised); color: var(--muted);
+}
+.rail-pin.on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.rail-pin:hover { color: var(--accent); border-color: var(--accent); }
 /* Attention home: no shell rail — keep canvas full-bleed inside shell-body. */
 .app:not(.with-rail) .shell-body { display: block; }
 .app:not(.with-rail) main { max-width: none; margin: 0; padding: 12px 16px 28px; }
@@ -832,9 +833,9 @@ main:has(.explorer-page) { max-width: 1600px; }
   .topbar { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 6px; padding: 8px 12px; }
   .shell-left, .shell-right { min-width: 0; max-width: 100%; }
   .shell-right { flex-wrap: wrap; justify-content: flex-end; }
-  .app.with-rail.rail-open .shell-body { grid-template-columns: 1fr; padding: 0 12px; }
-  .app.with-rail.rail-open .shell-rail-slot .home-tree.shell-rail { position: static; max-height: 280px; }
-  .app.with-rail.rail-open main { padding: 12px 0 28px; }
+  .app.with-rail.rail-docked .shell-body { grid-template-columns: 1fr; padding: 0 12px; }
+  .app.with-rail.rail-docked .shell-rail-slot .home-tree.shell-rail { position: static; max-height: 280px; }
+  .app.with-rail main { padding: 12px 0 28px; }
   .home-grid, .plant-explore, .related-work, .explorer-panes, .explorer-panes.explorer-panes-two, .graphs-related { grid-template-columns: 1fr; }
   .home-tree, .explorer-tags { position: static; max-height: 280px; }
   .home-grid, .plant-explore, .related-work, .agents-split { grid-template-columns: 1fr; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { HierIcon } from "@/components/HierIcon";
 import { filterTree, type HierNode, type Level } from "@/lib/hierarchy";
 
@@ -19,12 +19,14 @@ export function AssetTree({
   pinnedId,
   onSelect,
   counts,
+  headerAction,
 }: {
   roots: HierNode[];
   selectedId: string | null;
   pinnedId?: string | null;
   onSelect: (id: string) => void;
   counts?: Map<string, { cases: number; orders: number }>;
+  headerAction?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Set<string>>(() => {
@@ -72,7 +74,10 @@ export function AssetTree({
   return (
     <div className="hier">
       <div className="hier-head">
-        <span className="hier-title">Hierarchy</span>
+        <div className="hier-title-row">
+          <span className="hier-title">Hierarchy</span>
+          {headerAction}
+        </div>
         <input
           className="hier-find"
           value={q}

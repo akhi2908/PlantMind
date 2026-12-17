@@ -4,10 +4,10 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { AuthProvider, useAuthState } from "@/lib/auth";
 import { fmtDuration, fmtTime } from "@/lib/format";
-import { HierarchyPinProvider, useHierarchyPin } from "@/lib/hierarchyPin";
+import { HierarchyPinProvider } from "@/lib/hierarchyPin";
 import { SessionProvider, useDisplayTime, useSession } from "@/lib/session";
 import { ChatProvider, useChat } from "./Chat";
-import { HierarchyRail } from "./HierarchyRail";
+import { HierarchyRail, RailPinButton } from "./HierarchyRail";
 
 const EXPLORE = [
   ["/graphs", "Explorer"],
@@ -22,7 +22,7 @@ const EXPLORE = [
 ] as const;
 
 const STALE_S = 5 * 60;
-const RAIL_MQ = "(max-width: 1100px)";
+const RAIL_DOCK_KEY = "plantmind.railDocked";
 
 function onPath(path: string, href: string): boolean {
   return path === href || path.startsWith(`${href}/`);
@@ -61,52 +61,29 @@ function LiveChip() {
   );
 }
 
-function ScopeChip() {
-  const { pin, unpin } = useHierarchyPin();
-  if (!pin) return null;
-  return (
-    <span className="pin-chip" role="status" title={`Filtering every list to ${pin.label} and its children`}>
-      <span className="pin-chip-label">Scoped · {pin.label}</span>
-      <button type="button" className="pin-chip-clear" onClick={unpin} aria-label={`Clear scope ${pin.label}`}>
-        Clear
-      </button>
-    </span>
-  );
-}
-
 function Frame({ children }: { children: ReactNode }) {
   const auth = useAuthState();
   const { me, error } = useSession();
   const { open, setOpen } = useChat();
   const path = usePathname();
   const showRail = path !== "/";
-  const [railOpen, setRailOpen] = useState(true);
-  const [narrow, setNarrow] = useState(false);
+  // Panel is open by default. Pin keeps it docked; unpin removes it from the layout and leaves the pin.
+  const [docked, setDocked] = useState(true);
+  const [dockReady, setDockReady] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia(RAIL_MQ);
-    const sync = () => {
-      const n = mq.matches;
-      setNarrow(n);
-      setRailOpen(!n);
-    };
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    if (localStorage.getItem(RAIL_DOCK_KEY) === "0") setDocked(false);
+    setDockReady(true);
   }, []);
 
   useEffect(() => {
-    if (showRail) return;
-    setRailOpen(true);
-  }, [showRail]);
-
-  // Never show the shell rail on Attention home — canvas stays full-bleed.
-  const railVisible = showRail && (railOpen || !narrow);
+    if (!dockReady) return;
+    localStorage.setItem(RAIL_DOCK_KEY, docked ? "1" : "0");
+  }, [docked, dockReady]);
 
   return (
     <div
-      className={`app${open ? " with-chat" : ""}${showRail ? " with-rail" : " home-route"}${railVisible ? " rail-open" : ""}`}
+      className={`app${open ? " with-chat" : ""}${showRail ? " with-rail" : " home-route"}${showRail && docked ? " rail-docked" : ""}`}
     >
       <header className="topbar">
         <Link href="/" className="brand">PlantMind</Link>
@@ -120,18 +97,6 @@ function Frame({ children }: { children: ReactNode }) {
         </nav>
         <span className="grow" />
         <div className="shell-right">
-          {showRail && (
-            <button
-              type="button"
-              className={railVisible ? "shell-rail-tog on" : "shell-rail-tog"}
-              aria-expanded={railVisible}
-              aria-controls="shell-hierarchy-rail"
-              onClick={() => setRailOpen((v) => !v)}
-            >
-              Hierarchy
-            </button>
-          )}
-          <ScopeChip />
           <button type="button" className={open ? "shell-chat on" : "shell-chat"} onClick={() => setOpen(!open)}>Chat</button>
           <LiveChip />
           {me && <span className="role-badge">{me.role}</span>}
@@ -140,11 +105,16 @@ function Frame({ children }: { children: ReactNode }) {
       </header>
       {error && <div className="error banner">Could not start your session: {error}</div>}
       <div className="shell-body">
-        {showRail && railVisible && (
+        {showRail && docked && (
           <div id="shell-hierarchy-rail" className="shell-rail-slot">
             <Suspense fallback={<aside className="home-tree shell-rail" aria-hidden />}>
-              <HierarchyRail />
+              <HierarchyRail docked onToggleDock={() => setDocked(false)} />
             </Suspense>
+          </div>
+        )}
+        {showRail && !docked && (
+          <div className="shell-rail-undock">
+            <RailPinButton docked={false} onToggle={() => setDocked(true)} />
           </div>
         )}
         <main>{children}</main>
