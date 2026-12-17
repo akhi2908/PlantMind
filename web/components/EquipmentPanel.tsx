@@ -23,10 +23,11 @@ export function Trend({ tagId, hours = 72, markers = [] }: { tagId: string; hour
   );
 }
 
-export function EquipmentPanel({ eq, onClose }: { eq: Equipment; onClose: () => void }) {
+export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipment; onClose: () => void; initialTag?: string | null }) {
   const { ask } = useChat();
   const values = eq.tags.filter((t) => !["SP", "MODE"].includes(t.role));
-  const [tag, setTag] = useState<string | null>(values.find((t) => t.role === "PV" || t.role === "IND")?.id ?? values[0]?.id ?? null);
+  const preset = initialTag && values.some((t) => t.id === initialTag) ? initialTag : null;
+  const [tag, setTag] = useState<string | null>(preset ?? values.find((t) => t.role === "PV" || t.role === "IND")?.id ?? values[0]?.id ?? null);
   const [hours, setHours] = useState(72);
   const alerts = useApi<{ alerts: Alert[] }>(`/alerts?equipment_id=${enc(eq.id)}&hours=${24 * 14}&limit=20`, [eq.id]);
   const docs = useApi<DocSummary[]>(`/documents?node_id=${enc(eq.id)}`, [eq.id]);

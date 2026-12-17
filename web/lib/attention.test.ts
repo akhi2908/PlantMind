@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { applyFocus, buildAttention, kpiOff, layoutSchematic, placeCards, resolveFocus, type AttentionInput } from "./attention";
+import { buildHierarchy, findNode, focusEquipment } from "./hierarchy";
+import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "./types";
+
+const plants: PlantView["plants"] = [
+  {
+    id: "plant:AA",
+    code: "AA",
+    label: "Line A",
+    units: [
+      {
+        id: "unit:AA:one",
+        label: "Area one",
+        equipment: [
+          {
+            id: "eq:AA:A-1",
+            label: "Box A1",
+            equipment_class: "vessel",
+            criticality: "high",
+            components: [{ id: "comp:AA:A-1/part", label: "Part" }],
+            tags: [],
+            alerts: [{ id: "alert:ALR-000001", kind: "fault", severity: "critical", message: "Box A1 moved" }],
+            status: "fault",
+          },
+          {
+            id: "eq:AA:V-1",
+            label: "Box V1",
+            equipment_class: "control_valve",
+            criticality: "low",
+            components: [],
+            tags: [{ id: "tag:AA:T-1", tag: "T-1", description: "T", units: "x", role: "PV", series_key: "AA:T-1", range_lo: null, range_hi: null }],
+            alerts: [],
+            status: "ok",
+          },
+        ],
+      },
+      {
+        id: "unit:AA:two",
+        label: "Area two",
+        equipment: [
+          {
+            id: "eq:AA:A-2",
+            label: "Box A2",
+            equipment_class: "vessel",
+            criticality: "medium",
+            components: [],
+            tags: [],
+            alerts: [{ id: "alert:ALR-000002", kind: "control_loop", severity: "medium", message: "Loop on A2" }],
+            status: "control_loop",
+          },
+        ],
+      },
+    ],
+  },
+];
+
+function kpi(partial: Partial<Kpi> & Pick<Kpi, "id" | "name">): Kpi {
+  return {
+    plant: "AA",
+    description: null,
+    category: "production",
+    units: "x",
+    better: "higher",
+    target: 100,
+    value: 100,
+    series: [],
+    ...partial,
+  };
+}
+
+function proposal(id: string, title: string): Proposal {
+  return {
+    id,
+    type: "proposal",
+    label: title,
+    plant: null,
+    time: "2026-12-16T12:00:00+00:00",
+    kind: "work_order",
+    title,
+    reason: "because",
+    status: "pending",
+    payload: { equipment_id: "eq:AA:A-2" },
+    estimated_cost: null,
+    requested_by: "agent",
+    decided_by: null,
+    decided_at: null,
+    expires_at: null,
+    applied_at: null,
+    confidence: 0.5,
+    case_id: null,
+    work_order_id: null,
+  };
+}
+
+function caseItem(): CaseSummary {
+  return {
+    id: "case:CASE-000001",
+    title: "Open item",
+    status: "open",
+    summary: null,
+    opened_at: "2026-12-16T11:00:00+00:00",
+    closed_at: null,
+    confidence: 0.8,
+    source: "analytic",
+    plant: "AA",
+    equipment: [{ id: "eq:AA:A-1", label: "Box A1" }],
+    suspected_failure_modes: [],
+    remaining_life: null,
+    evidence_count: 1,
+  };
+}
+
+function base(over: Partial<AttentionInput> = {}): AttentionInput {
+  return { role: "visitor", plants, kpis: [], cases: [], workOrders: [], proposals: [], ...over };
+}
+
+const visitor = buildAttention(base({ proposals: [proposal("prop:PRP-000001", "Change a limit")] }));
+assert.equal(visitor.quiet, false);
+assert.equal(visitor.items.filter((i) => i.kind === "proposal").length, 1);
+assert.equal(visitor.items[0].kind, "fault");
+assert.ok(visitor.items[0].href.startsWith("/graph?node="));
+assert.ok(visitor.items.map((i) => i.kind).indexOf("fault") < visitor.items.map((i) => i.kind).indexOf("proposal"));
+
+const approver = buildAttention(base({ role: "approver", proposals: [proposal("prop:PRP-000001", "Change a limit")] }));
+assert.equal(approver.quiet, false);
+assert.equal(approver.items[0].kind, "proposal");
+assert.equal(approver.items[0].href, "/approvals");
+
+const withCase = buildAttention(base({ role: "visitor", cases: [caseItem()], proposals: [proposal("prop:PRP-000002", "Another")] }));
+assert.equal(withCase.quiet, false);
+assert.equal(withCase.items[0].kind, "case");
+assert.equal(withCase.items[0].href, "/cases/case%3ACASE-000001");
+const kinds = withCase.items.map((i) => i.kind);
+assert.ok(kinds.indexOf("case") < kinds.indexOf("fault"));
+assert.ok(kinds.indexOf("fault") < kinds.indexOf("proposal"));
+
+const calm = plants.map((p) => ({
+  ...p,
+  units: p.units.map((u) => ({
+    ...u,
+    equipment: u.equipment.map((e) => ({
+      ...e,
+      alerts: e.alerts.filter((a) => a.kind !== "fault"),
+      status: e.alerts.some((a) => a.kind === "control_loop") ? "control_loop" as const : "ok" as const,
+    })),
+  })),
+}));
+const quiet = buildAttention(base({ plants: calm }));
+assert.equal(quiet.quiet, true);
+assert.ok(quiet.items.every((i) => i.weight === "soft"));
+const visitorClear = buildAttention(base({ plants: calm, proposals: [proposal("prop:PRP-000009", "Read only change")] }));
+assert.equal(visitorClear.quiet, true, "visitor clear ignores proposals they cannot decide");
+assert.equal(visitorClear.items.filter((i) => i.kind === "proposal").length, 1);
+assert.equal(quiet.items[0].kind, "control_loop");
+assert.ok(quiet.items[0].href.includes("kind=control_loop"));
+
+const off = kpi({ id: "k1", name: "Output", value: 90, target: 100, better: "higher" });
+const on = kpi({ id: "k2", name: "Other", value: 100, target: 100, better: "higher" });
+assert.equal(kpiOff(off), true);
+assert.equal(kpiOff(on), false);
+const kpiModel = buildAttention(base({ kpis: [on, off] }));
+assert.equal(kpiModel.counts.offTarget, 1);
+assert.equal(kpiModel.kpis[0].id, "k1");
+assert.equal(kpiModel.items.find((i) => i.kind === "kpi")?.weight, "soft");
+
+const wo: WorkOrder = {
+  id: "wo:WO-000001",
+  type: "work_order",
+  label: "Job",
+  plant: "AA",
+  time: "2026-12-16T10:00:00+00:00",
+  title: "Inspect box",
+  status: "approved",
+  priority: "high",
+  description: null,
+  finding: null,
+  cost: null,
+  closed_at: null,
+  targets: [{ id: "tag:AA:T-1", type: "tag", label: "T-1", plant: "AA", time: null }],
+  case_id: "case:CASE-000001",
+  source: "agent",
+};
+const woModel = buildAttention(base({ workOrders: [wo] }));
+const card = woModel.items.find((i) => i.kind === "work_order");
+assert.equal(card?.equipmentId, "eq:AA:V-1");
+assert.equal(card?.href, "/work-orders");
+
+assert.deepEqual(resolveFocus(plants, "comp:AA:A-1/part"), { equipmentId: "eq:AA:A-1", tagId: null });
+assert.deepEqual(resolveFocus(plants, "tag:AA:T-1"), { equipmentId: "eq:AA:V-1", tagId: "tag:AA:T-1" });
+
+const schematic = layoutSchematic(plants, [{ src: "unit:AA:one", dst: "unit:AA:two" }], new Set(["eq:AA:V-1"]));
+const ids = schematic.boxes.map((b) => b.id).sort();
+assert.deepEqual(ids, ["eq:AA:A-1", "eq:AA:A-2", "eq:AA:V-1"]);
+assert.ok(schematic.pipes.some((p) => !p.inferred));
+const placed = placeCards(withCase.items, schematic.boxes, schematic.width, schematic.height);
+for (const c of placed) {
+  assert.ok(c.top >= 0 && c.top <= 82, `top ${c.top}`);
+  assert.ok(c.left >= 0 && c.left <= 74, `left ${c.left}`);
+  assert.ok(c.pinX >= 0 && c.pinX <= 100);
+}
+
+const view: PlantView = {
+  plant_time: "2026-12-16T00:00:00+00:00",
+  sites: [{ id: "site:demo", label: "Demo root", location: "Here", plant_ids: ["plant:AA"] }],
+  plants,
+};
+const roots = buildHierarchy(view);
+assert.equal(roots[0].level, "site");
+assert.equal(roots[0].children[0].id, "plant:AA");
+assert.equal(findNode(roots, "tag:AA:T-1")?.equipmentId, "eq:AA:V-1");
+assert.equal(findNode(roots, "comp:AA:A-1/part")?.level, "component");
+const unitFocus = focusEquipment(findNode(roots, "unit:AA:one"));
+assert.equal(unitFocus?.has("eq:AA:A-1"), true);
+assert.equal(unitFocus?.has("eq:AA:A-2"), false);
+const narrowed = applyFocus(withCase, unitFocus);
+assert.ok(narrowed.items.some((i) => i.kind === "fault"));
+assert.equal(narrowed.items.some((i) => i.equipmentId === "eq:AA:A-2"), false);
+
+console.log("attention checks ok");

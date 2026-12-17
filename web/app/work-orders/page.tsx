@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useApi } from "@/lib/session";
-import { fmtTime } from "@/lib/format";
+import { enc, fmtTime } from "@/lib/format";
 import type { WorkOrder } from "@/lib/types";
 import { Empty, Loading, NodeLink, StatusBadge } from "@/components/ui";
 
@@ -17,7 +18,14 @@ export default function WorkOrdersPage() {
             {data.work_orders.map((w) => (
               <tr key={w.id}>
                 <td>{w.title}<div className="muted small">{w.id}{w.case_id && <> · <NodeLink id={w.case_id} label={w.case_id} /></>}</div></td>
-                <td className="small">{w.targets.map((t) => <NodeLink key={t.id} id={t.id} label={t.label} />)}</td>
+                <td className="small">
+                  {w.targets.map((t) => (
+                    <div key={t.id}>
+                      <NodeLink id={t.id} label={t.label} />
+                      <Link href={`/plant?asset=${enc(t.id)}`}>Plot tags</Link>
+                    </div>
+                  ))}
+                </td>
                 <td className="small">{fmtTime(w.time)}</td>
                 <td><StatusBadge status={w.status} />{w.closed_at && <div className="muted small">{fmtTime(w.closed_at)}</div>}</td>
                 <td>{w.priority}</td>

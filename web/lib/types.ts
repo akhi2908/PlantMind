@@ -10,13 +10,16 @@ export type Tag = {
 
 export type Equipment = {
   id: string; label: string; equipment_class: string; criticality: string;
-  components: { id: string; label: string }[]; tags: Tag[];
+  components: { id: string; label: string; tags?: Tag[] }[]; tags: Tag[];
   alerts: { id: string; kind: AlertKind; severity: string; message: string }[];
   status: AlertKind | "ok";
 };
 
+export type SiteView = { id: string; label: string; location: string | null; plant_ids: string[] };
+
 export type PlantView = {
   plant_time: string;
+  sites?: SiteView[];
   plants: { id: string; code: string; label: string; units: { id: string; label: string; equipment: Equipment[] }[] }[];
 };
 

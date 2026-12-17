@@ -74,15 +74,26 @@ def _hierarchy(ctx: ToolContext) -> list[dict]:
         for u in kids(pl.id, NodeType.UNIT):
             eqs = []
             for eq in kids(u.id, NodeType.EQUIPMENT):
-                comps = kids(eq.id, NodeType.COMPONENT)
-                all_tags = tags(eq.id) + [t for c in comps for t in tags(c.id)]
+                comps = [{"id": c.id, "label": label(c), "tags": tags(c.id)}
+                         for c in kids(eq.id, NodeType.COMPONENT)]
+                own = tags(eq.id)
                 eqs.append({"id": eq.id, "label": label(eq), "equipment_class": eq.props.get("equipment_class"),
-                            "criticality": eq.props.get("criticality"),
-                            "components": [{"id": c.id, "label": label(c)} for c in comps], "tags": all_tags})
+                            "criticality": eq.props.get("criticality"), "components": comps,
+                            "tags": own + [t for c in comps for t in c["tags"]]})
             units.append({"id": u.id, "label": label(u), "equipment": eqs})
         plants.append({"id": pl.id, "code": pl.props.get("code"), "label": label(pl), "units": units})
     _HIER[key] = (time.monotonic(), plants)
     return plants
+
+
+def _sites(ctx: ToolContext) -> list[dict]:
+    """Site elements and the plants they contain. There is no separate enterprise record; the site is the root."""
+    view = ctx.view
+    out = []
+    for s in view.find_nodes(NodeType.SITE):
+        plant_ids = [n.id for e, n in view.neighbors(s.id, [E.CONTAINS], "out") if n.type is NodeType.PLANT]
+        out.append({"id": s.id, "label": label(s), "location": s.props.get("location"), "plant_ids": plant_ids})
+    return out
 
 
 # ---------------------------------------------------------------- alerts
@@ -192,10 +203,14 @@ def plant(ctx: ToolContext) -> dict[str, Any]:
                                  "quality": None if r is None else int(r.quality),
                                  "time": None if r is None else _ts(r.timestamp.to_pydatetime())})
                 al = sorted(by_eq.get(eq["id"], []), key=lambda a: order.index(a["kind"]))
-                eqs.append({**eq, "tags": tags, "alerts": al, "status": al[0]["kind"] if al else "ok"})
+                by_id = {t["id"]: t for t in tags}
+                comps = [{**c, "tags": [by_id[t["id"]] for t in c.get("tags") or [] if t["id"] in by_id]}
+                         for c in eq.get("components") or []]
+                eqs.append({**eq, "components": comps, "tags": tags, "alerts": al,
+                            "status": al[0]["kind"] if al else "ok"})
             units.append({**u, "equipment": eqs})
         plants.append({**pl, "units": units})
-    return {"plant_time": _ts(now), "plants": plants}
+    return {"plant_time": _ts(now), "sites": _sites(ctx), "plants": plants}
 
 
 # ---------------------------------------------------------------- cases

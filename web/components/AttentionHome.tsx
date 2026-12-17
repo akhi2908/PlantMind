@@ -1,0 +1,418 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { AssetTree } from "@/components/AssetTree";
+import {
+  STAGE_H,
+  STAGE_W,
+  applyFocus,
+  buildAttention,
+  heatBlobs,
+  kpiOff,
+  layoutSchematic,
+  placeCards,
+  type Flow,
+  type Role,
+} from "@/lib/attention";
+import { fmtNum } from "@/lib/format";
+import { buildHierarchy, findNode, focusEquipment } from "@/lib/hierarchy";
+import { useSession } from "@/lib/session";
+import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "@/lib/types";
+
+const LAYERS = [
+  ["process", "Process"],
+  ["heatmap", "Heatmap"],
+  ["graph", "Graph"],
+  ["attention", "Attention"],
+] as const;
+
+type LayerKey = (typeof LAYERS)[number][0];
+
+export function AttentionHome({
+  role,
+  view,
+  kpis,
+  cases,
+  workOrders,
+  proposals,
+  loaded,
+  errored,
+  assetId,
+  onSelectAsset,
+  onClearAsset,
+}: {
+  role: Role;
+  view: PlantView;
+  kpis: Kpi[];
+  cases: CaseSummary[];
+  workOrders: WorkOrder[];
+  proposals: Proposal[];
+  loaded: boolean;
+  errored: boolean;
+  assetId: string | null;
+  onSelectAsset: (id: string) => void;
+  onClearAsset: () => void;
+}) {
+  const roots = useMemo(() => buildHierarchy(view), [view]);
+  const selected = findNode(roots, assetId);
+  const focusIds = focusEquipment(selected);
+  const model = useMemo(
+    () => buildAttention({ role, plants: view.plants, kpis, cases, workOrders, proposals }),
+    [role, view.plants, kpis, cases, workOrders, proposals],
+  );
+  const viewed = useMemo(() => applyFocus(model, focusIds), [model, focusIds]);
+  const hot = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of view.plants)
+      for (const u of p.units)
+        for (const e of u.equipment)
+          if (e.status !== "ok") ids.add(e.id);
+    for (const item of model.items) if (item.equipmentId) ids.add(item.equipmentId);
+    return ids;
+  }, [view.plants, model.items]);
+  const fetchIds = useMemo(() => {
+    const ids = [
+      ...view.plants.map((p) => p.id),
+      ...view.plants.flatMap((p) => p.units.map((u) => u.id)),
+      ...[...hot].slice(0, 12),
+    ];
+    return Array.from(new Set(ids));
+  }, [view.plants, hot]);
+  const flows = useFlows(fetchIds);
+  const schematic = useMemo(() => layoutSchematic(view.plants, flows, hot), [view.plants, flows, hot]);
+  const cards = useMemo(
+    () => placeCards(viewed.items, schematic.boxes, schematic.width, schematic.height),
+    [viewed.items, schematic],
+  );
+  const blobs = useMemo(
+    () => heatBlobs(viewed.heat, schematic.boxes, !focusIds && model.quiet),
+    [viewed.heat, schematic.boxes, focusIds, model.quiet],
+  );
+  const [layers, setLayers] = useState<Record<LayerKey, boolean>>({
+    process: true,
+    heatmap: true,
+    graph: true,
+    attention: true,
+  });
+  const [treeOpen, setTreeOpen] = useState(true);
+  const quiet = loaded && !errored && !focusIds && model.quiet;
+  const off = model.kpis.filter(kpiOff);
+
+  return (
+    <div className={`home-grid${treeOpen ? "" : " tree-shut"}`}>
+      {treeOpen && (
+        <aside className="home-tree">
+          <AssetTree roots={roots} selectedId={assetId} onSelect={onSelectAsset} />
+        </aside>
+      )}
+      <div className="home-main">
+        <Pulse off={off} counts={model.counts} />
+        {errored && <div className="error small">Some plant records could not be loaded. The map is using what arrived.</div>}
+        <div className="canvas-hud">
+          <div>
+            <h1 className="canvas-title">Attention</h1>
+            <p className="canvas-lede">What needs you now, on the plant</p>
+          </div>
+          <div className="hud-actions">
+            <button type="button" className="tiny" onClick={() => setTreeOpen((v) => !v)}>
+              {treeOpen ? "Hide hierarchy" : "Hierarchy"}
+            </button>
+            {selected && (
+              <span className="focus-chip">
+                {selected.label}
+                <Link href={`/plant?asset=${encodeURIComponent(selected.id)}`}>Details</Link>
+                <Link href={`/graph?node=${encodeURIComponent(selected.id)}`}>Graph</Link>
+                <button type="button" className="link" onClick={onClearAsset}>Clear</button>
+              </span>
+            )}
+            {quiet && <span className="all-clear-status">All clear</span>}
+          </div>
+        </div>
+        <div className="layer-legend" role="group" aria-label="Canvas layers">
+          <span className="hint">Layers</span>
+          {LAYERS.map(([key, label]) => (
+            <label key={key} className="layer-tog" data-off={layers[key] ? "false" : "true"}>
+              <input
+                type="checkbox"
+                checked={layers[key]}
+                onChange={() => setLayers((s) => ({ ...s, [key]: !s[key] }))}
+              />
+              {label}
+            </label>
+          ))}
+          <span className="hint">criticality heat, cards stay on top</span>
+        </div>
+        <div className="canvas-board">
+          <div className="canvas-map" style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}>
+            <ProcessLayer hidden={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
+            <HeatLayer hidden={!layers.heatmap} blobs={blobs} />
+            <GraphLayer hidden={!layers.graph} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
+          </div>
+          <div className={`layer layer-attn${layers.attention ? "" : " is-hidden"}`}>
+            {quiet && cards.length === 0 && <div className="all-clear-banner">All clear</div>}
+            {focusIds && cards.length === 0 && <div className="all-clear-banner">Nothing on this element</div>}
+            {cards.map((card) => (
+              <span key={`pin-${card.id}`} className={`pin ${card.pin}`} style={{ top: `${card.pinY}%`, left: `${card.pinX}%` }} />
+            ))}
+            {cards.map((card) => (
+              <a
+                key={card.id}
+                className={`attn ${card.weight} ${card.kind}`}
+                href={card.href}
+                style={{ top: `${card.top}%`, left: `${card.left}%`, animationDelay: `${40 * (card.order + 1)}ms` }}
+              >
+                <span className="attn-meta">
+                  <span className={`badge attn-${card.kind}`}>{labelOf(card.kind)}</span>
+                  {card.plant && <span className="plant-code">{card.plant}</span>}
+                  {card.severity && <span className={`sev sev-${card.severity}`}>{card.severity}</span>}
+                </span>
+                <span className="attn-title">{card.title}</span>
+                <span className="attn-why">{card.why}</span>
+                <span className="attn-row">
+                  <span />
+                  <span className={card.weight === "soft" ? "btn btn-ghost" : "btn"}>{card.cta}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+        <p className="canvas-footnote">Simplified layout from the plant hierarchy and recorded feeds. Not a certified drawing.</p>
+      </div>
+    </div>
+  );
+}
+
+function primaryOf(node: ReturnType<typeof findNode>): string | null {
+  if (!node) return null;
+  if (node.level === "equipment") return node.id;
+  return node.equipmentId;
+}
+
+function labelOf(kind: string): string {
+  if (kind === "work_order") return "Work order";
+  if (kind === "control_loop") return "Control loop";
+  if (kind === "kpi") return "KPI";
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
+function Pulse({
+  off,
+  counts,
+}: {
+  off: Kpi[];
+  counts: { offTarget: number; openCases: number; pending: number };
+}) {
+  const cases = counts.openCases === 1 ? "1 open case" : `${counts.openCases} open cases`;
+  return (
+    <div className="pulse-strip" aria-label="Plant pulse">
+      <span className="pulse-label">Plant pulse</span>
+      <span className="pulse-summary">
+        {counts.offTarget} off target · {cases} · {counts.pending} pending
+      </span>
+      <div className="pulse-kpis">
+        {off.slice(0, 4).map((k) => (
+          <div key={k.id} className="pulse-kpi off" title={k.description ?? k.name}>
+            <span className="kpi-label">{k.name}</span>
+            <span className="kpi-val">{fmtNum(k.value)} {k.units}</span>
+          </div>
+        ))}
+        <div className="pulse-kpi">
+          <span className="kpi-label">Cases</span>
+          <span className="kpi-val">{counts.openCases}</span>
+        </div>
+        <div className="pulse-kpi">
+          <span className="kpi-label">Pending</span>
+          <span className="kpi-val">{counts.pending}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function useFlows(ids: string[]): Flow[] {
+  const { api, sid, version } = useSession();
+  const key = ids.join("|");
+  const [flows, setFlows] = useState<Flow[]>([]);
+  useEffect(() => {
+    if (!sid || !key) return;
+    let cancel = false;
+    const list = key.split("|");
+    (async () => {
+      const out: Flow[] = [];
+      for (let i = 0; i < list.length; i += 8) {
+        const part = list.slice(i, i + 8);
+        const graphs = await Promise.all(
+          part.map((id) =>
+            api<{ edges: { src: string; dst: string; type: string }[] }>(
+              `/graph?node_id=${encodeURIComponent(id)}&depth=1`,
+            ).catch(() => null),
+          ),
+        );
+        for (const g of graphs) {
+          for (const e of g?.edges ?? []) if (e.type === "feeds") out.push({ src: e.src, dst: e.dst });
+        }
+      }
+      if (cancel) return;
+      const seen = new Set<string>();
+      setFlows(out.filter((f) => {
+        const k = `${f.src}>${f.dst}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }));
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [sid, key, version, api]);
+  return flows;
+}
+
+type Schematic = ReturnType<typeof layoutSchematic>;
+
+function boxClass(status: string, dim: boolean, primary: boolean): string {
+  return `map-box status-${status}${dim ? " dim" : ""}${primary ? " is-focus" : ""}`;
+}
+
+function ProcessLayer({
+  hidden,
+  schematic,
+  focusIds,
+  primaryId,
+}: {
+  hidden: boolean;
+  schematic: Schematic;
+  focusIds: Set<string> | null;
+  primaryId: string | null;
+}) {
+  return (
+    <div className={`layer layer-process${hidden ? " is-hidden" : ""}`}>
+      <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} role="img" aria-label="Plant schematic">
+        <defs>
+          <marker id="flow-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="var(--map-pipe)" />
+          </marker>
+          <linearGradient id="tankFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f7fafc" />
+            <stop offset="100%" stopColor="#dce5ee" />
+          </linearGradient>
+        </defs>
+        {schematic.dividers.map((x) => (
+          <line key={x} x1={x} y1={40} x2={x} y2={schematic.height - 28} className="map-divider" />
+        ))}
+        {schematic.titles.map((t) => (
+          <text key={t.text} className="map-title" x={t.x} y={t.y}>{clip(t.text, 42)}</text>
+        ))}
+        {schematic.unitLabels.map((t) => (
+          <text key={`${t.x}-${t.y}-${t.text}`} className="map-unit" x={t.x} y={t.y}>{clip(t.text, 28)}</text>
+        ))}
+        {schematic.pipes.map((p, i) => (
+          <path key={i} d={p.d} className={p.inferred ? "pipe inferred" : "pipe"} markerEnd="url(#flow-arrow)" />
+        ))}
+        {schematic.boxes.map((b) => {
+          const dim = !!focusIds && !focusIds.has(b.id);
+          const primary = b.id === primaryId;
+          return (
+            <a key={b.id} href={`/plant?asset=${encodeURIComponent(b.id)}`}>
+              {b.valve ? (
+                <circle cx={b.cx} cy={b.cy} r={Math.max(6, Math.min(b.w, b.h) / 2)} className={boxClass(b.status, dim, primary)} fill="url(#tankFill)" />
+              ) : (
+                <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={5} className={boxClass(b.status, dim, primary)} fill="url(#tankFill)" />
+              )}
+              {!b.valve && b.w >= 48 && (
+                <>
+                  <text className="map-id" x={b.cx} y={b.cy - 2} textAnchor="middle">{clip(b.localId, 14)}</text>
+                  <text className="map-name" x={b.cx} y={b.cy + 14} textAnchor="middle">{clip(b.label, 18)}</text>
+                </>
+              )}
+            </a>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function HeatLayer({ hidden, blobs }: { hidden: boolean; blobs: ReturnType<typeof heatBlobs> }) {
+  return (
+    <div className={`layer layer-heatmap${hidden ? " is-hidden" : ""}`}>
+      <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} aria-hidden="true">
+        <defs>
+          <radialGradient id="heat-crit" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#c62828" stopOpacity="0.72" />
+            <stop offset="45%" stopColor="#ea580c" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="heat-high" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#d97706" stopOpacity="0.58" />
+            <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="heat-med" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#b45309" stopOpacity="0.4" />
+            <stop offset="60%" stopColor="#f59e0b" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="heat-soft" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#0e7490" stopOpacity="0.32" />
+            <stop offset="70%" stopColor="#0e7490" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#0e7490" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="heat-low" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#0b6e66" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#0b6e66" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {blobs.map((b) => (
+          <ellipse key={b.id} className="heat-blob" cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={`url(#heat-${b.band})`} />
+        ))}
+      </svg>
+      <div className="heat-key" aria-hidden="true">
+        <span>Heat</span>
+        <i className="swatch crit" /> crit
+        <i className="swatch high" /> high
+        <i className="swatch med" /> med
+        <i className="swatch soft" /> soft
+      </div>
+    </div>
+  );
+}
+
+function GraphLayer({
+  hidden,
+  schematic,
+  focusIds,
+  primaryId,
+}: {
+  hidden: boolean;
+  schematic: Schematic;
+  focusIds: Set<string> | null;
+  primaryId: string | null;
+}) {
+  return (
+    <div className={`layer layer-graph${hidden ? " is-hidden" : ""}`}>
+      <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} aria-hidden="true">
+        {schematic.pipes.map((p, i) => {
+          const dim = !!focusIds && !focusIds.has(p.src) && !focusIds.has(p.dst);
+          return <path key={i} d={p.d} className={`g-edge${p.inferred ? " faint" : ""}${dim ? " dim" : ""}`} />;
+        })}
+        {schematic.boxes.map((b) => {
+          const dim = !!focusIds && !focusIds.has(b.id);
+          const tone = b.status === "fault" ? "fault" : b.status === "control_loop" || b.status === "upstream" ? "warn" : "";
+          return (
+            <g key={b.id} className={dim ? "dim" : undefined}>
+              <circle cx={b.cx} cy={b.cy} r={b.valve ? 7 : 10} className={`g-node ${tone}${b.id === primaryId ? " is-focus" : ""}`} />
+              <text className="g-node-label" x={b.cx} y={b.cy + 3}>{clip(b.localId.replace(/[^A-Za-z0-9]/g, ""), 5)}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function clip(s: string, n: number): string {
+  const t = s.trim();
+  return t.length <= n ? t : `${t.slice(0, n - 1)}…`;
+}
