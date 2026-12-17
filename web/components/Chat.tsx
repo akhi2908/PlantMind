@@ -5,9 +5,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useSession } from "@/lib/session";
 import { fmtTime } from "@/lib/format";
 
-type Msg = { role: "user" | "assistant"; content: string; time?: string; tools?: number; error?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; time?: string; tools?: number; agent?: string; error?: boolean };
+type Draft = { question: string; agent?: string | null };
 
-const ChatContext = createContext<{ open: boolean; setOpen: (b: boolean) => void; ask: (q: string) => void } | null>(null);
+const ChatContext = createContext<{
+  open: boolean;
+  setOpen: (b: boolean) => void;
+  ask: (q: string, agent?: string | null) => void;
+} | null>(null);
 
 export function useChat() {
   const c = useContext(ChatContext);
@@ -17,9 +22,9 @@ export function useChat() {
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
-  const ask = useCallback((q: string) => {
-    setDraft(q);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const ask = useCallback((q: string, agent?: string | null) => {
+    setDraft({ question: q, agent: agent ?? null });
     setOpen(true);
   }, []);
   return (
@@ -30,11 +35,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function ChatPanel({ draft, clearDraft, onClose }: { draft: string | null; clearDraft: () => void; onClose: () => void }) {
+function ChatPanel({ draft, clearDraft, onClose }: { draft: Draft | null; clearDraft: () => void; onClose: () => void }) {
   const { sid, api, clock } = useSession();
   const key = `plantmind.chat.${sid}`;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
+  const [agent, setAgent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
@@ -47,7 +53,8 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: string | null; clear
   }, [msgs, sid, key]);
   useEffect(() => {
     if (draft) {
-      setInput(draft);
+      setInput(draft.question);
+      setAgent(draft.agent ?? null);
       clearDraft();
     }
   }, [draft, clearDraft]);
@@ -60,11 +67,16 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: string | null; clear
     setInput("");
     setBusy(true);
     try {
-      const r = await api<{ answer: string; tool_calls: unknown[] }>("/chat", {
+      const r = await api<{ answer: string; tool_calls: unknown[]; agent?: string }>("/chat", {
         method: "POST",
-        body: JSON.stringify({ question: q, history }),
+        body: JSON.stringify({ question: q, history, agent: agent || null }),
       });
-      setMsgs((m) => [...m, { role: "assistant", content: r.answer, tools: r.tool_calls?.length ?? 0 }]);
+      setMsgs((m) => [...m, {
+        role: "assistant",
+        content: r.answer,
+        tools: r.tool_calls?.length ?? 0,
+        agent: r.agent,
+      }]);
     } catch (e) {
       setMsgs((m) => [...m, { role: "assistant", content: e instanceof Error ? e.message : String(e), error: true }]);
     } finally {
@@ -75,9 +87,14 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: string | null; clear
   return (
     <aside className="chat">
       <header>
-        <strong>Ask the plant agent</strong>
-        <span className="muted small">sees the plant as of your clock</span>
+        <strong>{agent ? `Ask ${agent}` : "Ask the plant agent"}</strong>
+        <span className="muted small">
+          {agent ? "forced roster agent · " : "supervisor routes · "}sees the plant as of your clock
+        </span>
         <span className="grow" />
+        {agent && (
+          <button className="ghost" onClick={() => setAgent(null)} title="Let the supervisor route">Any agent</button>
+        )}
         <button className="ghost" onClick={() => setMsgs([])} title="Clear this conversation">Clear</button>
         <button className="ghost" onClick={onClose} title="Close">✕</button>
       </header>
@@ -92,7 +109,13 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: string | null; clear
           <div key={i} className={`msg msg-${m.role}${m.error ? " msg-error" : ""}`}>
             {m.role === "user" && m.time && <div className="muted small">at {fmtTime(m.time)}</div>}
             <div className="msg-body">{m.content}</div>
-            {m.tools ? <div className="muted small">{m.tools} tool calls</div> : null}
+            {(m.agent || m.tools) ? (
+              <div className="muted small">
+                {m.agent ? m.agent : null}
+                {m.agent && m.tools ? " · " : null}
+                {m.tools ? `${m.tools} tool calls` : null}
+              </div>
+            ) : null}
           </div>
         ))}
         {busy && <div className="msg msg-assistant muted">Investigating…</div>}

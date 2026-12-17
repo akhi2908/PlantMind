@@ -284,8 +284,9 @@ def _chat_history(conn, sid: str, turns: int = 10) -> list[dict[str, Any]]:
 
 @app.get("/api/agents")
 def agents() -> list[dict[str, Any]]:
-    from agents.roster import ROSTER
-    return [{"name": a.name, "title": a.title, "covers": a.covers} for a in ROSTER.values()]
+    """The roster: static roles and capabilities. No plant data; useful before a session exists."""
+    from agents.roster import public_roster
+    return public_roster()
 
 
 @app.get("/api/sessions/{sid}/chat")

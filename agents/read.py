@@ -312,6 +312,7 @@ def proposals(ctx: ToolContext, status: str | None = None) -> dict[str, Any]:
             p["status"] = "expired"
         nb = view.neighbors(n.id, direction="out")
         out.append({**node_brief(n), **p, "confidence": n.provenance.confidence,
+                    "source": n.provenance.source.value, "actor": n.provenance.actor,
                     "case_id": next((m.id for e, m in nb if e.type is E.PROPOSED_FOR), None),
                     "work_order_id": next((m.id for e, m in nb if e.type is E.RESULTED_IN), None)})
     if status:
