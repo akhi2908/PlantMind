@@ -2,6 +2,19 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-16: Live-only ops; batch loads are test fixtures
+
+**Context.** The live profile now runs end to end: ProcessSimulator's engine writes every scan into `plantmind_live`, and analytics, plant agents, API and web run on it. The guided tour and the replay controls were built for a batch demo and present the plant as a showcase rather than as plant operations.
+
+**Decision.**
+- **The live profile is the product.** `docker compose --profile live up -d --build` is the documented way to run PlantMind. Analytics and agents treat the engine's data as real plant data.
+- **Batch run loads are test and offline fixtures only.** The thin-slice loader (`simulator_service.writer`, `analytics.run`, ingest) stays for pytest, CI and offline debugging. It is not a second demo.
+- **No tour, no time machine in the web app.** The guided tour (`Checklist`) is removed. The clock bar shows live plant time only, with a note when the data lags real time (for example during catch-up after a restart). The web client always uses `mode: "live"` and switches any session it finds in replay back to live. Past data is browsed through the trend windows (6 h to 30 d), which stay capped at the session clock.
+- **Replay stays in the backend.** `shared/data/clock.py` and the clock endpoint keep replay, play, speed, seek and jump, because tests use them and they cost nothing. The UI no longer calls them.
+- No full visual redesign in this step. The existing screens (plant, alerts, cases, documents, graph, work orders, approvals, chat) are the ops surface.
+
+**Supersedes.** The "Guided tour" item in "Web front end and its API (track E)" (2026-12-08), the tour reason for "Jumping on a live clock" (2026-12-15), and the visitor time machine in "One live plant; sessions become a time machine" (2026-12-07). Clock modes in the data layer are unchanged.
+
 ## 2026-12-15: Phase 3 integration on the live stack (deployment deferred)
 
 **Decision.**

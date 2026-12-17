@@ -2,6 +2,8 @@
 
 PlantMind is a separate project (repo `plantmind`) built on top of the existing AmmoniaSim and UreaSim simulators: a realistic plant data layer, a knowledge graph, an analytics layer, and AI agents that run the plant, all behind a web login so it feels like a real product.
 
+> **Current direction (2026-12-16):** the live profile is the product and batch loads are test fixtures; the web app has no guided tour or time machine. Where this plan describes demo clocks, time controls or the guided checklist, `docs/DECISIONS.md` ("Live-only ops; batch loads are test fixtures") takes precedence.
+
 ## Goals and scope
 
 - Show Baker Hughes customers how agents would run a plant in the future, on simulated but realistic data.
