@@ -102,10 +102,13 @@ function Frame({ children }: { children: ReactNode }) {
     setRailOpen(true);
   }, [showRail]);
 
+  // Never show the shell rail on Attention home — canvas stays full-bleed.
   const railVisible = showRail && (railOpen || !narrow);
 
   return (
-    <div className={`app${open ? " with-chat" : ""}${showRail ? " with-rail" : ""}${railVisible ? " rail-open" : ""}`}>
+    <div
+      className={`app${open ? " with-chat" : ""}${showRail ? " with-rail" : " home-route"}${railVisible ? " rail-open" : ""}`}
+    >
       <header className="topbar">
         <Link href="/" className="brand">PlantMind</Link>
         <nav className="explore" aria-label="Explore">
