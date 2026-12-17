@@ -1,10 +1,11 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { useApi, useSession } from "@/lib/session";
 import { KINDS, type AlertKind } from "@/lib/format";
 import { buildHierarchy, pathOf } from "@/lib/hierarchy";
 import type { Alert, CaseSummary, PlantView, WorkOrder } from "@/lib/types";
+import { AlertDetail } from "@/components/AlertDetail";
 import { AlertRow, type AlertPathStep } from "@/components/AlertRow";
 import { Empty, KindBadge, Loading } from "@/components/ui";
 
@@ -22,6 +23,7 @@ function Alerts() {
   const plant = params.get("plant") ?? "";
   const status = (params.get("status") as StatusFilter | null) ?? (params.get("active") === "1" ? "open" : "all");
   const sort = (params.get("sort") as SortKey | null) ?? "severity";
+  const selectedId = params.get("id");
   const q = new URLSearchParams({ limit: "300" });
   if (kinds.length) q.set("kind", kinds.join(","));
   if (plant) q.set("plant", plant);
@@ -54,6 +56,7 @@ function Alerts() {
     const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k];
     set("kind", next.join(",") || null);
   };
+  const select = (id: string) => set("id", id);
 
   const raw = alerts.data?.alerts ?? [];
   const plants = Array.from(new Set(raw.map((a) => a.plant).filter(Boolean))) as string[];
@@ -77,6 +80,20 @@ function Alerts() {
     return Date.parse(b.time) - Date.parse(a.time);
   });
 
+  const listKey = list.map((a) => a.id).join("|");
+  // Keep a selection: URL id if still in the list, else first row.
+  useEffect(() => {
+    if (!listKey) return;
+    const ids = listKey.split("|");
+    if (selectedId && ids.includes(selectedId)) return;
+    const next = new URLSearchParams(params.toString());
+    next.set("id", ids[0]);
+    router.replace(`/alerts?${next}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listKey, selectedId]);
+
+  const selected = (selectedId && list.find((a) => a.id === selectedId)) || list[0] || null;
+
   const summary = useMemo(() => {
     const active = raw.filter((a) => a.active);
     const bySev: Record<string, number> = {};
@@ -86,7 +103,6 @@ function Alerts() {
       byKind[a.kind] = (byKind[a.kind] ?? 0) + 1;
     }
     return {
-      total: raw.length,
       open: active.length,
       cleared: raw.length - active.length,
       bySev,
@@ -100,7 +116,11 @@ function Alerts() {
     const hit = new Map<string, WorkOrder>();
     for (const w of all) {
       if (a.case_id && w.case_id === a.case_id) hit.set(w.id, w);
-      else if (a.equipment && w.targets.some((t) => t.id === a.equipment!.id) && ["approved", "in_progress"].includes(w.status)) {
+      else if (
+        a.equipment &&
+        w.targets.some((t) => t.id === a.equipment!.id) &&
+        ["approved", "in_progress", "closed"].includes(w.status)
+      ) {
         hit.set(w.id, w);
       }
     }
@@ -109,7 +129,10 @@ function Alerts() {
 
   const pathFor = (a: Alert): AlertPathStep[] => {
     if (!a.equipment) return [];
-    return pathOf(roots, a.equipment.id).map((n) => ({ id: n.id, label: n.code && n.level === "plant" ? n.code : n.label }));
+    return pathOf(roots, a.equipment.id).map((n) => ({
+      id: n.id,
+      label: n.code && n.level === "plant" ? n.code : n.label,
+    }));
   };
 
   const plantTime = alerts.data?.plant_time ?? clock?.now ?? null;
@@ -120,15 +143,12 @@ function Alerts() {
     <div className="alerts-page">
       <header className="alerts-header">
         <h1>Alerts</h1>
-        <p className="lede muted">
-          Process deviations as of plant time. Scan severity and status, then open hierarchy, trends, cases or work
-          orders.
-        </p>
+        <p className="lede muted">Select an alert to see its trend, asset path, history and related work.</p>
       </header>
 
       <section className="alerts-pulse" aria-label="Alert summary">
         {loading ? (
-          <span className="muted small">Loading summary…</span>
+          <span className="muted small">Loading…</span>
         ) : (
           <>
             <span className={`pulse-stat${summary.open ? " hot" : " ok"}`}>
@@ -167,14 +187,25 @@ function Alerts() {
               ["all", "All"],
             ] as const
           ).map(([v, label]) => (
-            <button key={v} type="button" className={`chip${status === v ? " on" : ""}`} onClick={() => set("status", v === "all" ? null : v)}>
+            <button
+              key={v}
+              type="button"
+              className={`chip${status === v ? " on" : ""}`}
+              onClick={() => set("status", v === "all" ? null : v)}
+            >
               {label}
             </button>
           ))}
         </div>
         <span className="sep" aria-hidden />
         {ALL.map((k) => (
-          <button key={k} type="button" className={`chip${kinds.includes(k) ? " on" : ""}`} onClick={() => toggle(k)} title={KINDS[k].help}>
+          <button
+            key={k}
+            type="button"
+            className={`chip${kinds.includes(k) ? " on" : ""}`}
+            onClick={() => toggle(k)}
+            title={KINDS[k].help}
+          >
             <KindBadge kind={k} />
           </button>
         ))}
@@ -204,30 +235,39 @@ function Alerts() {
           {quietOpen ? (
             <>
               <strong>All clear.</strong> No open alerts at this plant time
-              {kinds.length || plant ? " for the current filters" : ""}. Cleared history stays available under Cleared /
-              All; analytics only write from live data as of the session clock.
+              {kinds.length || plant ? " for the current filters" : ""}. Cleared history stays under Cleared / All.
             </>
           ) : (
             <>No alerts match these filters at this plant time.</>
           )}
         </Empty>
       ) : (
-        <div className="alerts-list">
-          {list.map((a) => (
-            <AlertRow
-              key={a.id}
-              a={a}
-              path={pathFor(a)}
+        <div className="alerts-split">
+          <div className="alerts-list" role="listbox" aria-label="Alerts">
+            {list.map((a) => (
+              <AlertRow
+                key={a.id}
+                a={a}
+                selected={a.id === selected?.id}
+                onSelect={() => select(a.id)}
+                plantTime={plantTime}
+              />
+            ))}
+          </div>
+          {selected ? (
+            <AlertDetail
+              a={selected}
+              path={pathFor(selected)}
               tagLabels={tagLabels}
-              workOrders={relatedOrders(a)}
-              caseTitle={a.case_id ? (cases.data?.cases.find((c) => c.id === a.case_id)?.title ?? null) : null}
-              plantTime={plantTime}
+              workOrders={relatedOrders(selected)}
+              caseSummary={selected.case_id ? (cases.data?.cases.find((c) => c.id === selected.case_id) ?? null) : null}
+              roots={roots}
             />
-          ))}
+          ) : (
+            <div className="alert-detail empty-detail muted">Select an alert to inspect it.</div>
+          )}
         </div>
       )}
-      {!loading && cases.error && <p className="muted small">Cases unavailable — case links may be incomplete.</p>}
-      {!loading && orders.error && <p className="muted small">Work orders unavailable — related WO links may be incomplete.</p>}
     </div>
   );
 }
