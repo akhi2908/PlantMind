@@ -23,7 +23,7 @@ export default function CasesPage() {
       <h1>Cases</h1>
       <PinnedFilterBanner />
       <p className="muted">Investigations opened when unexplained alerts match a failure-mode signature.</p>
-      {cases.length === 0 && <Empty>No cases yet at this plant time. Try “Next case” in the clock bar.</Empty>}
+      {cases.length === 0 && <Empty>No cases yet at this plant time. </Empty>}
       {cases.length > 0 && (
         <table className="list">
           <thead>
