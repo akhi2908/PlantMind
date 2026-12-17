@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AssetTree } from "@/components/AssetTree";
+import { PinToggle } from "@/components/PinnedFilter";
 import {
   STAGE_H,
   STAGE_W,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/attention";
 import { fmtNum } from "@/lib/format";
 import { buildHierarchy, findNode, focusEquipment, workBadges } from "@/lib/hierarchy";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { useSession } from "@/lib/session";
 import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "@/lib/types";
 
@@ -56,10 +58,14 @@ export function AttentionHome({
   onSelectAsset: (id: string) => void;
   onClearAsset: () => void;
 }) {
+  const { pin } = useHierarchyPin();
   const roots = useMemo(() => buildHierarchy(view), [view]);
   const counts = useMemo(() => workBadges(roots, cases, workOrders), [roots, cases, workOrders]);
   const selected = findNode(roots, assetId);
-  const focusIds = focusEquipment(selected);
+  const pinned = findNode(roots, pin?.id);
+  // Pin is the global filter; selection only focuses the canvas when nothing is pinned.
+  const focusSource = pinned ?? selected;
+  const focusIds = focusEquipment(focusSource);
   const model = useMemo(
     () => buildAttention({ role, plants: view.plants, kpis, cases, workOrders, proposals }),
     [role, view.plants, kpis, cases, workOrders, proposals],
@@ -106,7 +112,7 @@ export function AttentionHome({
     <div className={`home-grid${treeOpen ? "" : " tree-shut"}`}>
       {treeOpen && (
         <aside className="home-tree">
-          <AssetTree roots={roots} selectedId={assetId} onSelect={onSelectAsset} counts={counts} />
+          <AssetTree roots={roots} selectedId={assetId} pinnedId={pin?.id ?? null} onSelect={onSelectAsset} counts={counts} />
         </aside>
       )}
       <div className="home-main">
@@ -124,9 +130,18 @@ export function AttentionHome({
             {selected && (
               <span className="focus-chip">
                 {selected.label}
+                <PinToggle node={selected} />
                 <Link href={`/plant?asset=${encodeURIComponent(selected.id)}`}>Details</Link>
                 <Link href={`/graph?node=${encodeURIComponent(selected.id)}`}>Graph</Link>
                 <button type="button" className="link" onClick={onClearAsset}>Clear</button>
+              </span>
+            )}
+            {!selected && pinned && (
+              <span className="focus-chip">
+                Pinned · {pinned.label}
+                <PinToggle node={pinned} />
+                <Link href={`/plant?asset=${encodeURIComponent(pinned.id)}`}>Details</Link>
+                <Link href={`/graph?node=${encodeURIComponent(pinned.id)}`}>Graph</Link>
               </span>
             )}
             {quiet && <span className="all-clear-status">All clear</span>}
@@ -148,9 +163,9 @@ export function AttentionHome({
         </div>
         <div className="canvas-board">
           <div className="canvas-map" style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}>
-            <ProcessLayer hidden={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
+            <ProcessLayer hidden={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(focusSource)} />
             <HeatLayer hidden={!layers.heatmap} blobs={blobs} />
-            <GraphLayer hidden={!layers.graph} names={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
+            <GraphLayer hidden={!layers.graph} names={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(focusSource)} />
           </div>
           <div className={`layer layer-attn${layers.attention ? "" : " is-hidden"}`}>
             {quiet && cards.length === 0 && <div className="all-clear-banner">All clear</div>}
