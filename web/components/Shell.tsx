@@ -12,6 +12,7 @@ const EXPLORE = [
   ["/graphs", "Explorer"],
   ["/alerts", "Alerts"],
   ["/cases", "Cases"],
+  ["/analytics", "Analytics"],
   ["/work-orders", "Work orders"],
   ["/approvals", "Approvals"],
   ["/agents", "Agents"],

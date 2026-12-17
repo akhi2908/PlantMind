@@ -582,6 +582,32 @@ main:has(.explorer-page) { max-width: 1600px; }
 .agents-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .agents-list-item {
 .agents-list-item:hover { border-color: var(--line); background: var(--panel-raised); }
+.analytics-home { max-width: 1100px; }
+.analytics-head { margin-bottom: 4px; }
+.analytics-head .canvas-title { display: block; }
+.analytics-pulse { margin-top: 10px; }
+.analytics-pipeline { margin: 18px 0 22px; }
+.analytics-home > section > h2 { font-size: 1rem; margin: 0 0 8px; }
+.analytics-steps {
+.analytics-steps li { margin: 0.2rem 0; }
+.analytics-steps .mono { color: var(--ink); font-size: 0.8em; }
+.analytics-open-lede { margin: 0 0 12px; }
+.analytics-dests {
+.analytics-dest {
+.analytics-dest:hover {
+.analytics-dest.edge-fault { border-left-color: var(--fault); }
+.analytics-dest.edge-control_loop { border-left-color: var(--control_loop); }
+.analytics-dest.edge-data_quality { border-left-color: var(--data_quality); }
+.analytics-dest.edge-upstream { border-left-color: var(--upstream); }
+.analytics-dest.edge-case { border-left-color: var(--attn-case); }
+.analytics-dest.edge-kpi { border-left-color: var(--control_loop); }
+.analytics-dest.edge-map { border-left-color: var(--accent); }
+.analytics-dest.edge-graph { border-left-color: var(--upstream); }
+.analytics-dest-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.analytics-dest-title { font-family: var(--font-brand); font-weight: 600; font-size: 0.95rem; }
+.analytics-dest-count {
+.analytics-dest-blurb { margin: 0; flex: 1; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+.analytics-dest-cta { font-size: 0.75rem; font-weight: 600; color: var(--accent); }
 
 @media (max-width: 1100px) {
   .topbar { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 6px; padding: 8px 12px; }
