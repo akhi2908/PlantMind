@@ -1,59 +1,233 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import { useApi } from "@/lib/session";
+import { Suspense, useMemo } from "react";
+import { useApi, useSession } from "@/lib/session";
 import { KINDS, type AlertKind } from "@/lib/format";
-import type { Alert } from "@/lib/types";
-import { AlertRow } from "@/components/AlertRow";
+import { buildHierarchy, pathOf } from "@/lib/hierarchy";
+import type { Alert, CaseSummary, PlantView, WorkOrder } from "@/lib/types";
+import { AlertRow, type AlertPathStep } from "@/components/AlertRow";
 import { Empty, KindBadge, Loading } from "@/components/ui";
 
 const ALL: AlertKind[] = ["fault", "control_loop", "upstream", "operator", "data_quality"];
+const SEV_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+
+type StatusFilter = "open" | "cleared" | "all";
+type SortKey = "severity" | "newest" | "oldest" | "plant";
 
 function Alerts() {
   const params = useSearchParams();
   const router = useRouter();
+  const { clock } = useSession();
   const kinds = (params.get("kind")?.split(",").filter(Boolean) ?? []) as AlertKind[];
   const plant = params.get("plant") ?? "";
-  const active = params.get("active") === "1";
+  const status = (params.get("status") as StatusFilter | null) ?? (params.get("active") === "1" ? "open" : "all");
+  const sort = (params.get("sort") as SortKey | null) ?? "severity";
   const q = new URLSearchParams({ limit: "300" });
   if (kinds.length) q.set("kind", kinds.join(","));
   if (plant) q.set("plant", plant);
-  const { data, error } = useApi<{ alerts: Alert[] }>(`/alerts?${q}`);
+  const alerts = useApi<{ alerts: Alert[]; plant_time?: string }>(`/alerts?${q}`);
+  const plantView = useApi<PlantView>("/plant");
+  const cases = useApi<{ cases: CaseSummary[] }>("/cases");
+  const orders = useApi<{ work_orders: WorkOrder[] }>("/work-orders");
+
+  const roots = useMemo(() => (plantView.data ? buildHierarchy(plantView.data) : []), [plantView.data]);
+  const tagLabels = useMemo(() => {
+    const out: Record<string, string> = {};
+    const walk = (nodes: ReturnType<typeof buildHierarchy>) => {
+      for (const n of nodes) {
+        if (n.tag) out[n.id] = n.tag.tag || n.label;
+        walk(n.children);
+      }
+    };
+    walk(roots);
+    return out;
+  }, [roots]);
+
   const set = (k: string, v: string | null) => {
     const p = new URLSearchParams(params.toString());
     if (v) p.set(k, v);
     else p.delete(k);
+    if (k === "status") p.delete("active");
     router.replace(`/alerts?${p}`);
   };
   const toggle = (k: AlertKind) => {
     const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k];
     set("kind", next.join(",") || null);
   };
-  const list = (data?.alerts ?? []).filter((a) => !active || a.active);
-  const plants = Array.from(new Set((data?.alerts ?? []).map((a) => a.plant).filter(Boolean))) as string[];
+
+  const raw = alerts.data?.alerts ?? [];
+  const plants = Array.from(new Set(raw.map((a) => a.plant).filter(Boolean))) as string[];
+  const filtered = raw.filter((a) => {
+    if (status === "open") return a.active;
+    if (status === "cleared") return !a.active;
+    return true;
+  });
+  const list = [...filtered].sort((a, b) => {
+    if (sort === "newest") return Date.parse(b.time) - Date.parse(a.time);
+    if (sort === "oldest") return Date.parse(a.time) - Date.parse(b.time);
+    if (sort === "plant") {
+      const pc = (a.plant ?? "").localeCompare(b.plant ?? "");
+      if (pc) return pc;
+      return (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9);
+    }
+    const sa = SEV_RANK[a.severity] ?? 9;
+    const sb = SEV_RANK[b.severity] ?? 9;
+    if (sa !== sb) return sa - sb;
+    if (a.active !== b.active) return a.active ? -1 : 1;
+    return Date.parse(b.time) - Date.parse(a.time);
+  });
+
+  const summary = useMemo(() => {
+    const active = raw.filter((a) => a.active);
+    const bySev: Record<string, number> = {};
+    const byKind: Record<string, number> = {};
+    for (const a of active) {
+      bySev[a.severity] = (bySev[a.severity] ?? 0) + 1;
+      byKind[a.kind] = (byKind[a.kind] ?? 0) + 1;
+    }
+    return {
+      total: raw.length,
+      open: active.length,
+      cleared: raw.length - active.length,
+      bySev,
+      byKind,
+      withCase: active.filter((a) => a.case_id).length,
+    };
+  }, [raw]);
+
+  const relatedOrders = (a: Alert): WorkOrder[] => {
+    const all = orders.data?.work_orders ?? [];
+    const hit = new Map<string, WorkOrder>();
+    for (const w of all) {
+      if (a.case_id && w.case_id === a.case_id) hit.set(w.id, w);
+      else if (a.equipment && w.targets.some((t) => t.id === a.equipment!.id) && ["approved", "in_progress"].includes(w.status)) {
+        hit.set(w.id, w);
+      }
+    }
+    return [...hit.values()];
+  };
+
+  const pathFor = (a: Alert): AlertPathStep[] => {
+    if (!a.equipment) return [];
+    return pathOf(roots, a.equipment.id).map((n) => ({ id: n.id, label: n.code && n.level === "plant" ? n.code : n.label }));
+  };
+
+  const plantTime = alerts.data?.plant_time ?? clock?.now ?? null;
+  const loading = !alerts.data;
+  const quietOpen = !loading && summary.open === 0 && status !== "cleared";
+
   return (
-    <div>
-      <h1>Alerts</h1>
-      <div className="filters">
+    <div className="alerts-page">
+      <header className="alerts-header">
+        <h1>Alerts</h1>
+        <p className="lede muted">
+          Process deviations as of plant time. Scan severity and status, then open hierarchy, trends, cases or work
+          orders.
+        </p>
+      </header>
+
+      <section className="alerts-pulse" aria-label="Alert summary">
+        {loading ? (
+          <span className="muted small">Loading summary…</span>
+        ) : (
+          <>
+            <span className={`pulse-stat${summary.open ? " hot" : " ok"}`}>
+              <strong>{summary.open}</strong> open
+            </span>
+            <span className="pulse-stat">
+              <strong>{summary.cleared}</strong> cleared
+            </span>
+            {(["critical", "high", "medium", "low"] as const).map((sev) =>
+              summary.bySev[sev] ? (
+                <span key={sev} className={`pulse-stat sev-${sev}`}>
+                  <strong>{summary.bySev[sev]}</strong> {sev}
+                </span>
+              ) : null,
+            )}
+            {ALL.map((k) =>
+              summary.byKind[k] ? (
+                <span key={k} className="pulse-stat">
+                  <KindBadge kind={k} /> <strong>{summary.byKind[k]}</strong>
+                </span>
+              ) : null,
+            )}
+            <span className="pulse-stat muted">
+              <strong>{summary.withCase}</strong> with case
+            </span>
+          </>
+        )}
+      </section>
+
+      <div className="filters alerts-filters">
+        <div className="filter-group" role="group" aria-label="Status">
+          {(
+            [
+              ["open", "Open"],
+              ["cleared", "Cleared"],
+              ["all", "All"],
+            ] as const
+          ).map(([v, label]) => (
+            <button key={v} type="button" className={`chip${status === v ? " on" : ""}`} onClick={() => set("status", v === "all" ? null : v)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="sep" aria-hidden />
         {ALL.map((k) => (
-          <button key={k} className={`chip${kinds.includes(k) ? " on" : ""}`} onClick={() => toggle(k)} title={KINDS[k].help}>
+          <button key={k} type="button" className={`chip${kinds.includes(k) ? " on" : ""}`} onClick={() => toggle(k)} title={KINDS[k].help}>
             <KindBadge kind={k} />
           </button>
         ))}
-        <select value={plant} onChange={(e) => set("plant", e.target.value || null)}>
+        <select value={plant} onChange={(e) => set("plant", e.target.value || null)} aria-label="Plant">
           <option value="">All plants</option>
           {plants.map((p) => (
             <option key={p}>{p}</option>
           ))}
           {plant && !plants.includes(plant) && <option>{plant}</option>}
         </select>
-        <label className="small">
-          <input type="checkbox" checked={active} onChange={(e) => set("active", e.target.checked ? "1" : null)} /> active only
+        <label className="small filter-sort">
+          Sort
+          <select value={sort} onChange={(e) => set("sort", e.target.value === "severity" ? null : e.target.value)}>
+            <option value="severity">Severity</option>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="plant">Plant</option>
+          </select>
         </label>
         <span className="muted small">{list.length} shown</span>
       </div>
-      {!data ? <Loading error={error} /> : list.length === 0 ? <Empty>No alerts at this plant time.</Empty> :
-        list.map((a) => <AlertRow key={a.id} a={a} />)}
+
+      {loading ? (
+        <Loading error={alerts.error} />
+      ) : list.length === 0 ? (
+        <Empty>
+          {quietOpen ? (
+            <>
+              <strong>All clear.</strong> No open alerts at this plant time
+              {kinds.length || plant ? " for the current filters" : ""}. Cleared history stays available under Cleared /
+              All; analytics only write from live data as of the session clock.
+            </>
+          ) : (
+            <>No alerts match these filters at this plant time.</>
+          )}
+        </Empty>
+      ) : (
+        <div className="alerts-list">
+          {list.map((a) => (
+            <AlertRow
+              key={a.id}
+              a={a}
+              path={pathFor(a)}
+              tagLabels={tagLabels}
+              workOrders={relatedOrders(a)}
+              caseTitle={a.case_id ? (cases.data?.cases.find((c) => c.id === a.case_id)?.title ?? null) : null}
+              plantTime={plantTime}
+            />
+          ))}
+        </div>
+      )}
+      {!loading && cases.error && <p className="muted small">Cases unavailable — case links may be incomplete.</p>}
+      {!loading && orders.error && <p className="muted small">Work orders unavailable — related WO links may be incomplete.</p>}
     </div>
   );
 }
