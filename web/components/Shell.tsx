@@ -3,19 +3,58 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuthState } from "@/lib/auth";
-import { SessionProvider, useSession } from "@/lib/session";
-import { ClockBar } from "./ClockBar";
+import { fmtDuration, fmtTime } from "@/lib/format";
+import { SessionProvider, useDisplayTime, useSession } from "@/lib/session";
 import { ChatProvider, useChat } from "./Chat";
 
-const NAV = [
-  ["/", "Plant"],
+const EXPLORE = [
+  ["/plant", "Plant"],
   ["/alerts", "Alerts"],
   ["/cases", "Cases"],
-  ["/documents", "Documents"],
-  ["/graph", "Graph"],
   ["/work-orders", "Work orders"],
   ["/approvals", "Approvals"],
+  ["/graph", "Graph"],
+  ["/documents", "Documents"],
 ] as const;
+
+const STALE_S = 5 * 60;
+
+function onPath(path: string, href: string): boolean {
+  return path === href || path.startsWith(`${href}/`);
+}
+
+function zoneClock(d: Date): { time: string; zone: string } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "short",
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { time: `${get("hour")}:${get("minute")}:${get("second")}`, zone: get("timeZoneName") || "local" };
+}
+
+function LiveChip() {
+  const { clock } = useSession();
+  const shown = useDisplayTime();
+  if (!clock || !shown) return <span className="live-chip">Connecting…</span>;
+  const lag = (Date.now() - Date.parse(clock.live_time)) / 1000;
+  const stale = lag > STALE_S;
+  const utc = shown.toISOString().slice(11, 19);
+  const local = zoneClock(shown);
+  const title = `${fmtTime(shown, true)} · ${local.time} ${local.zone}${stale ? ` · data ${fmtDuration(lag)} behind real time` : ""}`;
+  return (
+    <span className="live-chip" role="status" title={title} aria-label={`Plant time ${utc} UTC, ${local.time} ${local.zone}`}>
+      <span className="live-dot" aria-hidden />
+      <span className="live-clocks">
+        <span className="live-clock"><span className="live-time">{utc}</span><span className="live-zone">UTC</span></span>
+        <span className="live-clock"><span className="live-time">{local.time}</span><span className="live-zone">{local.zone}</span></span>
+      </span>
+      {stale && <span className="live-stale">behind</span>}
+    </span>
+  );
+}
 
 function Frame({ children }: { children: ReactNode }) {
   const auth = useAuthState();
@@ -26,24 +65,24 @@ function Frame({ children }: { children: ReactNode }) {
     <div className={`app${open ? " with-chat" : ""}`}>
       <header className="topbar">
         <Link href="/" className="brand">PlantMind</Link>
-        <nav>
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href}
-                  className={(href === "/" ? path === "/" : path.startsWith(href)) ? "active" : ""}>
-              {label}
-            </Link>
+        <nav className="explore" aria-label="Explore">
+          {EXPLORE.map(([href, label], i) => (
+            <span key={href} className="explore-item">
+              {i > 0 && <span className="explore-sep">·</span>}
+              <Link href={href} className={onPath(path, href) ? "on" : ""}>{label}</Link>
+            </span>
           ))}
         </nav>
         <span className="grow" />
-        <button className={open ? "primary" : ""} onClick={() => setOpen(!open)}>Chat</button>
-        {me && <span className={`badge role-${me.role}`}>{me.role}</span>}
-        <auth.UserMenu />
+        <div className="shell-right">
+          <button type="button" className={open ? "shell-chat on" : "shell-chat"} onClick={() => setOpen(!open)}>Chat</button>
+          <LiveChip />
+          {me && <span className="role-badge">{me.role}</span>}
+          <auth.UserMenu />
+        </div>
       </header>
-      <ClockBar />
       {error && <div className="error banner">Could not start your session: {error}</div>}
-      <main>
-        {children}
-      </main>
+      <main>{children}</main>
     </div>
   );
 }

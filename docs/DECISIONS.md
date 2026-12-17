@@ -2,6 +2,34 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-17: Process symbols and connectors
+
+**Context.** The Attention process layer drew every major as the same rounded block. A unit-to-unit pipe was skipped once any feed touched the plant, so a lone vessel at either end of a line floated. Arrows scaled with the stroke and dwarfed the equipment. With the graph on, the two strokes were a similar weight and blended.
+
+**Decision.** The process layer picks a line symbol from the equipment class: exchanger, compressor, reactor, tank, pump, vessel, valve, or a plain block. Pipes follow feeds, then equipment order inside a unit, then a link between neighbouring units that no feed already joins. Each pipe meets the symbol and ends in a fixed-size arrow. The graph uses the same pairs as a heavier teal stroke with a small disc on the symbol, so the two layers stay distinct. It is still a layout from the hierarchy and feeds, not a certified drawing.
+
+## 2026-12-17: Trend window can be the whole history
+
+**Context.** The tag plot offered five presets, from 6 hours to 30 days, always ending at the plant clock. A longer history, or a start and end the operator chooses, had no control. Alerts were thin ticks from a fixed 14-day fetch, so they disappeared on a longer window.
+
+**Decision.** Presets stay. **All** reads from the session's `sim_start` to the plant clock. A custom start and end (UTC) is sent as `start` and `end` on the existing trend route; the reader still drops anything after the clock. `hours` remains the preset path and stays within 60 days. Alerts for that equipment that overlap the window are drawn on the plot as a kind-coloured band (while the alert is open) and a tick. The list under the plot stays the last 14 days.
+
+**Supersedes.** The "6 h to 30 d" limit in "Live-only ops" for this plot only. The clock cap stands.
+
+Selecting an element in the asset tree lists the open cases and work orders on that element and its children. The tree stays the physical hierarchy. A count on a row is only a pointer to that list.
+
+## 2026-12-16: Attention home and asset hierarchy
+
+**Context.** Live ops removed the tour and the replay controls. The home was still the plant overview: KPIs and equipment tiles, with no ranked Attention and no structured asset browse next to the graph.
+
+**Decision.**
+- `/` is the Attention canvas: shell, Explore bar, plant pulse, then layers from back to front — process schematic, criticality heatmap, graph nodes on equipment, Attention cards pinned to equipment. The schematic is laid out from the plant hierarchy and `feeds` edges. It is not a certified drawing.
+- One Attention set, weighted by role. Approvers see pending proposals first. Visitors see cases and faults first, and still get one read-only card per pending proposal (it opens Approvals and does not decide). A fault card opens the graph. A quiet plant shows All clear, the pulse, and only softer cards. For a visitor, pending proposals do not block All clear.
+- The previous overview moves to `/plant`. That page is an asset tree over the existing containment (site, plant, unit, equipment, component, tag). Tags are attributes and keep their current values. There is no separate enterprise record; the site is the root. Selecting an element focuses the canvas on that subtree (`/?asset=`) and can open the graph on that node. Equipment selection still opens the trend drill-in. Work orders link "Plot tags" into that same detail.
+- The live clock is an amber chip in the shell. It shows that plant instant in UTC and in the viewer’s local zone, and still notes when data lags real time. No tour and no replay controls. The batch writer stays for tests.
+
+**Supersedes.** The "No full visual redesign" bullet in "Live-only ops" (below) for the home screen. The live-only rules stand.
+
 ## 2026-12-16: Live-only ops; batch loads are test fixtures
 
 **Context.** The live profile now runs end to end: ProcessSimulator's engine writes every scan into `plantmind_live`, and analytics, plant agents, API and web run on it. The guided tour and the replay controls were built for a batch demo and present the plant as a showcase rather than as plant operations.

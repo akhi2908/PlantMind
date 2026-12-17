@@ -45,7 +45,13 @@ def get_tag_history(ctx: ToolContext, inp: TagHistoryInput) -> TagHistoryOutput:
         raise ToolError(f"no tag {inp.tag_id!r}; tag ids look like tag:<PLANT>:<TAG>")
     r = ctx.reader
     now = r.now()
-    df = r.query(series_key_of_tag_id(inp.tag_id), start=now - timedelta(hours=inp.hours_back),
+    end = _aware(inp.end, now) if inp.end is not None else now
+    if end > now:
+        end = now
+    start = _aware(inp.start, now) if inp.start is not None else now - timedelta(hours=inp.hours_back)
+    if start > end:
+        start = end
+    df = r.query(series_key_of_tag_id(inp.tag_id), start=start, end=end,
                  resample=f"{inp.resample_minutes}min")
     pts = [(t.to_pydatetime(), round(float(v), 4)) for t, v in zip(df.timestamp, df.value)]
     vals = [v for _, v in pts]
@@ -58,6 +64,10 @@ def get_tag_history(ctx: ToolContext, inp: TagHistoryInput) -> TagHistoryOutput:
                             plant_time=now, points=pts, first=vals[0] if vals else None,
                             last=vals[-1] if vals else None, minimum=min(vals) if vals else None,
                             maximum=max(vals) if vals else None, baseline_hint=hint)
+
+
+def _aware(t: datetime, ref: datetime) -> datetime:
+    return t if t.tzinfo is not None else t.replace(tzinfo=ref.tzinfo)
 
 
 def get_subgraph(ctx: ToolContext, inp: SubgraphInput) -> SubgraphOutput:
