@@ -18,7 +18,7 @@ export function StatusBadge({ status }: { status: string | null | undefined }) {
 export function NodeLink({ id, label, children }: { id: string; label?: string; children?: ReactNode }) {
   const t = id.split(":")[0];
   const href =
-    t === "case" ? `/cases/${enc(id)}` : t === "doc" ? `/documents/${enc(id)}` : `/graph?node=${enc(id)}`;
+    t === "case" ? `/cases?id=${enc(id)}` : t === "doc" ? `/documents/${enc(id)}` : `/graph?node=${enc(id)}`;
   return (
     <Link href={href} className="nodelink" title={id}>
       {children ?? label ?? id}

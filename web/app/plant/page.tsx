@@ -191,7 +191,7 @@ function RelatedWork({
         <ul>
           {openCases.map((c) => (
             <li key={c.id}>
-              <Link href={`/cases/${enc(c.id)}`}>{c.title}</Link>{" "}
+              <Link href={`/cases?id=${enc(c.id)}`}>{c.title}</Link>{" "}
               <StatusBadge status={c.status} />
               {c.equipment.length > 0 && <div className="muted small">{c.equipment.map((e) => e.label).join(", ")}</div>}
             </li>

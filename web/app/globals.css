@@ -349,6 +349,47 @@ table.props td.muted { white-space: nowrap; }
 table.props td { padding: 0.15rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
 .dot-legend { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 
+/* ---------- cases (scan + detail, Day gallery) ---------- */
+.cases-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; margin-bottom: 0.35rem; }
+.cases-header h1 { margin: 0; }
+.cases-header .lede { margin: 0; max-width: 40rem; font-size: 0.9rem; }
+.cases-pulse { display: flex; flex-wrap: wrap; gap: 0.35rem 0.85rem; align-items: center; margin: 0 0 0.45rem;
+  padding: 0.3rem 0.55rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); }
+.cases-filters { margin-bottom: 0.5rem; }
+.cases-filters .chip { background: var(--panel); border-color: var(--line-soft); }
+.cases-filters .chip.on { border-color: var(--map-steel-deep); background: var(--panel-raised); opacity: 1; }
+.cases-split { display: grid; grid-template-columns: minmax(280px, 0.95fr) minmax(340px, 1.25fr); gap: 0.6rem; align-items: start; }
+@media (max-width: 960px) { .cases-split { grid-template-columns: 1fr; } }
+.cases-list { display: flex; flex-direction: column; gap: 0.3rem; max-height: calc(100vh - 200px); overflow: auto; }
+.case-row { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--map-steel); border-radius: var(--radius); padding: 0.4rem 0.55rem; text-align: left; width: 100%; font: inherit; color: inherit; }
+button.case-row { cursor: pointer; }
+button.case-row:hover { border-color: var(--map-steel-deep); }
+.case-row.selected { border-color: var(--accent); border-left-color: var(--accent); background: var(--panel-raised); box-shadow: inset 0 0 0 1px var(--accent-soft); }
+.case-row.closed { opacity: 0.72; }
+.case-scan .case-msg { margin: 0.1rem 0; font-size: 0.92rem; line-height: 1.3; font-weight: 600; }
+.case-scan-top { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+.case-head { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.case-times, .case-path { display: flex; gap: 0.5rem 0.85rem; flex-wrap: wrap; align-items: baseline; color: #334155; margin-top: 0.15rem; }
+.case-path-sep { color: var(--muted); margin: 0 0.2rem; }
+.case-detail { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.65rem 0.8rem; min-height: 320px; max-height: calc(100vh - 200px); overflow: auto; }
+.case-detail.empty-detail { display: grid; place-items: center; color: var(--muted); }
+.case-detail-title { font-family: var(--font-ui); font-size: 1.05rem; font-weight: 600; margin: 0.35rem 0 0.15rem; }
+.case-detail-links { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem; }
+.case-detail-section { margin-top: 0.75rem; padding-top: 0.55rem; border-top: 1px solid var(--line-soft); }
+.case-detail-section h3 { margin: 0 0 0.35rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+.case-subhead { margin-top: 0.65rem !important; }
+.case-detail .kindfill-fault { fill: #a87878; background: #a87878; }
+.case-detail .kindfill-control_loop { fill: #b08960; background: #b08960; }
+.case-detail .kindfill-upstream { fill: #6a8f9a; background: #6a8f9a; }
+.case-detail .kindfill-operator { fill: #6a7f96; background: #6a7f96; }
+.case-detail .kindfill-data_quality { fill: var(--map-steel); background: var(--map-steel); }
+.case-detail .kindline-fault { stroke: #a87878; }
+.case-detail .kindline-control_loop { stroke: #b08960; }
+.case-detail .kindline-upstream { stroke: #6a8f9a; }
+.case-detail .kindline-operator { stroke: #6a7f96; }
+.case-detail .kindline-data_quality { stroke: var(--map-steel); }
+.case-detail .big { font-size: 1.15rem; font-weight: 600; margin: 0.15rem 0; }
+
 /* ---------- approvals ---------- */
 .tabs { display: flex; gap: 0.3rem; margin-bottom: 0.8rem; }
 .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
