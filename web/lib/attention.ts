@@ -345,7 +345,7 @@ export function buildAttention(input: AttentionInput): AttentionModel {
         plant: plantCodeOf(equipmentId) ?? p.plant,
         severity: "high",
         equipmentId,
-        href: "/approvals",
+        href: `/approvals?id=${enc(p.id)}`,
         cta: "Review →",
         when: p.time,
       }),
