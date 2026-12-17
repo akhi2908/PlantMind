@@ -1,71 +1,96 @@
 "use client";
-// One alert: kind colour, what it fired on, and for explained alerts what explains them (operator change or a
-// feeding plant), shown as explained rather than as a fault.
-import { fmtNum, fmtTime } from "@/lib/format";
+// Scan row for the alerts list (selectable) or a compact row for equipment panels.
+import { fmtDuration, fmtTime } from "@/lib/format";
 import type { Alert } from "@/lib/types";
-import { Confidence, KindBadge, NodeLink } from "./ui";
+import { KindBadge, NodeLink, StatusBadge } from "./ui";
 
-export function AlertRow({ a, compact = false }: { a: Alert; compact?: boolean }) {
-  return (
-    <div className={`alert-row kindborder-${a.kind}${a.active ? "" : " cleared"}`}>
-      <div className="alert-head">
-        <KindBadge kind={a.kind} />
-        <span className={`sev sev-${a.severity}`}>{a.severity}</span>
-        <span className="muted small">{fmtTime(a.time)}</span>
-        {a.plant && <span className="badge plant">{a.plant}</span>}
-        {!a.active && <span className="muted small">cleared {fmtTime(a.cleared_at)}</span>}
-        <span className="grow" />
-        <span className="muted small">{a.id.replace("alert:", "")}</span>
-      </div>
-      <div className="alert-msg">{a.message}</div>
-      {!compact && (
-        <div className="alert-meta small">
-          {a.equipment && (
+export type AlertPathStep = { id: string; label: string };
+
+function ageLabel(a: Alert, nowMs: number | null): string {
+  const start = Date.parse(a.time);
+  if (Number.isNaN(start)) return "";
+  if (a.active) {
+    if (nowMs == null) return "";
+    return fmtDuration((nowMs - start) / 1000);
+  }
+  if (!a.cleared_at) return "cleared";
+  const end = Date.parse(a.cleared_at);
+  if (Number.isNaN(end)) return "cleared";
+  return fmtDuration((end - start) / 1000);
+}
+
+export function AlertRow({
+  a,
+  compact = false,
+  selected = false,
+  onSelect,
+  plantTime = null,
+}: {
+  a: Alert;
+  compact?: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
+  plantTime?: string | null;
+}) {
+  const nowMs = plantTime ? Date.parse(plantTime) : null;
+  const age = ageLabel(a, nowMs);
+
+  if (compact) {
+    return (
+      <div className={`alert-row kindborder-${a.kind}${a.active ? "" : " cleared"}`}>
+        <div className="alert-head">
+          <KindBadge kind={a.kind} />
+          <span className={`sev sev-${a.severity}`}>{a.severity}</span>
+          <span className="muted small">{fmtTime(a.time)}</span>
+          {!a.active && <span className="muted small">cleared {fmtTime(a.cleared_at)}</span>}
+        </div>
+        <div className="alert-msg">{a.message}</div>
+        {a.equipment && (
+          <div className="alert-meta small">
             <span>
               on <NodeLink id={a.equipment.id} label={a.equipment.label} />
             </span>
-          )}
-          {a.suggested_failure_modes.length > 0 && a.kind === "fault" && (
-            <span>
-              suggests{" "}
-              {a.suggested_failure_modes.map((f) => (
-                <span key={f.id} className="fm">
-                  <NodeLink id={f.id} label={f.label} /> <Confidence value={f.confidence} />
-                </span>
-              ))}
-            </span>
-          )}
-          {a.case_id && (
-            <span>
-              opened <NodeLink id={a.case_id} label={a.case_id.replace("case:", "")} />
-            </span>
-          )}
-        </div>
-      )}
-      {a.explained_by.length > 0 && (
-        <div className="explained small">
-          <strong>{a.kind === "upstream" ? "Attributed to an upstream plant:" : "Explained by:"}</strong>
-          <ul>
-            {a.explained_by.map((x) => (
-              <li key={x.id}>
-                {x.kind === "operator_action" ? (
-                  <>
-                    operator changed <NodeLink id={x.id} label={x.label} /> {x.plant && <span className="badge plant">{x.plant}</span>}{" "}
-                    {x.previous != null && x.value != null && (
-                      <>from {fmtNum(x.previous)} to {fmtNum(x.value)} </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    earlier alert {x.plant && <span className="badge plant">{x.plant}</span>} <NodeLink id={x.id} label={x.label} />{" "}
-                  </>
-                )}
-                {x.lag_minutes != null && <span className="muted">({x.lag_minutes} min before)</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+            {a.case_id && (
+              <span>
+                opened <NodeLink id={a.case_id} label={a.case_id.replace(/^case:/, "")} />
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const body = (
+    <>
+      <div className="alert-scan-top">
+        <KindBadge kind={a.kind} />
+        <span className={`sev sev-${a.severity}`}>{a.severity}</span>
+        <StatusBadge status={a.active ? "active" : "cleared"} />
+        {a.plant && <span className="badge plant">{a.plant}</span>}
+        <span className="grow" />
+        <span className="muted small mono">{fmtTime(a.time)}</span>
+        {age && <span className="muted small">{a.active ? age : `· ${age}`}</span>}
+      </div>
+      <div className="alert-msg">{a.message}</div>
+      {a.equipment && <div className="muted small">{a.equipment.label}</div>}
+    </>
+  );
+
+  if (onSelect) {
+    return (
+      <button
+        type="button"
+        className={`alert-row alert-scan kindborder-${a.kind}${a.active ? "" : " cleared"}${selected ? " selected" : ""}`}
+        onClick={onSelect}
+        aria-pressed={selected}
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return (
+    <article className={`alert-row alert-scan kindborder-${a.kind}${a.active ? "" : " cleared"}`}>{body}</article>
   );
 }
