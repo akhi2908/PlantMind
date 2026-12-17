@@ -65,7 +65,7 @@ export function EquipmentPanel({ eq, onClose }: { eq: Equipment; onClose: () => 
         <>
           <div className="row small">
             Window:{" "}
-            {[24, 72, 24 * 7, 24 * 30].map((h) => (
+            {[6, 24, 72, 24 * 7, 24 * 30].map((h) => (
               <button key={h} className={h === hours ? "primary tiny" : "tiny"} onClick={() => setHours(h)}>
                 {h < 48 ? `${h} h` : `${h / 24} d`}
               </button>

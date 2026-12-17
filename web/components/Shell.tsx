@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AuthProvider, useAuthState } from "@/lib/auth";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ClockBar } from "./ClockBar";
 import { ChatProvider, useChat } from "./Chat";
-import { Checklist } from "./Checklist";
 
 const NAV = [
   ["/", "Plant"],
@@ -23,12 +22,6 @@ function Frame({ children }: { children: ReactNode }) {
   const { me, error } = useSession();
   const { open, setOpen } = useChat();
   const path = usePathname();
-  const [tour, setTourState] = useState(false);
-  useEffect(() => setTourState(localStorage.getItem("plantmind.tourHidden") !== "1"), []);
-  const setTour = (v: boolean) => {
-    localStorage.setItem("plantmind.tourHidden", v ? "0" : "1");
-    setTourState(v);
-  };
   return (
     <div className={`app${open ? " with-chat" : ""}`}>
       <header className="topbar">
@@ -42,7 +35,6 @@ function Frame({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <span className="grow" />
-        <button className="ghost" onClick={() => setTour(!tour)}>Tour</button>
         <button className={open ? "primary" : ""} onClick={() => setOpen(!open)}>Chat</button>
         {me && <span className={`badge role-${me.role}`}>{me.role}</span>}
         <auth.UserMenu />
@@ -50,7 +42,6 @@ function Frame({ children }: { children: ReactNode }) {
       <ClockBar />
       {error && <div className="error banner">Could not start your session: {error}</div>}
       <main>
-        {tour && <Checklist onClose={() => setTour(false)} />}
         {children}
       </main>
     </div>
@@ -65,7 +56,7 @@ function Gate({ children }: { children: ReactNode }) {
       <div className="center">
         <div className="welcome">
           <h1>PlantMind</h1>
-          <p className="muted">AI agents running an industrial plant, on simulated plant data.</p>
+          <p className="muted">Plant operations: live process data, alerts, cases and AI agents.</p>
           <auth.SignInView />
         </div>
       </div>
