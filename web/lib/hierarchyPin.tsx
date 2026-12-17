@@ -35,11 +35,10 @@ type HierarchyPinState = {
 
 const HierarchyPinContext = createContext<HierarchyPinState | null>(null);
 
-function readStored(): HierarchyPin | null {
-  if (typeof window === "undefined") return null;
+/** Parse localStorage payload; used by the provider and unit tests. */
+export function parseStoredPin(raw: string | null): HierarchyPin | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<HierarchyPin>;
     if (typeof parsed.id === "string" && parsed.id && typeof parsed.label === "string") {
       return { id: parsed.id, label: parsed.label };
@@ -48,6 +47,18 @@ function readStored(): HierarchyPin | null {
     /* ignore corrupt pin payload */
   }
   return null;
+}
+
+/** Resolve subtree scope for a stored pin against loaded hierarchy roots. */
+export function scopeForPin(roots: HierNode[], pin: HierarchyPin | null): WorkScope | null {
+  if (!pin || roots.length === 0) return null;
+  const node = findNode(roots, pin.id);
+  return node ? workScope(node) : null;
+}
+
+function readStored(): HierarchyPin | null {
+  if (typeof window === "undefined") return null;
+  return parseStoredPin(localStorage.getItem(STORAGE_KEY));
 }
 
 function writeStored(pin: HierarchyPin | null) {
@@ -116,7 +127,7 @@ export function HierarchyPinProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pinnedNode = useMemo(() => (pin ? findNode(roots, pin.id) : null), [pin, roots]);
-  const scope = useMemo(() => (pinnedNode ? workScope(pinnedNode) : null), [pinnedNode]);
+  const scope = useMemo(() => scopeForPin(roots, hydrated ? pin : null), [hydrated, pin, roots]);
 
   const isPinned = useCallback((id: string | null | undefined) => !!id && pin?.id === id, [pin]);
 

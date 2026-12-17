@@ -29,7 +29,17 @@ function pathEnds(d: string): [{ x: number; y: number }, { x: number; y: number 
   return [{ x: sx, y: sy }, { x, y }];
 }
 import { applyFocus, buildAttention, kpiOff, layoutSchematic, placeCards, resolveFocus, shapeBounds, type AttentionInput } from "./attention";
-import { buildHierarchy, caseInScope, findNode, focusEquipment, orderInScope, workScope } from "./hierarchy";
+import {
+  alertTouchesScope,
+  buildHierarchy,
+  caseInScope,
+  caseTouchesScope,
+  findNode,
+  focusEquipment,
+  orderInScope,
+  orderTouchesScope,
+  workScope,
+} from "./hierarchy";
 import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "./types";
 
 const plants: PlantView["plants"] = [
@@ -331,5 +341,15 @@ assert.equal(caseInScope({ status: "investigating", plant: "AA", equipment: [{ i
 assert.equal(orderInScope({ status: "in_progress", plant: "AA", targets: [{ id: "eq:AA:V-1" }] }, unitScope), true);
 assert.equal(orderInScope({ status: "cancelled", plant: "AA", targets: [{ id: "eq:AA:V-1" }] }, unitScope), false);
 assert.equal(orderInScope({ status: "approved", plant: "AA", targets: [] }, siteScope), true);
+
+assert.equal(
+  alertTouchesScope(
+    { plant: "AA", equipment: { id: "eq:AA:A-1" }, tags: [{ id: "tag:AA:T-1" }] },
+    unitScope,
+  ),
+  true,
+);
+assert.equal(caseTouchesScope({ plant: "AA", equipment: [{ id: "eq:AA:A-2" }] }, unitScope), false);
+assert.equal(orderTouchesScope({ plant: "AA", targets: [{ id: "eq:AA:V-1" }] }, unitScope), true);
 
 console.log("attention checks ok");
