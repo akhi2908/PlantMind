@@ -287,7 +287,7 @@ export function buildAttention(input: AttentionInput): AttentionModel {
         plant: c.plant ?? plantCodeOf(equipmentId),
         severity: null,
         equipmentId,
-        href: `/cases/${enc(c.id)}`,
+        href: `/cases?id=${enc(c.id)}`,
         cta: "Open case →",
         when: c.opened_at,
       }),

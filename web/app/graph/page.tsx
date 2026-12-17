@@ -22,7 +22,7 @@ function Graph() {
   const { data, error } = useApi<G>(node ? `/graph?node_id=${enc(node)}&depth=${depth}` : null, [node, depth]);
   const select = useCallback((id: string) => router.push(`/graph?node=${enc(id)}`), [router]);
   const c = data?.nodes.find((n) => n.id === data.center);
-  const href = (id: string) => (id.startsWith("case:") ? `/cases/${enc(id)}` : id.startsWith("doc:") ? `/documents/${enc(id)}` : null);
+  const href = (id: string) => (id.startsWith("case:") ? `/cases?id=${enc(id)}` : id.startsWith("doc:") ? `/documents/${enc(id)}` : null);
   return (
     <div>
       <h1>Graph</h1>

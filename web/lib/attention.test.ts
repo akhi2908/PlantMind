@@ -159,7 +159,7 @@ assert.equal(approver.items[0].href, "/approvals?id=prop%3APRP-000001");
 const withCase = buildAttention(base({ role: "visitor", cases: [caseItem()], proposals: [proposal("prop:PRP-000002", "Another")] }));
 assert.equal(withCase.quiet, false);
 assert.equal(withCase.items[0].kind, "case");
-assert.equal(withCase.items[0].href, "/cases/case%3ACASE-000001");
+assert.equal(withCase.items[0].href, "/cases?id=case%3ACASE-000001");
 const kinds = withCase.items.map((i) => i.kind);
 assert.ok(kinds.indexOf("case") < kinds.indexOf("fault"));
 assert.ok(kinds.indexOf("fault") < kinds.indexOf("proposal"));
