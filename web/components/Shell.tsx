@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { AuthProvider, useAuthState } from "@/lib/auth";
 import { fmtDuration, fmtTime } from "@/lib/format";
 import { HierarchyPinProvider, useHierarchyPin } from "@/lib/hierarchyPin";
 import { SessionProvider, useDisplayTime, useSession } from "@/lib/session";
 import { ChatProvider, useChat } from "./Chat";
+import { HierarchyRail } from "./HierarchyRail";
 
 const EXPLORE = [
   ["/plant", "Plant"],
@@ -22,6 +23,7 @@ const EXPLORE = [
 ] as const;
 
 const STALE_S = 5 * 60;
+const RAIL_MQ = "(max-width: 1100px)";
 
 function onPath(path: string, href: string): boolean {
   return path === href || path.startsWith(`${href}/`);
@@ -60,14 +62,14 @@ function LiveChip() {
   );
 }
 
-function PinChip() {
+function ScopeChip() {
   const { pin, unpin } = useHierarchyPin();
   if (!pin) return null;
   return (
     <span className="pin-chip" role="status" title={`Filtering every list to ${pin.label} and its children`}>
-      <span className="pin-chip-label">Pinned · {pin.label}</span>
-      <button type="button" className="pin-chip-clear" onClick={unpin} aria-label={`Unpin ${pin.label}`}>
-        Unpin
+      <span className="pin-chip-label">Scoped · {pin.label}</span>
+      <button type="button" className="pin-chip-clear" onClick={unpin} aria-label={`Clear scope ${pin.label}`}>
+        Clear
       </button>
     </span>
   );
@@ -78,8 +80,32 @@ function Frame({ children }: { children: ReactNode }) {
   const { me, error } = useSession();
   const { open, setOpen } = useChat();
   const path = usePathname();
+  const showRail = path !== "/";
+  const [railOpen, setRailOpen] = useState(true);
+  const [narrow, setNarrow] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(RAIL_MQ);
+    const sync = () => {
+      const n = mq.matches;
+      setNarrow(n);
+      setRailOpen(!n);
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (showRail) return;
+    setRailOpen(true);
+  }, [showRail]);
+
+  const railVisible = showRail && (railOpen || !narrow);
+
   return (
-    <div className={`app${open ? " with-chat" : ""}`}>
+    <div className={`app${open ? " with-chat" : ""}${showRail ? " with-rail" : ""}${railVisible ? " rail-open" : ""}`}>
       <header className="topbar">
         <Link href="/" className="brand">PlantMind</Link>
         <nav className="explore" aria-label="Explore">
@@ -92,7 +118,18 @@ function Frame({ children }: { children: ReactNode }) {
         </nav>
         <span className="grow" />
         <div className="shell-right">
-          <PinChip />
+          {showRail && (
+            <button
+              type="button"
+              className={railVisible ? "shell-rail-tog on" : "shell-rail-tog"}
+              aria-expanded={railVisible}
+              aria-controls="shell-hierarchy-rail"
+              onClick={() => setRailOpen((v) => !v)}
+            >
+              Hierarchy
+            </button>
+          )}
+          <ScopeChip />
           <button type="button" className={open ? "shell-chat on" : "shell-chat"} onClick={() => setOpen(!open)}>Chat</button>
           <LiveChip />
           {me && <span className="role-badge">{me.role}</span>}
@@ -100,7 +137,16 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       </header>
       {error && <div className="error banner">Could not start your session: {error}</div>}
-      <main>{children}</main>
+      <div className="shell-body">
+        {showRail && railVisible && (
+          <div id="shell-hierarchy-rail" className="shell-rail-slot">
+            <Suspense fallback={<aside className="home-tree shell-rail" aria-hidden />}>
+              <HierarchyRail />
+            </Suspense>
+          </div>
+        )}
+        <main>{children}</main>
+      </div>
     </div>
   );
 }

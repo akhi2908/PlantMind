@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AssetTree } from "@/components/AssetTree";
-import { PinToggle } from "@/components/PinnedFilter";
 import {
   STAGE_H,
   STAGE_W,
@@ -58,14 +57,19 @@ export function AttentionHome({
   onSelectAsset: (id: string) => void;
   onClearAsset: () => void;
 }) {
-  const { pin } = useHierarchyPin();
+  const { pin, setPin } = useHierarchyPin();
   const roots = useMemo(() => buildHierarchy(view), [view]);
   const counts = useMemo(() => workBadges(roots, cases, workOrders), [roots, cases, workOrders]);
   const selected = findNode(roots, assetId);
   const pinned = findNode(roots, pin?.id);
-  // Pin is the global filter; selection only focuses the canvas when nothing is pinned.
-  const focusSource = pinned ?? selected;
+  // Soft-focus: page ?asset= wins; otherwise stored global scope focuses the canvas.
+  const focusSource = selected ?? pinned;
   const focusIds = focusEquipment(focusSource);
+  const pickAsset = (id: string) => {
+    const node = findNode(roots, id);
+    if (node) setPin({ id: node.id, label: node.label });
+    onSelectAsset(id);
+  };
   const model = useMemo(
     () => buildAttention({ role, plants: view.plants, kpis, cases, workOrders, proposals }),
     [role, view.plants, kpis, cases, workOrders, proposals],
@@ -112,7 +116,7 @@ export function AttentionHome({
     <div className={`home-grid${treeOpen ? "" : " tree-shut"}`}>
       {treeOpen && (
         <aside className="home-tree">
-          <AssetTree roots={roots} selectedId={assetId} pinnedId={pin?.id ?? null} onSelect={onSelectAsset} counts={counts} />
+          <AssetTree roots={roots} selectedId={assetId ?? pin?.id ?? null} pinnedId={pin?.id ?? null} onSelect={pickAsset} counts={counts} />
         </aside>
       )}
       <div className="home-main">
@@ -130,7 +134,6 @@ export function AttentionHome({
             {selected && (
               <span className="focus-chip">
                 {selected.label}
-                <PinToggle node={selected} />
                 <Link href={`/plant?asset=${encodeURIComponent(selected.id)}`}>Details</Link>
                 <Link href={`/graph?node=${encodeURIComponent(selected.id)}`}>Graph</Link>
                 <button type="button" className="link" onClick={onClearAsset}>Clear</button>
@@ -138,8 +141,7 @@ export function AttentionHome({
             )}
             {!selected && pinned && (
               <span className="focus-chip">
-                Pinned · {pinned.label}
-                <PinToggle node={pinned} />
+                Soft focus · {pinned.label}
                 <Link href={`/plant?asset=${encodeURIComponent(pinned.id)}`}>Details</Link>
                 <Link href={`/graph?node=${encodeURIComponent(pinned.id)}`}>Graph</Link>
               </span>

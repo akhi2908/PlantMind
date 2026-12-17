@@ -112,13 +112,32 @@ input.search { flex: 1; min-width: 260px; }
 .topbar .pin-chip-clear { padding: 1px 6px; font-size: 0.7rem; color: #fff; background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 4px; }
 .topbar .pin-chip-clear:hover { background: rgba(255, 255, 255, 0.18); }
+.topbar button.shell-rail-tog { font-weight: 500; color: rgba(244, 250, 249, 0.78); }
+.topbar button.shell-rail-tog.on, .topbar button.shell-rail-tog:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 .pin-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--accent-soft); border-radius: var(--radius);
   background: linear-gradient(135deg, rgba(216, 243, 239, 0.85), rgba(247, 250, 252, 0.9)); font-size: 0.85rem; }
 .pin-banner strong { font-weight: 600; color: var(--accent); }
-.btn.pin-toggle { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
-.btn.pin-toggle.on, button.tiny.pin-toggle.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.focus-chip .btn.pin-toggle { padding: 2px 8px; font-size: 0.7rem; }
+.shell-body { display: block; }
+.app.with-rail.rail-open .shell-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+.shell-rail-slot { min-width: 0; }
+.app.with-rail.rail-open .shell-rail-slot .shell-rail,
+.app.with-rail.rail-open .shell-rail-slot .home-tree.shell-rail {
+  position: sticky;
+  top: 64px;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+.app.with-rail.rail-open main { max-width: none; margin: 0; padding: 12px 8px 28px 0; }
+.app.with-rail:not(.rail-open) main { max-width: 1400px; margin: 0 auto; padding: 12px 20px 28px; }
 .explore { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; min-width: 0; }
 .explore-item { display: inline-flex; align-items: center; }
 .explore-sep { color: rgba(244, 250, 249, 0.28); padding: 0 5px; user-select: none; }
@@ -450,6 +469,7 @@ button.proposal-row:hover { border-color: var(--map-steel-deep); }
 /* ---------- home canvas and hierarchy ---------- */
 .home-grid, .plant-explore { display: grid; grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .home-grid.tree-shut { grid-template-columns: 1fr; }
+.plant-explore.plant-detail-only { grid-template-columns: 1fr; }
 .home-tree { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .hier-head { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); position: sticky; top: 0; background: var(--panel); z-index: 1; }
 .hier-title { font-family: var(--font-brand); font-weight: 600; font-size: 0.875rem; }
@@ -627,6 +647,9 @@ td .nodelink + a { margin-left: 0.45rem; }
   gap: 12px;
   align-items: start;
 }
+.explorer-panes.explorer-panes-two {
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+}
 .explorer-pane {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -736,7 +759,10 @@ main:has(.explorer-page) { max-width: 1600px; }
   .topbar { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 6px; padding: 8px 12px; }
   .shell-left, .shell-right { min-width: 0; max-width: 100%; }
   .shell-right { flex-wrap: wrap; justify-content: flex-end; }
-  .home-grid, .plant-explore, .related-work, .explorer-panes, .graphs-related { grid-template-columns: 1fr; }
+  .app.with-rail.rail-open .shell-body { grid-template-columns: 1fr; padding: 0 12px; }
+  .app.with-rail.rail-open .shell-rail-slot .home-tree.shell-rail { position: static; max-height: 280px; }
+  .app.with-rail.rail-open main { padding: 12px 0 28px; }
+  .home-grid, .plant-explore, .related-work, .explorer-panes, .explorer-panes.explorer-panes-two, .graphs-related { grid-template-columns: 1fr; }
   .home-tree, .explorer-tags { position: static; max-height: 280px; }
   .home-grid, .plant-explore, .related-work, .agents-split { grid-template-columns: 1fr; }
   .agent-row { grid-template-columns: 1fr; }

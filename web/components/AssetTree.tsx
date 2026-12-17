@@ -127,11 +127,11 @@ function Row({
   const expanded = force || open.has(node.id);
   const code = node.code && node.code !== node.label ? node.code : null;
   const count = counts?.get(node.id);
-  const pinned = node.id === pinnedId;
+  const scoped = node.id === pinnedId;
   const tip = [
     node.label,
     code,
-    pinned ? "Pinned filter" : null,
+    scoped ? "Scoped filter" : null,
     count?.cases ? `${count.cases} open cases` : null,
     count?.orders ? `${count.orders} open work orders` : null,
   ]
@@ -139,7 +139,7 @@ function Row({
     .join(" · ");
   return (
     <div role="treeitem" aria-expanded={hasKids ? expanded : undefined} aria-selected={node.id === selectedId}>
-      <div className={`hier-row${node.id === selectedId ? " on" : ""}${pinned ? " pinned" : ""}`} style={{ paddingLeft: 6 + depth * 12 }}>
+      <div className={`hier-row${node.id === selectedId ? " on" : ""}${scoped ? " pinned" : ""}`} style={{ paddingLeft: 6 + depth * 12 }}>
         {hasKids ? (
           <button type="button" className="hier-twist" aria-label={expanded ? "Collapse" : "Expand"} onClick={() => onToggle(node.id)}>
             {expanded ? "▾" : "▸"}
@@ -152,7 +152,7 @@ function Row({
             <HierIcon level={node.level} />
             {node.status && <span className={`hier-dot status-${node.status}`} title={node.status.replaceAll("_", " ")} />}
             <span className="hier-label">{node.label}</span>
-            {pinned && <span className="hier-pin" aria-label="Pinned">Pinned</span>}
+            {scoped && <span className="hier-pin" aria-label="Scoped">Scoped</span>}
           </span>
           <span className={`hier-meta${node.status ? " has-status" : ""}`}>
             <span className="hier-level">{LEVEL[node.level]}</span>

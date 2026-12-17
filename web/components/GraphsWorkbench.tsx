@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import { AssetTree } from "@/components/AssetTree";
 import { AlertRow } from "@/components/AlertRow";
 import { HierIcon } from "@/components/HierIcon";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Trend } from "@/components/EquipmentPanel";
 import { TrendWindowControls } from "@/components/TrendWindowControls";
 import { Loading, StatusBadge } from "@/components/ui";
@@ -27,6 +27,7 @@ import {
   workScope,
   type HierNode,
 } from "@/lib/hierarchy";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { useApi, useSession } from "@/lib/session";
 import { alertOverlaps } from "@/lib/trendWindow";
 import type { Alert, CaseSummary, PlantView, Tag, WorkOrder } from "@/lib/types";
@@ -70,6 +71,7 @@ export function GraphsWorkbench() {
   const router = useRouter();
   const params = useSearchParams();
   const { clock } = useSession();
+  const { pin, setPin } = useHierarchyPin();
   const plant = useApi<PlantView>("/plant");
   const cases = useApi<{ cases: CaseSummary[] }>("/cases");
   const orders = useApi<{ work_orders: WorkOrder[] }>("/work-orders");
@@ -81,7 +83,13 @@ export function GraphsWorkbench() {
   const win = parseWindow(params, clock?.now ?? null);
   const range = windowRange(win, clock?.now ?? null, clock?.sim_start ?? null);
 
-  const focusId = assetParam ?? (tagIds[0] ? findNode(roots, tagIds[0])?.equipmentId ?? tagIds[0] : null) ?? roots[0]?.id ?? null;
+  // Shell rail owns hierarchy; Explorer focuses on ?asset=, else global scope, else first tag/site.
+  const focusId =
+    assetParam ??
+    pin?.id ??
+    (tagIds[0] ? findNode(roots, tagIds[0])?.equipmentId ?? tagIds[0] : null) ??
+    roots[0]?.id ??
+    null;
   const focus = findNode(roots, focusId);
   const crumb = pathOf(roots, focus?.id ?? null);
   const middleTags = useMemo(() => tagsForFocus(focus), [focus]);
@@ -167,10 +175,11 @@ export function GraphsWorkbench() {
     router.replace(`/graphs?${p}`);
   }
 
-  /** Hierarchy select: focus only — tags stay in the middle pane until Add to plot. */
+  /** Crumb / deep-link select: sets global scope and Explorer focus; tags stay until Add to plot. */
   function selectAsset(id: string) {
     const node = findNode(roots, id);
     if (!node) return;
+    setPin({ id: node.id, label: node.label });
     if (node.level === "tag") {
       replace({ tags: tagIds, win, asset: node.equipmentId ?? node.parentId ?? id, alerts: showAlerts });
       return;
@@ -214,9 +223,10 @@ export function GraphsWorkbench() {
       <header className="graphs-head">
         <div>
           <h1>Explorer</h1>
-          <p className="lede muted">Browse the plant hierarchy, add tags to the plot, and read trends with related work.</p>
+          <p className="lede muted">Pick an element in the hierarchy rail, add tags to the plot, and read trends with related work.</p>
         </div>
       </header>
+      <PinnedFilterBanner />
 
       <section className="graphs-context" aria-label="Plot context">
         <div className="graphs-context-line">
@@ -257,11 +267,7 @@ export function GraphsWorkbench() {
         />
       </section>
 
-      <div className="explorer-panes">
-        <aside className="home-tree graphs-tree explorer-pane" aria-label="Hierarchy">
-          <AssetTree roots={roots} selectedId={focus?.id ?? null} onSelect={selectAsset} />
-        </aside>
-
+      <div className="explorer-panes explorer-panes-two">
         <section className="explorer-tags explorer-pane" aria-label="Tags at this level">
           <div className="explorer-pane-head">
             <span className="hier-title">Tags</span>

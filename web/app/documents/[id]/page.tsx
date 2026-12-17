@@ -6,6 +6,7 @@ import { enc } from "@/lib/format";
 import type { DocDetail } from "@/lib/types";
 import { Loading, NodeLink, StatusBadge } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 
 export default function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
@@ -14,6 +15,7 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
   let last = "";
   return (
     <div className="doc-page">
+      <PinnedFilterBanner />
       <p className="small"><Link href="/documents">← Documents</Link></p>
       <h1>{data.title} <StatusBadge status={data.status} /></h1>
       <div className="muted small">

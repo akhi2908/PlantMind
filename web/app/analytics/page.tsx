@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Loading } from "@/components/ui";
 import { KINDS, type AlertKind } from "@/lib/format";
 import { kpiOff } from "@/lib/attention";
+import { alertTouchesScope, caseTouchesScope } from "@/lib/hierarchy";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { useApi } from "@/lib/session";
 import type { Alert, CaseSummary, Kpi } from "@/lib/types";
 
@@ -42,6 +45,7 @@ function Destinations({ items }: { items: Dest[] }) {
 }
 
 export default function AnalyticsPage() {
+  const { scope } = useHierarchyPin();
   const alerts = useApi<{ alerts: Alert[] }>("/alerts?limit=1000");
   const cases = useApi<{ cases: CaseSummary[] }>("/cases");
   const kpis = useApi<{ kpis: Kpi[] }>("/kpis?hours=72");
@@ -50,9 +54,17 @@ export default function AnalyticsPage() {
     return <Loading error={alerts.error || cases.error || kpis.error} />;
   }
 
-  const list = alerts.data.alerts;
-  const openCases = cases.data.cases.filter((c) => c.status === "open" || c.status === "investigating");
-  const off = kpis.data.kpis.filter(kpiOff);
+  const list = scope
+    ? alerts.data.alerts.filter((a) => alertTouchesScope(a, scope))
+    : alerts.data.alerts;
+  const openCases = (scope
+    ? cases.data.cases.filter((c) => caseTouchesScope(c, scope))
+    : cases.data.cases
+  ).filter((c) => c.status === "open" || c.status === "investigating");
+  const kpiList = scope
+    ? kpis.data.kpis.filter((k) => scope.plants.has(k.plant))
+    : kpis.data.kpis;
+  const off = kpiList.filter(kpiOff);
   const activeFaults = countActive(list, "fault");
   const activeLoops = countActive(list, "control_loop");
   const activeDq = countActive(list, "data_quality");
@@ -129,6 +141,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="analytics-home">
+      <PinnedFilterBanner />
       <header className="analytics-head">
         <h1 className="canvas-title">Analytics</h1>
         <p className="canvas-lede">

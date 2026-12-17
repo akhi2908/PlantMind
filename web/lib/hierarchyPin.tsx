@@ -13,16 +13,22 @@ import { buildHierarchy, findNode, workScope, type HierNode, type WorkScope } fr
 import { useSession } from "./session";
 import type { PlantView } from "./types";
 
+/** localStorage key kept from PR #40 so existing scoped selections survive. */
 const STORAGE_KEY = "plantmind.hierarchyPin";
 
 export type HierarchyPin = { id: string; label: string };
 
 type HierarchyPinState = {
+  /** Active global scope (null = unscoped / full lists). */
   pin: HierarchyPin | null;
   roots: HierNode[];
   scope: WorkScope | null;
   pinnedNode: HierNode | null;
+  /** Selecting a node sets global scope immediately (select = filter). */
   setPin: (node: { id: string; label: string }) => void;
+  /** Resolve id against roots and set scope; no-op if unknown. */
+  selectId: (id: string) => void;
+  /** Clear global scope (show full lists). */
   unpin: () => void;
   isPinned: (id: string | null | undefined) => boolean;
 };
@@ -95,6 +101,15 @@ export function HierarchyPinProvider({ children }: { children: ReactNode }) {
     writeStored(next);
   }, []);
 
+  const selectId = useCallback(
+    (id: string) => {
+      const node = findNode(roots, id);
+      if (!node) return;
+      setPin({ id: node.id, label: node.label });
+    },
+    [roots, setPin],
+  );
+
   const unpin = useCallback(() => {
     setPinState(null);
     writeStored(null);
@@ -106,8 +121,17 @@ export function HierarchyPinProvider({ children }: { children: ReactNode }) {
   const isPinned = useCallback((id: string | null | undefined) => !!id && pin?.id === id, [pin]);
 
   const value = useMemo(
-    () => ({ pin: hydrated ? pin : null, roots, scope, pinnedNode, setPin, unpin, isPinned }),
-    [hydrated, pin, roots, scope, pinnedNode, setPin, unpin, isPinned],
+    () => ({
+      pin: hydrated ? pin : null,
+      roots,
+      scope,
+      pinnedNode,
+      setPin,
+      selectId,
+      unpin,
+      isPinned,
+    }),
+    [hydrated, pin, roots, scope, pinnedNode, setPin, selectId, unpin, isPinned],
   );
 
   return <HierarchyPinContext.Provider value={value}>{children}</HierarchyPinContext.Provider>;
