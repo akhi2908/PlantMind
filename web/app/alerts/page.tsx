@@ -167,7 +167,7 @@ function Alerts() {
             {ALL.map((k) =>
               summary.byKind[k] ? (
                 <span key={k} className="pulse-stat">
-                  <KindBadge kind={k} /> <strong>{summary.byKind[k]}</strong>
+                  {KINDS[k].label} <strong>{summary.byKind[k]}</strong>
                 </span>
               ) : null,
             )}
