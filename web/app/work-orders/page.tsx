@@ -22,7 +22,7 @@ export default function WorkOrdersPage() {
                   {w.targets.map((t) => (
                     <div key={t.id}>
                       <NodeLink id={t.id} label={t.label} />
-                      <Link href={`/plant?asset=${enc(t.id)}`}>Plot tags</Link>
+                      <Link href={`/graphs?asset=${enc(t.id)}`}>Plot tags</Link>
                     </div>
                   ))}
                 </td>

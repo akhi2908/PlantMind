@@ -9,6 +9,7 @@ import { ChatProvider, useChat } from "./Chat";
 
 const EXPLORE = [
   ["/plant", "Plant"],
+  ["/graphs", "Explorer"],
   ["/alerts", "Alerts"],
   ["/cases", "Cases"],
   ["/work-orders", "Work orders"],

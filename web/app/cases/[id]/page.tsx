@@ -76,6 +76,11 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
       </div>
       <section className="card">
         <h3>Trends (evidence tags, alerts marked)</h3>
+        {trendTags.length > 0 && (
+          <p className="small">
+            <Link href={`/graphs?tags=${trendTags.map(enc).join(",")}&hours=${24 * 7}`}>Open in Explorer</Link>
+          </p>
+        )}
         {trendTags.map((t) => <Trend key={t} tagId={t} hours={24 * 7} markers={markers} />)}
       </section>
       <section>
