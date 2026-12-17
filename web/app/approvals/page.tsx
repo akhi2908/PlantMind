@@ -1,9 +1,12 @@
 "use client";
 // Approvals inbox. Everyone sees proposals; only approvers can approve or reject (the API enforces it too).
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useApi, useSession } from "@/lib/session";
 import { enc, fmtTime } from "@/lib/format";
+import { proposalTouchesScope } from "@/lib/hierarchy";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import type { Proposal } from "@/lib/types";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Confidence, Empty, Loading, NodeLink, StatusBadge } from "@/components/ui";
 
 const TABS = ["pending", "approved", "rejected", "expired", "applied"] as const;
@@ -63,13 +66,20 @@ function Card({ p, canDecide, onDone }: { p: Proposal; canDecide: boolean; onDon
 
 export default function ApprovalsPage() {
   const { me, refresh } = useSession();
+  const { scope } = useHierarchyPin();
   const [tab, setTab] = useState<(typeof TABS)[number]>("pending");
   const { data, error } = useApi<{ proposals: Proposal[] }>("/proposals");
-  const counts = Object.fromEntries(TABS.map((t) => [t, data?.proposals.filter((p) => p.status === t).length ?? 0]));
-  const list = data?.proposals.filter((p) => p.status === tab) ?? [];
+  const scoped = useMemo(() => {
+    const rows = data?.proposals ?? [];
+    if (!scope) return rows;
+    return rows.filter((p) => proposalTouchesScope(p, scope));
+  }, [data, scope]);
+  const counts = Object.fromEntries(TABS.map((t) => [t, scoped.filter((p) => p.status === t).length]));
+  const list = scoped.filter((p) => p.status === tab);
   return (
     <div>
       <h1>Approvals</h1>
+      <PinnedFilterBanner />
       <p className="muted">
         Agents propose work orders, setpoint changes and schedule changes; a person with the approver role signs them off.
         Unhandled proposals expire after 24 h of plant time. Approved setpoint changes are logged, not sent to the plant.

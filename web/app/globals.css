@@ -105,6 +105,20 @@ input.search { flex: 1; min-width: 260px; }
 @keyframes live-breath { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: 0.55; } }
 .role-badge { font-size: 0.75rem; font-weight: 500; padding: 4px 9px; border-radius: var(--radius); background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(201, 213, 224, 0.2); color: rgba(244, 250, 249, 0.9); text-transform: lowercase; }
+.pin-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; padding: 4px 8px 4px 10px;
+  background: rgba(11, 110, 102, 0.22); border: 1px solid rgba(216, 243, 239, 0.35); border-radius: var(--radius);
+  color: var(--brand-on-shell); font-size: 0.75rem; }
+.pin-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.topbar .pin-chip-clear { padding: 1px 6px; font-size: 0.7rem; color: #fff; background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 4px; }
+.topbar .pin-chip-clear:hover { background: rgba(255, 255, 255, 0.18); }
+.pin-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--accent-soft); border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(216, 243, 239, 0.85), rgba(247, 250, 252, 0.9)); font-size: 0.85rem; }
+.pin-banner strong { font-weight: 600; color: var(--accent); }
+.btn.pin-toggle { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.pin-toggle.on, button.tiny.pin-toggle.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.focus-chip .btn.pin-toggle { padding: 2px 8px; font-size: 0.7rem; }
 .explore { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; min-width: 0; }
 .explore-item { display: inline-flex; align-items: center; }
 .explore-sep { color: rgba(244, 250, 249, 0.28); padding: 0 5px; user-select: none; }
@@ -376,6 +390,10 @@ table.props td { padding: 0.15rem 0.4rem; border-bottom: 1px solid var(--line); 
 .hier-find { width: 100%; }
 .hier-row { display: flex; align-items: flex-start; gap: 0; }
 .hier-row.on { background: var(--accent-soft); }
+.hier-row.pinned:not(.on) { box-shadow: inset 3px 0 0 var(--accent); }
+.hier-pin { flex: none; margin-left: auto; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--accent); font-weight: 600; padding: 1px 5px; border: 1px solid var(--accent-soft);
+  border-radius: 4px; background: var(--panel-raised); }
 .hier-twist, .hier-pick { border: none; background: transparent; text-align: left; color: inherit; font: inherit; }
 .hier-twist { width: 22px; flex: none; margin-top: 8px; padding: 0; color: var(--muted); }
 .hier-twist.spacer { display: inline-block; }

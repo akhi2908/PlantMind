@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuthState } from "@/lib/auth";
 import { fmtDuration, fmtTime } from "@/lib/format";
+import { HierarchyPinProvider, useHierarchyPin } from "@/lib/hierarchyPin";
 import { SessionProvider, useDisplayTime, useSession } from "@/lib/session";
 import { ChatProvider, useChat } from "./Chat";
 
@@ -59,6 +60,19 @@ function LiveChip() {
   );
 }
 
+function PinChip() {
+  const { pin, unpin } = useHierarchyPin();
+  if (!pin) return null;
+  return (
+    <span className="pin-chip" role="status" title={`Filtering every list to ${pin.label} and its children`}>
+      <span className="pin-chip-label">Pinned · {pin.label}</span>
+      <button type="button" className="pin-chip-clear" onClick={unpin} aria-label={`Unpin ${pin.label}`}>
+        Unpin
+      </button>
+    </span>
+  );
+}
+
 function Frame({ children }: { children: ReactNode }) {
   const auth = useAuthState();
   const { me, error } = useSession();
@@ -78,6 +92,7 @@ function Frame({ children }: { children: ReactNode }) {
         </nav>
         <span className="grow" />
         <div className="shell-right">
+          <PinChip />
           <button type="button" className={open ? "shell-chat on" : "shell-chat"} onClick={() => setOpen(!open)}>Chat</button>
           <LiveChip />
           {me && <span className="role-badge">{me.role}</span>}
@@ -105,9 +120,11 @@ function Gate({ children }: { children: ReactNode }) {
     );
   return (
     <SessionProvider>
-      <ChatProvider>
-        <Frame>{children}</Frame>
-      </ChatProvider>
+      <HierarchyPinProvider>
+        <ChatProvider>
+          <Frame>{children}</Frame>
+        </ChatProvider>
+      </HierarchyPinProvider>
     </SessionProvider>
   );
 }

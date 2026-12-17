@@ -6,11 +6,13 @@ import { Suspense, useMemo } from "react";
 import { AssetTree } from "@/components/AssetTree";
 import { HierIcon } from "@/components/HierIcon";
 import { EquipmentPanel } from "@/components/EquipmentPanel";
+import { PinToggle, PinnedFilterBanner } from "@/components/PinnedFilter";
 import { TrendChart } from "@/components/TrendChart";
 import { Loading, StatusBadge } from "@/components/ui";
 import { enc, fmtNum, fmtTime } from "@/lib/format";
 import { kpiOff } from "@/lib/attention";
 import { buildHierarchy, caseInScope, findNode, orderInScope, pathOf, workBadges, workScope, type HierNode } from "@/lib/hierarchy";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { useApi } from "@/lib/session";
 import type { CaseSummary, Kpi, PlantView, WorkOrder } from "@/lib/types";
 
@@ -18,6 +20,7 @@ function PlantExplore() {
   const router = useRouter();
   const params = useSearchParams();
   const asset = params.get("asset");
+  const { pin } = useHierarchyPin();
   const plant = useApi<PlantView>("/plant");
   const kpis = useApi<{ kpis: Kpi[] }>("/kpis?hours=72");
   const cases = useApi<{ cases: CaseSummary[] }>("/cases");
@@ -27,7 +30,7 @@ function PlantExplore() {
     () => workBadges(roots, cases.data?.cases ?? [], orders.data?.work_orders ?? []),
     [roots, cases.data, orders.data],
   );
-  const selected = findNode(roots, asset) ?? roots[0] ?? null;
+  const selected = findNode(roots, asset) ?? findNode(roots, pin?.id) ?? roots[0] ?? null;
   const crumb = pathOf(roots, selected?.id ?? null);
   if (!plant.data) return <Loading error={plant.error} />;
   const select = (id: string) => {
@@ -38,9 +41,10 @@ function PlantExplore() {
   return (
     <div className="plant-explore">
       <aside className="home-tree">
-        <AssetTree roots={roots} selectedId={selected?.id ?? null} onSelect={select} counts={counts} />
+        <AssetTree roots={roots} selectedId={selected?.id ?? null} pinnedId={pin?.id ?? null} onSelect={select} counts={counts} />
       </aside>
       <section className="plant-detail">
+        <PinnedFilterBanner />
         {selected && (
           <>
             <header className="detail-head">
@@ -57,6 +61,7 @@ function PlantExplore() {
                 <div className="muted small">{levelName(selected.level)}{selected.code ? ` · ${selected.code}` : ""}</div>
               </div>
               <div className="row">
+                <PinToggle node={selected} />
                 <Link className="btn" href={`/?asset=${enc(selected.id)}`}>Focus canvas</Link>
                 <Link href={`/graphs?asset=${enc(selected.id)}`}>Explorer</Link>
                 <Link href={`/graph?node=${enc(selected.id)}`}>Graph</Link>

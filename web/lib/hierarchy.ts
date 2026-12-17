@@ -191,6 +191,14 @@ export function caseInScope(
   scope: WorkScope,
 ): boolean {
   if (!OPEN_CASE.has(item.status)) return false;
+  return caseTouchesScope(item, scope);
+}
+
+/** Any status: equipment under the pin, or plant-only when there is no equipment. */
+export function caseTouchesScope(
+  item: { plant: string | null; equipment: { id: string }[] },
+  scope: WorkScope,
+): boolean {
   if (item.equipment.some((e) => scope.ids.has(e.id))) return true;
   return item.equipment.length === 0 && !!item.plant && scope.plants.has(item.plant);
 }
@@ -200,8 +208,62 @@ export function orderInScope(
   scope: WorkScope,
 ): boolean {
   if (!OPEN_ORDER.has(item.status)) return false;
+  return orderTouchesScope(item, scope);
+}
+
+/** Any status: targets under the pin, or plant-only when there are no targets. */
+export function orderTouchesScope(
+  item: { plant: string | null; targets: { id: string }[] },
+  scope: WorkScope,
+): boolean {
   if (item.targets.some((t) => scope.ids.has(t.id))) return true;
   return item.targets.length === 0 && !!item.plant && scope.plants.has(item.plant);
+}
+
+/** Alert under the pin via equipment, tags, or plant-only when neither is set. */
+export function alertTouchesScope(
+  item: {
+    plant: string | null;
+    equipment: { id: string } | null;
+    tags: { id: string }[];
+  },
+  scope: WorkScope,
+): boolean {
+  if (item.equipment && scope.ids.has(item.equipment.id)) return true;
+  if (item.tags.some((t) => scope.ids.has(t.id))) return true;
+  if (!item.equipment && item.tags.length === 0 && item.plant && scope.plants.has(item.plant)) return true;
+  return false;
+}
+
+/** Proposal under the pin via payload asset ids, else plant code. */
+export function proposalTouchesScope(
+  item: {
+    plant: string | null;
+    payload?: Record<string, unknown> | null;
+  },
+  scope: WorkScope,
+): boolean {
+  const payload = item.payload ?? {};
+  const ids = [payload.equipment_id, payload.tag_id, payload.component_id].filter(
+    (x): x is string => typeof x === "string" && x.length > 0,
+  );
+  if (ids.some((id) => scope.ids.has(id))) return true;
+  if (ids.length === 0 && item.plant && scope.plants.has(item.plant)) return true;
+  return false;
+}
+
+/** Document under the pin via describes ids, or plant-only when describes is empty. */
+export function documentTouchesScope(
+  item: { plant: string | null; describes: { id: string }[] },
+  scope: WorkScope,
+): boolean {
+  if (item.describes.some((n) => scope.ids.has(n.id))) return true;
+  return item.describes.length === 0 && !!item.plant && scope.plants.has(item.plant);
+}
+
+/** Search hit under the pin via chunk node_ids. */
+export function docHitTouchesScope(item: { node_ids: string[] }, scope: WorkScope): boolean {
+  return item.node_ids.some((id) => scope.ids.has(id));
 }
 
 export function workBadges<C extends { status: string; plant: string | null; equipment: { id: string }[] }, W extends { status: string; plant: string | null; targets: { id: string }[] }>(

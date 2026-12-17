@@ -4,8 +4,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { useApi } from "@/lib/session";
 import { enc } from "@/lib/format";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import type { Brief } from "@/lib/types";
 import { GraphView, NODE_COLORS, type GEdge, type GNode } from "@/components/GraphView";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Loading } from "@/components/ui";
 
 type G = { center: string; nodes: (GNode & { props: Record<string, unknown>; source: string; confidence: number; time: string | null })[]; edges: GEdge[] };
@@ -13,8 +15,9 @@ type G = { center: string; nodes: (GNode & { props: Record<string, unknown>; sou
 function Graph() {
   const params = useSearchParams();
   const router = useRouter();
+  const { pin } = useHierarchyPin();
   const plants = useApi<Brief[]>("/nodes?type=plant");
-  const node = params.get("node") ?? plants.data?.[0]?.id ?? null;
+  const node = params.get("node") ?? pin?.id ?? plants.data?.[0]?.id ?? null;
   const [depth, setDepth] = useState(1);
   const { data, error } = useApi<G>(node ? `/graph?node_id=${enc(node)}&depth=${depth}` : null, [node, depth]);
   const select = useCallback((id: string) => router.push(`/graph?node=${enc(id)}`), [router]);
@@ -23,9 +26,15 @@ function Graph() {
   return (
     <div>
       <h1>Graph</h1>
+      <PinnedFilterBanner />
       <div className="row small">
         Start from:{" "}
         {plants.data?.map((p) => <button key={p.id} className="tiny" onClick={() => select(p.id)}>{p.label}</button>)}
+        {pin && (
+          <button type="button" className="tiny primary" onClick={() => select(pin.id)}>
+            Pinned · {pin.label}
+          </button>
+        )}
         <span className="sep" /> Depth:
         {[1, 2].map((d) => <button key={d} className={d === depth ? "primary tiny" : "tiny"} onClick={() => setDepth(d)}>{d}</button>)}
       </div>
