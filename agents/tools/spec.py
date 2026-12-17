@@ -26,6 +26,8 @@ class _M(BaseModel):
 class TagHistoryInput(_M):
     tag_id: str = Field(description="Tag node id, e.g. tag:<PLANT>:<TAG>")
     hours_back: float = Field(default=24, gt=0, le=24 * 60, description="Window ending at the plant clock")
+    start: datetime | None = Field(default=None, description="Explicit window start. When set, hours_back is ignored.")
+    end: datetime | None = Field(default=None, description="Explicit window end, never after the plant clock.")
     resample_minutes: int = Field(default=30, ge=1, le=24 * 60)
 
 

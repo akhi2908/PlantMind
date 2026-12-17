@@ -6,12 +6,12 @@ import { Suspense, useMemo } from "react";
 import { AssetTree } from "@/components/AssetTree";
 import { EquipmentPanel } from "@/components/EquipmentPanel";
 import { TrendChart } from "@/components/TrendChart";
-import { Loading } from "@/components/ui";
+import { Loading, StatusBadge } from "@/components/ui";
 import { enc, fmtNum, fmtTime } from "@/lib/format";
 import { kpiOff } from "@/lib/attention";
-import { buildHierarchy, findNode, pathOf } from "@/lib/hierarchy";
+import { buildHierarchy, caseInScope, findNode, orderInScope, pathOf, workBadges, workScope, type HierNode } from "@/lib/hierarchy";
 import { useApi } from "@/lib/session";
-import type { Kpi, PlantView } from "@/lib/types";
+import type { CaseSummary, Kpi, PlantView, WorkOrder } from "@/lib/types";
 
 function PlantExplore() {
   const router = useRouter();
@@ -19,7 +19,13 @@ function PlantExplore() {
   const asset = params.get("asset");
   const plant = useApi<PlantView>("/plant");
   const kpis = useApi<{ kpis: Kpi[] }>("/kpis?hours=72");
+  const cases = useApi<{ cases: CaseSummary[] }>("/cases");
+  const orders = useApi<{ work_orders: WorkOrder[] }>("/work-orders");
   const roots = useMemo(() => (plant.data ? buildHierarchy(plant.data) : []), [plant.data]);
+  const counts = useMemo(
+    () => workBadges(roots, cases.data?.cases ?? [], orders.data?.work_orders ?? []),
+    [roots, cases.data, orders.data],
+  );
   const selected = findNode(roots, asset) ?? roots[0] ?? null;
   const crumb = pathOf(roots, selected?.id ?? null);
   if (!plant.data) return <Loading error={plant.error} />;
@@ -31,7 +37,7 @@ function PlantExplore() {
   return (
     <div className="plant-explore">
       <aside className="home-tree">
-        <AssetTree roots={roots} selectedId={selected?.id ?? null} onSelect={select} />
+        <AssetTree roots={roots} selectedId={selected?.id ?? null} onSelect={select} counts={counts} />
       </aside>
       <section className="plant-detail">
         {selected && (
@@ -54,7 +60,14 @@ function PlantExplore() {
                 <Link href={`/graph?node=${enc(selected.id)}`}>Graph</Link>
               </div>
             </header>
-            <Detail nodeId={selected.id} roots={roots} kpis={kpis.data?.kpis ?? []} onSelect={select} />
+            <Detail
+              nodeId={selected.id}
+              roots={roots}
+              kpis={kpis.data?.kpis ?? []}
+              cases={cases.data?.cases ?? []}
+              orders={orders.data?.work_orders ?? []}
+              onSelect={select}
+            />
           </>
         )}
       </section>
@@ -72,15 +85,34 @@ function Detail({
   nodeId,
   roots,
   kpis,
+  cases,
+  orders,
   onSelect,
 }: {
   nodeId: string;
   roots: ReturnType<typeof buildHierarchy>;
   kpis: Kpi[];
+  cases: CaseSummary[];
+  orders: WorkOrder[];
   onSelect: (id: string) => void;
 }) {
   const node = findNode(roots, nodeId);
   if (!node) return null;
+  const body = detailBody(node, roots, kpis, onSelect);
+  return (
+    <div>
+      <RelatedWork node={node} cases={cases} orders={orders} onSelect={onSelect} />
+      {body}
+    </div>
+  );
+}
+
+function detailBody(
+  node: HierNode,
+  roots: ReturnType<typeof buildHierarchy>,
+  kpis: Kpi[],
+  onSelect: (id: string) => void,
+) {
   if (node.level === "equipment" && node.equipment) {
     return <EquipmentPanel key={node.id} eq={node.equipment} onClose={() => node.parentId && onSelect(node.parentId)} />;
   }
@@ -128,6 +160,58 @@ function Detail({
     );
   }
   return <ChildList node={node} onSelect={onSelect} />;
+}
+
+function RelatedWork({
+  node,
+  cases,
+  orders,
+  onSelect,
+}: {
+  node: HierNode;
+  cases: CaseSummary[];
+  orders: WorkOrder[];
+  onSelect: (id: string) => void;
+}) {
+  const scope = workScope(node);
+  const openCases = cases.filter((c) => caseInScope(c, scope));
+  const openOrders = orders.filter((w) => orderInScope(w, scope));
+  return (
+    <div className="related-work">
+      <section className="card">
+        <h2>Cases</h2>
+        {openCases.length === 0 && <p className="muted small">No open cases on this element.</p>}
+        <ul>
+          {openCases.map((c) => (
+            <li key={c.id}>
+              <Link href={`/cases/${enc(c.id)}`}>{c.title}</Link>{" "}
+              <StatusBadge status={c.status} />
+              {c.equipment.length > 0 && <div className="muted small">{c.equipment.map((e) => e.label).join(", ")}</div>}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="card">
+        <h2>Work orders</h2>
+        {openOrders.length === 0 && <p className="muted small">No open work orders on this element.</p>}
+        <ul>
+          {openOrders.map((w) => (
+            <li key={w.id}>
+              <Link href="/work-orders">{w.title}</Link>{" "}
+              <StatusBadge status={w.status} />
+              {w.targets.length > 0 && (
+                <div className="muted small">
+                  {w.targets.map((t) => (
+                    <button key={t.id} type="button" className="link" onClick={() => onSelect(t.id)}>{t.label}</button>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
 }
 
 function ChildList({ node, onSelect }: { node: NonNullable<ReturnType<typeof findNode>>; onSelect: (id: string) => void }) {

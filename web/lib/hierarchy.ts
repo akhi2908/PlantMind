@@ -167,6 +167,60 @@ export function focusEquipment(node: HierNode | null): Set<string> | null {
   return ids;
 }
 
+const OPEN_CASE = new Set(["open", "investigating"]);
+const OPEN_ORDER = new Set(["approved", "in_progress"]);
+
+export type WorkScope = { ids: Set<string>; plants: Set<string> };
+
+/** Ids and plant codes under this element, including the element itself. */
+export function workScope(node: HierNode): WorkScope {
+  const ids = new Set<string>();
+  const plants = new Set<string>();
+  const visit = (n: HierNode) => {
+    ids.add(n.id);
+    if (n.equipmentId) ids.add(n.equipmentId);
+    if (n.level === "plant" && n.code) plants.add(n.code);
+    n.children.forEach(visit);
+  };
+  visit(node);
+  return { ids, plants };
+}
+
+export function caseInScope(
+  item: { status: string; plant: string | null; equipment: { id: string }[] },
+  scope: WorkScope,
+): boolean {
+  if (!OPEN_CASE.has(item.status)) return false;
+  if (item.equipment.some((e) => scope.ids.has(e.id))) return true;
+  return item.equipment.length === 0 && !!item.plant && scope.plants.has(item.plant);
+}
+
+export function orderInScope(
+  item: { status: string; plant: string | null; targets: { id: string }[] },
+  scope: WorkScope,
+): boolean {
+  if (!OPEN_ORDER.has(item.status)) return false;
+  if (item.targets.some((t) => scope.ids.has(t.id))) return true;
+  return item.targets.length === 0 && !!item.plant && scope.plants.has(item.plant);
+}
+
+export function workBadges<C extends { status: string; plant: string | null; equipment: { id: string }[] }, W extends { status: string; plant: string | null; targets: { id: string }[] }>(
+  roots: HierNode[],
+  cases: C[],
+  orders: W[],
+): Map<string, { cases: number; orders: number }> {
+  const out = new Map<string, { cases: number; orders: number }>();
+  const visit = (n: HierNode) => {
+    const scope = workScope(n);
+    const c = cases.filter((item) => caseInScope(item, scope)).length;
+    const o = orders.filter((item) => orderInScope(item, scope)).length;
+    if (c || o) out.set(n.id, { cases: c, orders: o });
+    n.children.forEach(visit);
+  };
+  roots.forEach(visit);
+  return out;
+}
+
 export function filterTree(roots: HierNode[], query: string): HierNode[] {
   const s = query.trim().toLowerCase();
   if (!s) return roots;

@@ -14,6 +14,7 @@ const EXPLORE = [
   ["/work-orders", "Work orders"],
   ["/approvals", "Approvals"],
   ["/graph", "Graph"],
+  ["/documents", "Documents"],
 ] as const;
 
 const STALE_S = 5 * 60;
@@ -46,18 +47,15 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className={`app${open ? " with-chat" : ""}`}>
       <header className="topbar">
-        <div className="shell-left">
-          <Link href="/" className="brand">PlantMind</Link>
-          <details className="nav-explore" key={path}>
-            <summary>Explore</summary>
-            <div className="nav-explore-menu">
-              {EXPLORE.map(([href, label]) => (
-                <Link key={href} href={href}>{label}</Link>
-              ))}
-              <Link href="/documents">Documents</Link>
-            </div>
-          </details>
-        </div>
+        <Link href="/" className="brand">PlantMind</Link>
+        <nav className="explore" aria-label="Explore">
+          {EXPLORE.map(([href, label], i) => (
+            <span key={href} className="explore-item">
+              {i > 0 && <span className="explore-sep">·</span>}
+              <Link href={href} className={onPath(path, href) ? "on" : ""}>{label}</Link>
+            </span>
+          ))}
+        </nav>
         <span className="grow" />
         <div className="shell-right">
           <button type="button" className={open ? "shell-chat on" : "shell-chat"} onClick={() => setOpen(!open)}>Chat</button>
@@ -66,19 +64,6 @@ function Frame({ children }: { children: ReactNode }) {
           <auth.UserMenu />
         </div>
       </header>
-      <div className="explore-wrap">
-        <nav className="explore" aria-label="Explore">
-          <span className="explore-label">Explore</span>
-          <div className="explore-links">
-            {EXPLORE.map(([href, label], i) => (
-              <span key={href} className="explore-item">
-                {i > 0 && <span className="explore-sep">·</span>}
-                <Link href={href} className={onPath(path, href) ? "on" : ""}>{label}</Link>
-              </span>
-            ))}
-          </div>
-        </nav>
-      </div>
       {error && <div className="error banner">Could not start your session: {error}</div>}
       <main>{children}</main>
     </div>

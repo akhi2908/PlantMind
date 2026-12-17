@@ -1,16 +1,31 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useApi } from "@/lib/session";
+import { useApi, useSession } from "@/lib/session";
 import { enc, fmtNum, fmtTime } from "@/lib/format";
+import { alertOverlaps, fromUtcInput, hoursBack, PRESETS, spanHours, trendPath } from "@/lib/trendWindow";
 import type { Alert, DocSummary, Equipment, TrendData } from "@/lib/types";
 import { AlertRow } from "./AlertRow";
 import { TrendChart } from "./TrendChart";
 import { useChat } from "./Chat";
 
-export function Trend({ tagId, hours = 72, markers = [] }: { tagId: string; hours?: number; markers?: { time: string; label: string; kind?: string }[] }) {
-  const resample = hours > 24 * 7 ? 60 : hours > 72 ? 30 : 10;
-  const { data, error } = useApi<TrendData>(`/trend?tag_id=${enc(tagId)}&hours=${hours}&resample_minutes=${resample}`);
+export function Trend({
+  tagId,
+  hours = 72,
+  start = null,
+  end = null,
+  markers = [],
+  height = 120,
+}: {
+  tagId: string;
+  hours?: number;
+  start?: string | null;
+  end?: string | null;
+  markers?: { time: string; label: string; kind?: string; severity?: string; clearedAt?: string | null }[];
+  height?: number;
+}) {
+  const path = start ? trendPath(tagId, { start, end: end ?? undefined }) : trendPath(tagId, { hours });
+  const { data, error } = useApi<TrendData>(path);
   if (!data) return <div className="muted small">{error ?? "…"}</div>;
   return (
     <div className="trend">
@@ -18,7 +33,7 @@ export function Trend({ tagId, hours = 72, markers = [] }: { tagId: string; hour
         <strong>{tagId.split(":")[2]}</strong> {data.description}{" "}
         <span className="muted">· {data.baseline_hint}</span>
       </div>
-      <TrendChart points={data.points} units={data.units} markers={markers} />
+      <TrendChart points={data.points} units={data.units} markers={markers} height={height} />
     </div>
   );
 }
@@ -27,11 +42,48 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
   const { ask } = useChat();
   const values = eq.tags.filter((t) => !["SP", "MODE"].includes(t.role));
   const preset = initialTag && values.some((t) => t.id === initialTag) ? initialTag : null;
+  const { clock } = useSession();
   const [tag, setTag] = useState<string | null>(preset ?? values.find((t) => t.role === "PV" || t.role === "IND")?.id ?? values[0]?.id ?? null);
-  const [hours, setHours] = useState(72);
+  const [hours, setHours] = useState<number | "all">(72);
+  const [custom, setCustom] = useState<{ start: string; end: string } | null>(null);
+  const [draftStart, setDraftStart] = useState("");
+  const [draftEnd, setDraftEnd] = useState("");
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [showAlerts, setShowAlerts] = useState(true);
   const alerts = useApi<{ alerts: Alert[] }>(`/alerts?equipment_id=${enc(eq.id)}&hours=${24 * 14}&limit=20`, [eq.id]);
+  const plotAlerts = useApi<{ alerts: Alert[] }>(`/alerts?equipment_id=${enc(eq.id)}&limit=1000`, [eq.id]);
   const docs = useApi<DocSummary[]>(`/documents?node_id=${enc(eq.id)}`, [eq.id]);
-  const markers = (alerts.data?.alerts ?? []).map((a) => ({ time: a.time, label: a.message, kind: a.kind }));
+  const plantNow = clock?.now ?? null;
+  const range = custom
+    ? custom
+    : plantNow
+      ? { start: hours === "all" ? (clock?.sim_start ?? plantNow) : hoursBack(plantNow, hours), end: plantNow }
+      : null;
+  const windowAlerts = (plotAlerts.data?.alerts ?? []).filter((a) =>
+    range ? alertOverlaps(a.time, a.cleared_at, Date.parse(range.start), Date.parse(range.end)) : false);
+  const onTag = windowAlerts.filter((a) => !tag || a.tags.length === 0 || a.tags.some((t) => t.id === tag));
+  const markers = (showAlerts ? onTag : []).map((a) => ({
+    time: a.time,
+    label: a.message,
+    kind: a.kind,
+    severity: a.severity,
+    clearedAt: a.cleared_at,
+  }));
+  const applyRange = () => {
+    const start = fromUtcInput(draftStart);
+    const end = fromUtcInput(draftEnd);
+    if (!start || !end) {
+      setRangeError("Enter both a start and an end.");
+      return;
+    }
+    if (Date.parse(start) >= Date.parse(end)) {
+      setRangeError("Start has to be before end.");
+      return;
+    }
+    setRangeError(null);
+    setCustom({ start, end });
+    setHours(72);
+  };
   return (
     <section className="card eq-panel">
       <header>
@@ -64,15 +116,35 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
       </table>
       {tag && (
         <>
-          <div className="row small">
-            Window:{" "}
-            {[6, 24, 72, 24 * 7, 24 * 30].map((h) => (
-              <button key={h} className={h === hours ? "primary tiny" : "tiny"} onClick={() => setHours(h)}>
-                {h < 48 ? `${h} h` : `${h / 24} d`}
+          <div className="row small trend-controls">
+            <span>Window</span>
+            {PRESETS.map((p) => (
+              <button key={p.hours} type="button" className={!custom && hours === p.hours ? "primary tiny" : "tiny"}
+                      onClick={() => { setCustom(null); setDraftStart(""); setDraftEnd(""); setRangeError(null); setHours(p.hours); }}>
+                {p.label}
               </button>
             ))}
+            <button type="button" className={!custom && hours === "all" ? "primary tiny" : "tiny"}
+                    onClick={() => { setCustom(null); setDraftStart(""); setDraftEnd(""); setRangeError(null); setHours("all"); }}>
+              All
+            </button>
+            <label>From
+              <input type="datetime-local" value={draftStart} onChange={(e) => setDraftStart(e.target.value)} aria-label="Window start, UTC" />
+            </label>
+            <label>To
+              <input type="datetime-local" value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)} aria-label="Window end, UTC" />
+            </label>
+            <button type="button" className="tiny" onClick={applyRange}>Apply</button>
+            <label className="trend-alerts">
+              <input type="checkbox" checked={showAlerts} onChange={(e) => setShowAlerts(e.target.checked)} />
+              Alerts{range ? ` (${onTag.length})` : ""}
+            </label>
           </div>
-          <Trend tagId={tag} hours={hours} markers={markers} />
+          <div className="muted small">Times are UTC and stop at the plant clock.{range ? ` ${fmtTime(range.start)} – ${fmtTime(range.end)}` : ""}{range && spanHours(range.start, range.end) > 24 * 30 ? " · coarser samples on a long window" : ""}</div>
+          {rangeError && <div className="error small">{rangeError}</div>}
+          {range && (
+            <Trend tagId={tag} start={range.start} end={range.end} markers={markers} height={180} />
+          )}
         </>
       )}
       <h4>Alerts (last 14 days)</h4>

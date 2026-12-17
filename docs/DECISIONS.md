@@ -2,6 +2,16 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-17: Trend window can be the whole history
+
+**Context.** The tag plot offered five presets, from 6 hours to 30 days, always ending at the plant clock. A longer history, or a start and end the operator chooses, had no control. Alerts were thin ticks from a fixed 14-day fetch, so they disappeared on a longer window.
+
+**Decision.** Presets stay. **All** reads from the session's `sim_start` to the plant clock. A custom start and end (UTC) is sent as `start` and `end` on the existing trend route; the reader still drops anything after the clock. `hours` remains the preset path and stays within 60 days. Alerts for that equipment that overlap the window are drawn on the plot as a kind-coloured band (while the alert is open) and a tick. The list under the plot stays the last 14 days.
+
+**Supersedes.** The "6 h to 30 d" limit in "Live-only ops" for this plot only. The clock cap stands.
+
+Selecting an element in the asset tree lists the open cases and work orders on that element and its children. The tree stays the physical hierarchy. A count on a row is only a pointer to that list.
+
 ## 2026-12-16: Attention home and asset hierarchy
 
 **Context.** Live ops removed the tour and the replay controls. The home was still the plant overview: KPIs and equipment tiles, with no ranked Attention and no structured asset browse next to the graph.

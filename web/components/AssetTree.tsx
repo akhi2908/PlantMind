@@ -16,10 +16,12 @@ export function AssetTree({
   roots,
   selectedId,
   onSelect,
+  counts,
 }: {
   roots: HierNode[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  counts?: Map<string, { cases: number; orders: number }>;
 }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Set<string>>(() => {
@@ -79,7 +81,7 @@ export function AssetTree({
       <div className="hier-tree" role="tree" aria-label="Asset hierarchy">
         {shown.length === 0 && <div className="muted small pad">No matching elements.</div>}
         {shown.map((n) => (
-          <Row key={n.id} node={n} depth={0} open={open} force={q.trim().length > 0} selectedId={selectedId} onToggle={toggle} onSelect={onSelect} />
+          <Row key={n.id} node={n} depth={0} open={open} force={q.trim().length > 0} selectedId={selectedId} counts={counts} onToggle={toggle} onSelect={onSelect} />
         ))}
       </div>
     </div>
@@ -92,6 +94,7 @@ function Row({
   open,
   force,
   selectedId,
+  counts,
   onToggle,
   onSelect,
 }: {
@@ -100,14 +103,18 @@ function Row({
   open: Set<string>;
   force: boolean;
   selectedId: string | null;
+  counts?: Map<string, { cases: number; orders: number }>;
   onToggle: (id: string) => void;
   onSelect: (id: string) => void;
 }) {
   const hasKids = node.children.length > 0;
   const expanded = force || open.has(node.id);
+  const code = node.code && node.code !== node.label ? node.code : null;
+  const count = counts?.get(node.id);
+  const tip = [node.label, code, count?.cases ? `${count.cases} open cases` : null, count?.orders ? `${count.orders} open work orders` : null].filter(Boolean).join(" · ");
   return (
     <div role="treeitem" aria-expanded={hasKids ? expanded : undefined} aria-selected={node.id === selectedId}>
-      <div className={`hier-row${node.id === selectedId ? " on" : ""}`} style={{ paddingLeft: 8 + depth * 14 }}>
+      <div className={`hier-row${node.id === selectedId ? " on" : ""}`} style={{ paddingLeft: 6 + depth * 12 }}>
         {hasKids ? (
           <button type="button" className="hier-twist" aria-label={expanded ? "Collapse" : "Expand"} onClick={() => onToggle(node.id)}>
             {expanded ? "▾" : "▸"}
@@ -115,16 +122,22 @@ function Row({
         ) : (
           <span className="hier-twist spacer" />
         )}
-        <button type="button" className="hier-pick" onClick={() => onSelect(node.id)}>
-          {node.status && <span className={`hier-dot status-${node.status}`} title={node.status.replace("_", " ")} />}
-          <span className="hier-level">{LEVEL[node.level]}</span>
-          <span className="hier-label">{node.label}</span>
-          {node.code && node.code !== node.label && <span className="hier-code">{node.code}</span>}
+        <button type="button" className="hier-pick" title={tip} onClick={() => onSelect(node.id)}>
+          <span className="hier-name">
+            {node.status && <span className={`hier-dot status-${node.status}`} title={node.status.replaceAll("_", " ")} />}
+            <span className="hier-label">{node.label}</span>
+          </span>
+          <span className={`hier-meta${node.status ? " indent" : ""}`}>
+            <span className="hier-level">{LEVEL[node.level]}</span>
+            {code && <span className="hier-code">{code}</span>}
+            {count?.cases ? <span className="hier-count">{count.cases} {count.cases === 1 ? "case" : "cases"}</span> : null}
+            {count?.orders ? <span className="hier-count">{count.orders} {count.orders === 1 ? "work order" : "work orders"}</span> : null}
+          </span>
         </button>
       </div>
       {hasKids && expanded &&
         node.children.map((c) => (
-          <Row key={c.id} node={c} depth={depth + 1} open={open} force={force} selectedId={selectedId} onToggle={onToggle} onSelect={onSelect} />
+          <Row key={c.id} node={c} depth={depth + 1} open={open} force={force} selectedId={selectedId} counts={counts} onToggle={onToggle} onSelect={onSelect} />
         ))}
     </div>
   );

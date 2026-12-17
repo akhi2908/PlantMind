@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { applyFocus, buildAttention, kpiOff, layoutSchematic, placeCards, resolveFocus, type AttentionInput } from "./attention";
-import { buildHierarchy, findNode, focusEquipment } from "./hierarchy";
+import { buildHierarchy, caseInScope, findNode, focusEquipment, orderInScope, workScope } from "./hierarchy";
 import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "./types";
 
 const plants: PlantView["plants"] = [
@@ -216,5 +216,15 @@ assert.equal(unitFocus?.has("eq:AA:A-2"), false);
 const narrowed = applyFocus(withCase, unitFocus);
 assert.ok(narrowed.items.some((i) => i.kind === "fault"));
 assert.equal(narrowed.items.some((i) => i.equipmentId === "eq:AA:A-2"), false);
+
+const siteScope = workScope(roots[0]);
+assert.equal(siteScope.plants.has("AA"), true);
+assert.equal(caseInScope({ status: "open", plant: "AA", equipment: [{ id: "eq:AA:A-1" }] }, siteScope), true);
+assert.equal(caseInScope({ status: "closed", plant: "AA", equipment: [{ id: "eq:AA:A-1" }] }, siteScope), false);
+const unitScope = workScope(findNode(roots, "unit:AA:one")!);
+assert.equal(caseInScope({ status: "investigating", plant: "AA", equipment: [{ id: "eq:AA:A-2" }] }, unitScope), false);
+assert.equal(orderInScope({ status: "in_progress", plant: "AA", targets: [{ id: "eq:AA:V-1" }] }, unitScope), true);
+assert.equal(orderInScope({ status: "cancelled", plant: "AA", targets: [{ id: "eq:AA:V-1" }] }, unitScope), false);
+assert.equal(orderInScope({ status: "approved", plant: "AA", targets: [] }, siteScope), true);
 
 console.log("attention checks ok");

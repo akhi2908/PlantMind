@@ -136,13 +136,17 @@ def tags(sid: str, plant: str | None = None, user: User = Depends(current_user))
 
 
 @app.get("/api/sessions/{sid}/trend")
-def trend(sid: str, tag_id: str, hours: float = Query(72, gt=0, le=24 * 60), resample_minutes: int = 10,
+def trend(sid: str, tag_id: str, hours: float = Query(72, gt=0, le=24 * 60),
+          start: datetime | None = None, end: datetime | None = None,
+          resample_minutes: int = Query(10, ge=1, le=24 * 60),
           user: User = Depends(current_user)) -> dict[str, Any]:
+    """Hours counts back from the plant clock. `start` (and optional `end`) is an explicit window, still capped
+    at that clock, and is how the UI asks for the whole history or a chosen range."""
     with connect() as conn:
         ctx = _ctx(conn, sid, user)
         try:
-            out = core.get_tag_history(ctx, TagHistoryInput(tag_id=tag_id, hours_back=hours,
-                                                            resample_minutes=resample_minutes))
+            out = core.get_tag_history(ctx, TagHistoryInput(
+                tag_id=tag_id, hours_back=hours, start=start, end=end, resample_minutes=resample_minutes))
         except core.ToolError as e:
             raise HTTPException(404, str(e))
         return out.model_dump(mode="json")

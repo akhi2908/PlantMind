@@ -1,6 +1,6 @@
 "use client";
 // A small time-series chart (SVG): one line, min/max axis labels, optional vertical markers (e.g. alerts).
-import { fmtDay, fmtNum, fmtTime } from "@/lib/format";
+import { fmtDay, fmtNum, fmtTime, KINDS, type AlertKind } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 
 export type Point = [string, number];
@@ -16,7 +16,7 @@ export function TrendChart({
   points: Point[];
   units?: string;
   height?: number;
-  markers?: { time: string; label: string; kind?: string }[];
+  markers?: { time: string; label: string; kind?: string; severity?: string; clearedAt?: string | null }[];
   target?: number | null;
   bare?: boolean; // sparkline: no axes or labels
 }) {
@@ -54,6 +54,8 @@ export function TrendChart({
   for (let t = start.getTime() + 86400000; t < x1; t += 86400000) days.push(t);
   const step = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor(W / 70))));
   const h = hover !== null ? points[hover] : null;
+  const shown = markers.filter((m) => Date.parse(m.time) <= x1 && (m.clearedAt ? Date.parse(m.clearedAt) : x1) >= x0);
+  const legend = [...new Set(shown.map((m) => m.kind).filter((k): k is AlertKind => !!k && k in KINDS))];
   return (
     <div ref={box}>
     <svg
@@ -89,14 +91,31 @@ export function TrendChart({
         </g>
       ))}
       {target != null && <line x1={pad.l} x2={W - pad.r} y1={sy(target)} y2={sy(target)} className="target" />}
-      {markers
-        .filter((m) => Date.parse(m.time) >= x0 && Date.parse(m.time) <= x1)
-        .map((m, i) => (
-          <line key={i} x1={sx(Date.parse(m.time))} x2={sx(Date.parse(m.time))} y1={pad.t} y2={H - pad.b}
-                className={`marker kindline-${m.kind ?? "fault"}`}>
-            <title>{m.label}</title>
-          </line>
-        ))}
+      {shown.map((m, i) => {
+          const t = Date.parse(m.time);
+          const c = m.clearedAt ? Math.min(Date.parse(m.clearedAt), x1) : t;
+          const x = sx(Math.max(t, x0));
+          const x2 = sx(Math.max(c, t));
+          const kind = m.kind ?? "fault";
+          const tip = [m.label, m.severity].filter(Boolean).join(" · ");
+          return (
+            <g key={`${m.time}-${i}`}>
+              {x2 - x > 1 && (
+                <rect x={x} y={pad.t} width={x2 - x} height={H - pad.t - pad.b} className={`alert-band kindfill-${kind}`}>
+                  <title>{tip}</title>
+                </rect>
+              )}
+              <line x1={sx(t)} x2={sx(t)} y1={pad.t} y2={H - pad.b}
+                    className={`marker kindline-${kind} sev-${m.severity ?? "medium"}`}>
+                <title>{tip}</title>
+              </line>
+              <polygon points={`${sx(t)},${pad.t} ${sx(t) - 4},${pad.t + 7} ${sx(t) + 4},${pad.t + 7}`}
+                       className={`alert-tick kindfill-${kind}`}>
+                <title>{tip}</title>
+              </polygon>
+            </g>
+          );
+        })}
       <path d={d} className="line" />
       {h && !bare && (
         <g>
@@ -107,6 +126,13 @@ export function TrendChart({
         </g>
       )}
     </svg>
+    {!bare && legend.length > 0 && (
+      <div className="trend-legend">
+        {legend.map((k) => (
+          <span key={k}><i className={`kindfill-${k}`} />{KINDS[k].label}</span>
+        ))}
+      </div>
+    )}
     </div>
   );
 }

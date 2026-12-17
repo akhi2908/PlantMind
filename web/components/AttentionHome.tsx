@@ -16,7 +16,7 @@ import {
   type Role,
 } from "@/lib/attention";
 import { fmtNum } from "@/lib/format";
-import { buildHierarchy, findNode, focusEquipment } from "@/lib/hierarchy";
+import { buildHierarchy, findNode, focusEquipment, workBadges } from "@/lib/hierarchy";
 import { useSession } from "@/lib/session";
 import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "@/lib/types";
 
@@ -55,6 +55,7 @@ export function AttentionHome({
   onClearAsset: () => void;
 }) {
   const roots = useMemo(() => buildHierarchy(view), [view]);
+  const counts = useMemo(() => workBadges(roots, cases, workOrders), [roots, cases, workOrders]);
   const selected = findNode(roots, assetId);
   const focusIds = focusEquipment(selected);
   const model = useMemo(
@@ -103,7 +104,7 @@ export function AttentionHome({
     <div className={`home-grid${treeOpen ? "" : " tree-shut"}`}>
       {treeOpen && (
         <aside className="home-tree">
-          <AssetTree roots={roots} selectedId={assetId} onSelect={onSelectAsset} />
+          <AssetTree roots={roots} selectedId={assetId} onSelect={onSelectAsset} counts={counts} />
         </aside>
       )}
       <div className="home-main">
