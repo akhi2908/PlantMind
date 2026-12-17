@@ -7,32 +7,32 @@ assert.equal(parseStoredPin(null), null);
 assert.equal(parseStoredPin(""), null);
 assert.equal(parseStoredPin("{not-json"), null);
 assert.equal(parseStoredPin(JSON.stringify({ id: "", label: "x" })), null);
-assert.equal(parseStoredPin(JSON.stringify({ id: "plant:AMM", label: 1 })), null);
-assert.deepEqual(parseStoredPin(JSON.stringify({ id: "unit:AMM:syn", label: "Synthesis" })), {
-  id: "unit:AMM:syn",
-  label: "Synthesis",
+assert.equal(parseStoredPin(JSON.stringify({ id: "plant:AA", label: 1 })), null);
+assert.deepEqual(parseStoredPin(JSON.stringify({ id: "unit:AA:one", label: "Area one" })), {
+  id: "unit:AA:one",
+  label: "Area one",
 });
 
 const view: PlantView = {
   plant_time: "2026-12-17T18:00:00.000Z",
-  sites: [{ id: "site:GULF", label: "Gulf", location: "TX", plant_ids: ["plant:AMM"] }],
+  sites: [{ id: "site:demo", label: "Demo root", location: "Here", plant_ids: ["plant:AA"] }],
   plants: [
     {
-      id: "plant:AMM",
-      code: "AMM",
-      label: "Ammonia",
+      id: "plant:AA",
+      code: "AA",
+      label: "Line A",
       units: [
         {
-          id: "unit:AMM:syn",
-          label: "Synthesis",
+          id: "unit:AA:one",
+          label: "Area one",
           equipment: [
             {
-              id: "equipment:AMM:R-101",
-              label: "Converter R-101",
-              equipment_class: "reactor",
+              id: "eq:AA:A-1",
+              label: "Box A1",
+              equipment_class: "vessel",
               criticality: "high",
               components: [],
-              tags: [{ id: "tag:AMM:TI-101", tag: "TI-101", description: "T", units: "C", role: "process", series_key: "AMM.TI-101", range_lo: null, range_hi: null, value: 1, quality: null, time: "2026-12-17T18:00:00.000Z" }],
+              tags: [{ id: "tag:AA:T-1", tag: "T-1", description: "T", units: "C", role: "process", series_key: "AA:T-1", range_lo: null, range_hi: null, value: 1, quality: null, time: "2026-12-17T18:00:00.000Z" }],
               alerts: [],
               status: "ok",
             },
@@ -44,7 +44,7 @@ const view: PlantView = {
 };
 
 const roots = buildHierarchy(view);
-const pin: HierarchyPin = { id: "equipment:AMM:R-101", label: "Converter R-101" };
+const pin: HierarchyPin = { id: "eq:AA:A-1", label: "Box A1" };
 
 assert.equal(scopeForPin(roots, null), null);
 assert.equal(scopeForPin([], pin), null);
@@ -52,10 +52,10 @@ assert.equal(scopeForPin(roots, { id: "missing:node", label: "?" }), null);
 
 const scope = scopeForPin(roots, pin);
 assert.ok(scope);
-assert.equal(scope!.ids.has("equipment:AMM:R-101"), true);
-assert.equal(scope!.ids.has("tag:AMM:TI-101"), true);
-const plantScope = scopeForPin(roots, { id: "plant:AMM", label: "Ammonia" });
-assert.ok(plantScope?.plants.has("AMM"));
+assert.equal(scope!.ids.has("eq:AA:A-1"), true);
+assert.equal(scope!.ids.has("tag:AA:T-1"), true);
+const plantScope = scopeForPin(roots, { id: "plant:AA", label: "Line A" });
+assert.ok(plantScope?.plants.has("AA"));
 
 assert.equal(scopeForPin(roots, { id: pin.id, label: "stale label" })!.ids.size, scope!.ids.size);
 
