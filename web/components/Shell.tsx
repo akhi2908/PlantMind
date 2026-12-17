@@ -10,7 +10,6 @@ import { ChatProvider, useChat } from "./Chat";
 import { HierarchyRail } from "./HierarchyRail";
 
 const EXPLORE = [
-  ["/plant", "Plant"],
   ["/graphs", "Explorer"],
   ["/alerts", "Alerts"],
   ["/cases", "Cases"],
