@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useChat } from "@/components/Chat";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Empty, Loading, StatusBadge } from "@/components/ui";
 import { agentCases, agentLabel, pendingByAgent, proposalAgent } from "@/lib/agents";
 import { useAuthState } from "@/lib/auth";
 import { enc, fmtTime } from "@/lib/format";
+import { caseTouchesScope, proposalTouchesScope } from "@/lib/hierarchy";
+import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { useApi, useSession } from "@/lib/session";
 import type { AgentInfo, CaseSummary, Proposal } from "@/lib/types";
 
@@ -42,6 +45,7 @@ export default function AgentsPage() {
   const auth = useAuthState();
   const { me } = useSession();
   const { ask } = useChat();
+  const { scope } = useHierarchyPin();
   const [roster, setRoster] = useState<AgentInfo[] | null>(null);
   const [rosterErr, setRosterErr] = useState<string | null>(null);
   const proposals = useApi<{ proposals: Proposal[] }>("/proposals");
@@ -70,11 +74,20 @@ export default function AgentsPage() {
     };
   }, [auth]);
 
-  const list = proposals.data?.proposals ?? [];
+  const allProposals = proposals.data?.proposals ?? [];
+  // Roster pending chips stay plant-wide; strips / pulse honor hierarchy scope.
+  const list = useMemo(() => {
+    if (!scope) return allProposals;
+    return allProposals.filter((p) => proposalTouchesScope(p, scope));
+  }, [allProposals, scope]);
   const pending = useMemo(() => list.filter((p) => p.status === "pending"), [list]);
   const recent = useMemo(() => list.slice(0, 8), [list]);
-  const byAgent = useMemo(() => pendingByAgent(list), [list]);
-  const opened = useMemo(() => agentCases(cases.data?.cases ?? []).slice(0, 6), [cases.data]);
+  const byAgent = useMemo(() => pendingByAgent(allProposals), [allProposals]);
+  const opened = useMemo(() => {
+    const agentOpened = agentCases(cases.data?.cases ?? []);
+    const scoped = scope ? agentOpened.filter((c) => caseTouchesScope(c, scope)) : agentOpened;
+    return scoped.slice(0, 6);
+  }, [cases.data, scope]);
   const canDecide = !!me?.is_approver;
   const loadedPlant = (proposals.data != null || proposals.error != null) && (cases.data != null || cases.error != null);
 
@@ -83,6 +96,7 @@ export default function AgentsPage() {
 
   return (
     <div className="agents-home">
+      <PinnedFilterBanner />
       <header className="agents-hero">
         <div>
           <h1 className="canvas-title">Agents</h1>

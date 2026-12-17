@@ -125,44 +125,59 @@ function Row({
 }) {
   const hasKids = node.children.length > 0;
   const expanded = force || open.has(node.id);
+  // Keep label and secondary code separate — never concatenate into one string.
   const code = node.code && node.code !== node.label ? node.code : null;
   const count = counts?.get(node.id);
-  const pinned = node.id === pinnedId;
+  const selected = node.id === selectedId;
+  const scoped = node.id === pinnedId;
+  const status = node.status ?? "ok";
   const tip = [
     node.label,
     code,
-    pinned ? "Pinned filter" : null,
+    scoped ? "Scoped filter" : null,
     count?.cases ? `${count.cases} open cases` : null,
     count?.orders ? `${count.orders} open work orders` : null,
   ]
     .filter(Boolean)
     .join(" · ");
+
   return (
-    <div role="treeitem" aria-expanded={hasKids ? expanded : undefined} aria-selected={node.id === selectedId}>
-      <div className={`hier-row${node.id === selectedId ? " on" : ""}${pinned ? " pinned" : ""}`} style={{ paddingLeft: 6 + depth * 12 }}>
+    <div role="treeitem" aria-expanded={hasKids ? expanded : undefined} aria-selected={selected}>
+      <div
+        className={`hier-row${selected ? " on" : ""}${scoped && !selected ? " pinned" : ""}`}
+        style={{ ["--hier-depth" as string]: String(depth) }}
+      >
         {hasKids ? (
           <button type="button" className="hier-twist" aria-label={expanded ? "Collapse" : "Expand"} onClick={() => onToggle(node.id)}>
             {expanded ? "▾" : "▸"}
           </button>
         ) : (
-          <span className="hier-twist spacer" />
+          <span className="hier-twist spacer" aria-hidden />
         )}
         <button type="button" className="hier-pick" title={tip} onClick={() => onSelect(node.id)}>
           <span className="hier-name">
             <HierIcon level={node.level} />
-            {node.status && <span className={`hier-dot status-${node.status}`} title={node.status.replaceAll("_", " ")} />}
+            <span className={`hier-dot status-${status}`} title={status === "ok" ? "ok" : status.replaceAll("_", " ")} />
             <span className="hier-label">{node.label}</span>
-            {pinned && <span className="hier-pin" aria-label="Pinned">Pinned</span>}
           </span>
-          <span className={`hier-meta${node.status ? " has-status" : ""}`}>
+          <span className="hier-meta">
             <span className="hier-level">{LEVEL[node.level]}</span>
-            {code && <span className="hier-code">{code}</span>}
-            {count?.cases ? <span className="hier-count">{count.cases} {count.cases === 1 ? "case" : "cases"}</span> : null}
-            {count?.orders ? <span className="hier-count">{count.orders} {count.orders === 1 ? "work order" : "work orders"}</span> : null}
+            {code ? <span className="hier-code">{code}</span> : null}
+            {count?.cases ? (
+              <span className="hier-count">
+                {count.cases} {count.cases === 1 ? "case" : "cases"}
+              </span>
+            ) : null}
+            {count?.orders ? (
+              <span className="hier-count">
+                {count.orders} {count.orders === 1 ? "work order" : "work orders"}
+              </span>
+            ) : null}
           </span>
         </button>
       </div>
-      {hasKids && expanded &&
+      {hasKids &&
+        expanded &&
         node.children.map((c) => (
           <Row
             key={c.id}

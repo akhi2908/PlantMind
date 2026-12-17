@@ -32,7 +32,7 @@ function Graph() {
         {plants.data?.map((p) => <button key={p.id} className="tiny" onClick={() => select(p.id)}>{p.label}</button>)}
         {pin && (
           <button type="button" className="tiny primary" onClick={() => select(pin.id)}>
-            Pinned · {pin.label}
+            Scoped · {pin.label}
           </button>
         )}
         <span className="sep" /> Depth:

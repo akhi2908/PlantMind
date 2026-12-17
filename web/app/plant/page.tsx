@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo } from "react";
-import { AssetTree } from "@/components/AssetTree";
 import { HierIcon } from "@/components/HierIcon";
 import { EquipmentPanel } from "@/components/EquipmentPanel";
-import { PinToggle, PinnedFilterBanner } from "@/components/PinnedFilter";
+import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { TrendChart } from "@/components/TrendChart";
 import { Loading, StatusBadge } from "@/components/ui";
 import { enc, fmtNum, fmtTime } from "@/lib/format";
 import { kpiOff } from "@/lib/attention";
-import { buildHierarchy, caseInScope, findNode, orderInScope, pathOf, workBadges, workScope, type HierNode } from "@/lib/hierarchy";
+import { buildHierarchy, caseInScope, findNode, orderInScope, pathOf, workScope, type HierNode } from "@/lib/hierarchy";
 import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { useApi } from "@/lib/session";
 import type { CaseSummary, Kpi, PlantView, WorkOrder } from "@/lib/types";
@@ -20,29 +19,25 @@ function PlantExplore() {
   const router = useRouter();
   const params = useSearchParams();
   const asset = params.get("asset");
-  const { pin } = useHierarchyPin();
+  const { pin, setPin } = useHierarchyPin();
   const plant = useApi<PlantView>("/plant");
   const kpis = useApi<{ kpis: Kpi[] }>("/kpis?hours=72");
   const cases = useApi<{ cases: CaseSummary[] }>("/cases");
   const orders = useApi<{ work_orders: WorkOrder[] }>("/work-orders");
   const roots = useMemo(() => (plant.data ? buildHierarchy(plant.data) : []), [plant.data]);
-  const counts = useMemo(
-    () => workBadges(roots, cases.data?.cases ?? [], orders.data?.work_orders ?? []),
-    [roots, cases.data, orders.data],
-  );
+  // Shell rail owns hierarchy; detail follows ?asset=, else global scope, else site root.
   const selected = findNode(roots, asset) ?? findNode(roots, pin?.id) ?? roots[0] ?? null;
   const crumb = pathOf(roots, selected?.id ?? null);
   if (!plant.data) return <Loading error={plant.error} />;
   const select = (id: string) => {
+    const node = findNode(roots, id);
+    if (node) setPin({ id: node.id, label: node.label });
     const next = new URLSearchParams(params.toString());
     next.set("asset", id);
     router.replace(`/plant?${next}`);
   };
   return (
-    <div className="plant-explore">
-      <aside className="home-tree">
-        <AssetTree roots={roots} selectedId={selected?.id ?? null} pinnedId={pin?.id ?? null} onSelect={select} counts={counts} />
-      </aside>
+    <div className="plant-explore plant-detail-only">
       <section className="plant-detail">
         <PinnedFilterBanner />
         {selected && (
@@ -61,7 +56,6 @@ function PlantExplore() {
                 <div className="muted small">{levelName(selected.level)}{selected.code ? ` · ${selected.code}` : ""}</div>
               </div>
               <div className="row">
-                <PinToggle node={selected} />
                 <Link className="btn" href={`/?asset=${enc(selected.id)}`}>Focus canvas</Link>
                 <Link href={`/graphs?asset=${enc(selected.id)}`}>Explorer</Link>
                 <Link href={`/graph?node=${enc(selected.id)}`}>Graph</Link>
