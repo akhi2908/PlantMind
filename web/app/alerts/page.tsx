@@ -7,7 +7,7 @@ import { buildHierarchy, pathOf } from "@/lib/hierarchy";
 import type { Alert, CaseSummary, PlantView, WorkOrder } from "@/lib/types";
 import { AlertDetail } from "@/components/AlertDetail";
 import { AlertRow, type AlertPathStep } from "@/components/AlertRow";
-import { Empty, KindBadge, Loading } from "@/components/ui";
+import { Empty, Loading } from "@/components/ui";
 
 const ALL: AlertKind[] = ["fault", "control_loop", "upstream", "operator", "data_quality"];
 const SEV_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
@@ -19,13 +19,15 @@ function Alerts() {
   const params = useSearchParams();
   const router = useRouter();
   const { clock } = useSession();
-  const kinds = (params.get("kind")?.split(",").filter(Boolean) ?? []) as AlertKind[];
+  // Single kind from the URL (legacy comma lists keep the first value).
+  const kindParam = params.get("kind")?.split(",").filter(Boolean)[0] ?? "";
+  const kind = (ALL.includes(kindParam as AlertKind) ? kindParam : "") as AlertKind | "";
   const plant = params.get("plant") ?? "";
   const status = (params.get("status") as StatusFilter | null) ?? (params.get("active") === "1" ? "open" : "all");
   const sort = (params.get("sort") as SortKey | null) ?? "severity";
   const selectedId = params.get("id");
   const q = new URLSearchParams({ limit: "300" });
-  if (kinds.length) q.set("kind", kinds.join(","));
+  if (kind) q.set("kind", kind);
   if (plant) q.set("plant", plant);
   const alerts = useApi<{ alerts: Alert[]; plant_time?: string }>(`/alerts?${q}`);
   const plantView = useApi<PlantView>("/plant");
@@ -51,10 +53,6 @@ function Alerts() {
     else p.delete(k);
     if (k === "status") p.delete("active");
     router.replace(`/alerts?${p}`);
-  };
-  const toggle = (k: AlertKind) => {
-    const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k];
-    set("kind", next.join(",") || null);
   };
   const select = (id: string) => set("id", id);
 
@@ -197,18 +195,22 @@ function Alerts() {
             </button>
           ))}
         </div>
-        <span className="sep" aria-hidden />
-        {ALL.map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={`chip${kinds.includes(k) ? " on" : ""}`}
-            onClick={() => toggle(k)}
-            title={KINDS[k].help}
+        <label className="small filter-sort">
+          Kind
+          <select
+            value={kind}
+            onChange={(e) => set("kind", e.target.value || null)}
+            aria-label="Kind"
+            title={kind ? KINDS[kind].help : "All alert kinds"}
           >
-            <KindBadge kind={k} />
-          </button>
-        ))}
+            <option value="">All kinds</option>
+            {ALL.map((k) => (
+              <option key={k} value={k} title={KINDS[k].help}>
+                {KINDS[k].label}
+              </option>
+            ))}
+          </select>
+        </label>
         <select value={plant} onChange={(e) => set("plant", e.target.value || null)} aria-label="Plant">
           <option value="">All plants</option>
           {plants.map((p) => (
@@ -235,7 +237,7 @@ function Alerts() {
           {quietOpen ? (
             <>
               <strong>All clear.</strong> No open alerts at this plant time
-              {kinds.length || plant ? " for the current filters" : ""}. Cleared history stays under Cleared / All.
+              {kind || plant ? " for the current filters" : ""}. Cleared history stays under Cleared / All.
             </>
           ) : (
             <>No alerts match these filters at this plant time.</>
