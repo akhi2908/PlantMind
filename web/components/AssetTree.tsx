@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { HierIcon } from "@/components/HierIcon";
 import { filterTree, type HierNode, type Level } from "@/lib/hierarchy";
 
 const LEVEL: Record<Level, string> = {
@@ -124,10 +125,11 @@ function Row({
         )}
         <button type="button" className="hier-pick" title={tip} onClick={() => onSelect(node.id)}>
           <span className="hier-name">
+            <HierIcon level={node.level} />
             {node.status && <span className={`hier-dot status-${node.status}`} title={node.status.replaceAll("_", " ")} />}
             <span className="hier-label">{node.label}</span>
           </span>
-          <span className={`hier-meta${node.status ? " indent" : ""}`}>
+          <span className={`hier-meta${node.status ? " has-status" : ""}`}>
             <span className="hier-level">{LEVEL[node.level]}</span>
             {code && <span className="hier-code">{code}</span>}
             {count?.cases ? <span className="hier-count">{count.cases} {count.cases === 1 ? "case" : "cases"}</span> : null}

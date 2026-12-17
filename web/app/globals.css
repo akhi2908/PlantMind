@@ -287,9 +287,15 @@ table.props td { padding: 0.15rem 0.4rem; border-bottom: 1px solid var(--line); 
 .hier-twist.spacer { display: inline-block; }
 .hier-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; flex: 1; min-width: 0; padding: 6px 10px 7px 2px; white-space: normal; }
 .hier-name { display: flex; align-items: flex-start; gap: 6px; width: 100%; }
+.hier-icon { display: block; flex: none; color: var(--accent); }
+.hier-icon.sm { width: 13px; height: 13px; }
+.hier-icon.md { width: 16px; height: 16px; margin-top: 1px; }
+.hier-icon.lg { width: 20px; height: 20px; }
 .hier-label { white-space: normal; line-height: 1.35; font-weight: 500; }
-.hier-meta { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; line-height: 1.2; }
-.hier-meta.indent { padding-left: 13px; }
+.hier-meta { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; line-height: 1.2; padding-left: 22px; }
+.hier-meta.has-status { padding-left: 35px; }
+.crumb .link { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.crumb .hier-icon { color: var(--muted); }
 .hier-level { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .hier-code { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
 .hier-count { font-size: 0.68rem; font-weight: 600; color: var(--accent); }

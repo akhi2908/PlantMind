@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo } from "react";
 import { AssetTree } from "@/components/AssetTree";
+import { HierIcon } from "@/components/HierIcon";
 import { EquipmentPanel } from "@/components/EquipmentPanel";
 import { TrendChart } from "@/components/TrendChart";
 import { Loading, StatusBadge } from "@/components/ui";
@@ -48,11 +49,11 @@ function PlantExplore() {
                   {crumb.map((n, i) => (
                     <span key={n.id}>
                       {i > 0 && <span className="explore-sep"> / </span>}
-                      <button type="button" className="link" onClick={() => select(n.id)}>{n.label}</button>
+                      <button type="button" className="link" onClick={() => select(n.id)}><HierIcon level={n.level} size="sm" />{n.label}</button>
                     </span>
                   ))}
                 </div>
-                <h1>{selected.label}</h1>
+                <h1><HierIcon level={selected.level} size="lg" />{selected.label}</h1>
                 <div className="muted small">{levelName(selected.level)}{selected.code ? ` · ${selected.code}` : ""}</div>
               </div>
               <div className="row">
@@ -220,6 +221,7 @@ function ChildList({ node, onSelect }: { node: NonNullable<ReturnType<typeof fin
     <div className="hier-children">
       {node.children.map((c) => (
         <button key={c.id} type="button" className={`eq${c.status ? ` status-${c.status}` : ""}`} onClick={() => onSelect(c.id)}>
+          <HierIcon level={c.level} />
           <span className="hier-level">{c.level}</span>
           <span className="eq-label">{c.label}</span>
           {c.code && <span className="eq-id">{c.code}</span>}
