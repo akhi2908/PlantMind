@@ -4,12 +4,21 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { enc, fmtDuration, fmtNum, fmtTime } from "@/lib/format";
 import { findNode, pathOf, type HierNode } from "@/lib/hierarchy";
-import { hoursBack } from "@/lib/trendWindow";
-import { useApi, useSession } from "@/lib/session";
+import { useApi } from "@/lib/session";
 import type { Alert, CaseDetail, CaseSummary, WorkOrder } from "@/lib/types";
 import { Trend } from "./EquipmentPanel";
 import { Confidence, KindBadge, NodeLink, StatusBadge } from "./ui";
 import type { AlertPathStep } from "./AlertRow";
+
+/** Hours back from plant time so the alert sits in-window. Bucketed so the /trend
+ *  query stays stable across live clock polls (an end=now window was cancelling fetches). */
+function trendHoursForAlert(alertTime: string, plantTime: string | null): number {
+  if (!plantTime) return 72;
+  const ageH = (Date.parse(plantTime) - Date.parse(alertTime)) / 3600000;
+  if (Number.isNaN(ageH)) return 72;
+  const raw = Math.min(24 * 14, Math.max(36, ageH + 12));
+  return Math.ceil(raw / 6) * 6;
+}
 
 type Tl = { time: string | null; kind: string; id: string; text: string };
 
@@ -50,6 +59,7 @@ export function AlertDetail({
   workOrders,
   caseSummary,
   roots,
+  plantTime = null,
 }: {
   a: Alert;
   path: AlertPathStep[];
@@ -57,8 +67,8 @@ export function AlertDetail({
   workOrders: WorkOrder[];
   caseSummary: CaseSummary | null;
   roots: HierNode[];
+  plantTime?: string | null;
 }) {
-  const { clock } = useSession();
   const caseDetail = useApi<CaseDetail>(a.case_id ? `/cases/${enc(a.case_id)}` : null, [a.case_id]);
   const eqNode = a.equipment ? findNode(roots, a.equipment.id) : null;
   const eq = eqNode?.equipment ?? null;
@@ -67,16 +77,7 @@ export function AlertDetail({
   const plotTags = tagIds.length ? tagIds : fallbackTags.slice(0, 2);
   const [tag, setTag] = useState<string | null>(plotTags[0] ?? null);
   const activeTag = tag && plotTags.includes(tag) ? tag : plotTags[0] ?? null;
-
-  const plantNow = clock?.now ?? null;
-  const window = useMemo(() => {
-    if (!plantNow) return null;
-    const startMs = Date.parse(a.time) - 6 * 3600000;
-    const endMs = a.cleared_at ? Date.parse(a.cleared_at) + 2 * 3600000 : Date.parse(plantNow);
-    const start = new Date(Math.max(startMs, Date.parse(hoursBack(plantNow, 24 * 14)))).toISOString();
-    const end = new Date(Math.min(endMs, Date.parse(plantNow))).toISOString();
-    return { start, end };
-  }, [a.time, a.cleared_at, plantNow]);
+  const hours = useMemo(() => trendHoursForAlert(a.time, plantTime), [a.time, plantTime]);
 
   const markers = [
     { time: a.time, label: a.message, kind: a.kind, severity: a.severity, clearedAt: a.cleared_at },
@@ -87,7 +88,7 @@ export function AlertDetail({
       ? caseDetail.data.timeline
       : localHistory(a, workOrders);
 
-  const nowMs = plantNow ? Date.parse(plantNow) : null;
+  const nowMs = plantTime ? Date.parse(plantTime) : null;
   const age = ageLabel(a, nowMs);
   const crumb = a.equipment ? pathOf(roots, a.equipment.id) : [];
 
@@ -183,7 +184,7 @@ export function AlertDetail({
 
       <section className="alert-detail-section">
         <h3>Trend</h3>
-        {!activeTag || !window ? (
+        {!activeTag ? (
           <p className="muted small">No fired-on tags to plot for this alert.</p>
         ) : (
           <>
@@ -201,10 +202,8 @@ export function AlertDetail({
                 ))}
               </div>
             )}
-            <div className="muted small">
-              Window around the alert · {fmtTime(window.start)} – {fmtTime(window.end)} UTC
-            </div>
-            <Trend tagId={activeTag} start={window.start} end={window.end} markers={markers} height={160} />
+            <div className="muted small">Last {hours} h at plant time (includes this alert)</div>
+            <Trend key={`${a.id}:${activeTag}:${hours}`} tagId={activeTag} hours={hours} markers={markers} height={160} />
           </>
         )}
       </section>

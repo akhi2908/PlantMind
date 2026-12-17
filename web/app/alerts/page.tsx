@@ -258,12 +258,14 @@ function Alerts() {
           </div>
           {selected ? (
             <AlertDetail
+              key={selected.id}
               a={selected}
               path={pathFor(selected)}
               tagLabels={tagLabels}
               workOrders={relatedOrders(selected)}
               caseSummary={selected.case_id ? (cases.data?.cases.find((c) => c.id === selected.case_id) ?? null) : null}
               roots={roots}
+              plantTime={plantTime}
             />
           ) : (
             <div className="alert-detail empty-detail muted">Select an alert to inspect it.</div>
