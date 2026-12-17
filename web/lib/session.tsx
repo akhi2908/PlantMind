@@ -1,6 +1,7 @@
 "use client";
-// The visitor's session: its id, its clock (live or replay), and an authenticated fetch. Every read goes through
-// /api/sessions/<id>/..., which the API caps at this session's clock.
+// The visitor's session: its id, its clock, and an authenticated fetch. Every read goes through
+// /api/sessions/<id>/..., which the API caps at this session's clock. The UI only uses live sessions; a session
+// found in replay (the API still offers it, for tests) is switched back to live.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuthState } from "./auth";
 
@@ -26,7 +27,6 @@ type Session = {
   error: string | null;
   version: number; // bumps whenever the clock moves enough that views should reload
   api: <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
-  clockAction: (body: Record<string, unknown>) => Promise<ClockState | null>;
   refresh: () => void;
 };
 
@@ -80,6 +80,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [auth],
   );
 
+  const toLive = useCallback(
+    (id: string) =>
+      raw<ClockState>(`/api/sessions/${id}/clock`, { method: "POST", body: JSON.stringify({ action: "live" }) }),
+    [raw],
+  );
+
   // Start or resume this user's session.
   useEffect(() => {
     if (!auth.signedIn) {
@@ -108,6 +114,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           st = await raw<ClockState>("/api/sessions", { method: "POST", body: JSON.stringify({ mode: "live" }) });
           localStorage.setItem(key, st.session_id);
         }
+        if (st.mode !== "live") st = await toLive(st.session_id);
         if (cancelled) return;
         setSid(st.session_id);
         setClock(st);
@@ -121,7 +128,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [auth.signedIn, auth.userKey, raw]);
+  }, [auth.signedIn, auth.userKey, raw, toLive]);
 
   const apply = useCallback((st: ClockState, force = false) => {
     setClock(st);
@@ -137,11 +144,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!sid) return;
     const id = setInterval(async () => {
       try {
-        apply(await raw<ClockState>(`/api/sessions/${sid}/clock`));
+        const st = await raw<ClockState>(`/api/sessions/${sid}/clock`);
+        if (st.mode !== "live") apply(await toLive(sid), true);
+        else apply(st);
       } catch {}
     }, POLL_MS);
     return () => clearInterval(id);
-  }, [sid, raw, apply]);
+  }, [sid, raw, apply, toLive]);
 
   const api = useCallback(
     <T,>(path: string, init?: RequestInit) => {
@@ -151,20 +160,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [sid, raw],
   );
 
-  const clockAction = useCallback(
-    async (body: Record<string, unknown>) => {
-      if (!sid) return null;
-      const st = await raw<ClockState>(`/api/sessions/${sid}/clock`, { method: "POST", body: JSON.stringify(body) });
-      apply(st, true);
-      return st;
-    },
-    [sid, raw, apply],
-  );
-
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
   return (
-    <SessionContext.Provider value={{ sid, me, clock, error, version, api, clockAction, refresh }}>
+    <SessionContext.Provider value={{ sid, me, clock, error, version, api, refresh }}>
       {children}
     </SessionContext.Provider>
   );
@@ -209,7 +208,7 @@ export function useDisplayTime(): Date | null {
   }, []);
   if (!clock) return null;
   const elapsed = Date.now() - base.current.wall;
-  const rate = clock.mode === "live" ? 1 : clock.playing ? clock.speed : 0;
+  const rate = clock.mode === "live" ? 1 : 0;
   const t = Math.min(Date.parse(clock.now) + elapsed * rate, Date.parse(clock.sim_end));
   return new Date(t);
 }
