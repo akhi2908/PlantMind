@@ -290,12 +290,24 @@ table.props td { padding: 0.15rem 0.4rem; border-bottom: 1px solid var(--line); 
 .hier-twist { width: 22px; flex: none; margin-top: 8px; padding: 0; color: var(--muted); }
 .hier-twist.spacer { display: inline-block; }
 .hier-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; flex: 1; min-width: 0; padding: 6px 10px 7px 2px; white-space: normal; }
-.hier-name { display: flex; align-items: flex-start; gap: 6px; width: 100%; }
-.hier-icon { display: block; flex: none; color: var(--accent); }
-.hier-icon.sm { width: 13px; height: 13px; }
-.hier-icon.md { width: 16px; height: 16px; margin-top: 1px; }
-.hier-icon.lg { width: 20px; height: 20px; }
-.hier-label { white-space: normal; line-height: 1.35; font-weight: 500; }
+.hier-name { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.hier-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  color: var(--accent);
+  overflow: visible;
+  vertical-align: middle;
+}
+.hier-icon.sm { width: 14px; height: 14px; max-width: 14px; max-height: 14px; }
+.hier-icon.md { width: 16px; height: 16px; max-width: 16px; max-height: 16px; margin-top: 0; }
+.hier-icon.lg { width: 20px; height: 20px; max-width: 20px; max-height: 20px; }
+.hier-label { white-space: normal; line-height: 1.35; font-weight: 500; min-width: 0; }
 .hier-meta { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; line-height: 1.2; padding-left: 22px; }
 .hier-meta.has-status { padding-left: 35px; }
 .crumb .link { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
@@ -349,7 +361,10 @@ a.btn:hover { text-decoration: none; filter: brightness(1.06); }
 .layer-heatmap { z-index: 2; pointer-events: none; mix-blend-mode: multiply; }
 .layer-graph { z-index: 3; pointer-events: none; }
 .layer-attn { z-index: 5; pointer-events: none; }
-.layer svg { width: 100%; height: 100%; display: block; }
+/* Canvas map SVGs only — never hierarchy tree or trend chart icons */
+.layer-process > svg,
+.layer-heatmap > svg,
+.layer-graph > svg { width: 100%; height: 100%; display: block; }
 .map-divider { stroke: var(--line); stroke-dasharray: 3 4; }
 .map-title { font-family: var(--font-ui); font-size: 13px; font-weight: 600; fill: var(--ink); }
 .map-unit, .map-name { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }

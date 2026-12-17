@@ -9,9 +9,18 @@ const PATHS: Record<Level, string> = {
   tag: "M2 4h6.2L13.2 8 8.2 12H2z",
 };
 
+const PX: Record<"sm" | "md" | "lg", number> = { sm: 14, md: 16, lg: 20 };
+
 export function HierIcon({ level, size = "md" }: { level: Level; size?: "sm" | "md" | "lg" }) {
+  const px = PX[size];
   return (
-    <svg className={`hier-icon ${size}`} viewBox="0 0 16 16" aria-hidden>
+    <svg
+      className={`hier-icon ${size}`}
+      viewBox="0 0 16 16"
+      width={px}
+      height={px}
+      aria-hidden
+    >
       <path d={PATHS[level]} fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
       {level === "tag" && <circle cx="5" cy="8" r="0.7" fill="currentColor" />}
       {level === "equipment" && <circle cx="5.8" cy="8.9" r="1.15" fill="none" stroke="currentColor" strokeWidth="1.35" />}
