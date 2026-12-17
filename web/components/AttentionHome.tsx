@@ -291,12 +291,12 @@ function ProcessLayer({
     <div className={`layer layer-process${hidden ? " is-hidden" : ""}`}>
       <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} role="img" aria-label="Plant schematic">
         <defs>
-          <marker id="flow-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-            <path d="M0,0 L7,3.5 L0,7 Z" fill="var(--map-pipe)" />
+          <marker id="flow-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0,0 L9,4.5 L0,9 Z" fill="#3e5566" />
           </marker>
           <linearGradient id="tankFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f7fafc" />
-            <stop offset="100%" stopColor="#dce5ee" />
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#e7eef4" />
           </linearGradient>
         </defs>
         {schematic.dividers.map((x) => (
@@ -309,7 +309,10 @@ function ProcessLayer({
           <text key={`${t.x}-${t.y}-${t.text}`} className="map-unit" x={t.x} y={t.y}>{clip(t.text, 28)}</text>
         ))}
         {schematic.pipes.map((p, i) => (
-          <path key={i} d={p.d} className={p.inferred ? "pipe inferred" : "pipe"} markerEnd="url(#flow-arrow)" />
+          <g key={i}>
+            <path d={p.d} className="pipe-halo" />
+            <path d={p.d} className={p.inferred ? "pipe inferred" : "pipe"} markerEnd="url(#flow-arrow)" />
+          </g>
         ))}
         {schematic.boxes.map((b) => {
           const dim = !!focusIds && !focusIds.has(b.id);
@@ -323,8 +326,8 @@ function ProcessLayer({
               )}
               {!b.valve && b.w >= 48 && (
                 <>
-                  <text className="map-id" x={b.cx} y={b.cy - 2} textAnchor="middle">{clip(b.localId, 14)}</text>
-                  <text className="map-name" x={b.cx} y={b.cy + 14} textAnchor="middle">{clip(b.label, 18)}</text>
+                  <text className="map-id" x={b.cx} y={b.y + 16} textAnchor="middle">{clip(b.localId, 14)}</text>
+                  <text className="map-name" x={b.cx} y={b.y + b.h - 8} textAnchor="middle">{clip(b.label, 18)}</text>
                 </>
               )}
             </a>
@@ -341,13 +344,13 @@ function HeatLayer({ hidden, blobs }: { hidden: boolean; blobs: ReturnType<typeo
       <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} aria-hidden="true">
         <defs>
           <radialGradient id="heat-crit" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#c62828" stopOpacity="0.72" />
-            <stop offset="45%" stopColor="#ea580c" stopOpacity="0.38" />
+            <stop offset="0%" stopColor="#c62828" stopOpacity="0.5" />
+            <stop offset="45%" stopColor="#ea580c" stopOpacity="0.22" />
             <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="heat-high" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#d97706" stopOpacity="0.58" />
-            <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#d97706" stopOpacity="0.4" />
+            <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.14" />
             <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="heat-med" cx="50%" cy="50%" r="50%">
@@ -394,17 +397,29 @@ function GraphLayer({
   return (
     <div className={`layer layer-graph${hidden ? " is-hidden" : ""}`}>
       <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} aria-hidden="true">
+        <defs>
+          <marker id="graph-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#0b6e66" />
+          </marker>
+        </defs>
         {schematic.pipes.map((p, i) => {
           const dim = !!focusIds && !focusIds.has(p.src) && !focusIds.has(p.dst);
-          return <path key={i} d={p.d} className={`g-edge${p.inferred ? " faint" : ""}${dim ? " dim" : ""}`} />;
+          const cls = `${p.inferred ? " faint" : ""}${dim ? " dim" : ""}`;
+          return (
+            <g key={i}>
+              <path d={p.d} className={`g-edge-halo${cls}`} />
+              <path d={p.d} className={`g-edge${cls}`} markerEnd="url(#graph-arrow)" />
+            </g>
+          );
         })}
         {schematic.boxes.map((b) => {
           const dim = !!focusIds && !focusIds.has(b.id);
           const tone = b.status === "fault" ? "fault" : b.status === "control_loop" || b.status === "upstream" ? "warn" : "";
+          const r = b.valve ? 9 : 13;
           return (
             <g key={b.id} className={dim ? "dim" : undefined}>
-              <circle cx={b.cx} cy={b.cy} r={b.valve ? 7 : 10} className={`g-node ${tone}${b.id === primaryId ? " is-focus" : ""}`} />
-              <text className="g-node-label" x={b.cx} y={b.cy + 3}>{clip(b.localId.replace(/[^A-Za-z0-9]/g, ""), 5)}</text>
+              <circle cx={b.cx} cy={b.cy} r={r} className={`g-node ${tone}${b.id === primaryId ? " is-focus" : ""}`} />
+              <text className="g-node-label" x={b.cx} y={b.cy + 4}>{clip(b.localId, 6)}</text>
             </g>
           );
         })}

@@ -350,22 +350,24 @@ a.btn:hover { text-decoration: none; filter: brightness(1.06); }
 .map-title { font-family: var(--font-ui); font-size: 13px; font-weight: 600; fill: var(--ink); }
 .map-unit, .map-name { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
 .map-id { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--ink); }
-.pipe { stroke: var(--map-pipe); stroke-width: 2.4; fill: none; }
-.pipe.inferred { opacity: 0.75; }
-.map-box { stroke: var(--map-steel-deep); stroke-width: 1.6; }
+.pipe-halo { stroke: #f7fafc; stroke-width: 8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe { stroke: #3e5566; stroke-width: 3.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe.inferred { stroke: #5c7386; stroke-width: 2.8; }
+.map-box { stroke: #3e5566; stroke-width: 2; }
 .map-box.status-fault { stroke: var(--fault); }
 .map-box.status-control_loop { stroke: var(--control_loop); }
 .map-box.status-upstream { stroke: var(--upstream); }
 .map-box.dim, .layer-graph .dim { opacity: 0.28; }
 .map-box.is-focus { stroke: var(--accent); stroke-width: 2.6; }
-.g-edge { stroke: var(--graph-edge); stroke-width: 1.5; fill: none; stroke-dasharray: 4 3; }
-.g-edge.faint { opacity: 0.45; }
-.g-edge.dim { opacity: 0.15; }
-.g-node { fill: var(--panel-raised); stroke: var(--accent); stroke-width: 2; }
+.g-edge-halo { stroke: rgba(247, 250, 252, 0.96); stroke-width: 8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.g-edge { stroke: #0b6e66; stroke-width: 3.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.g-edge.faint { stroke: #0e7490; stroke-width: 2.6; }
+.g-edge.dim, .g-edge-halo.dim { opacity: 0.22; }
+.g-node { fill: #ffffff; stroke: #0b6e66; stroke-width: 2.6; }
 .g-node.warn { stroke: var(--control_loop); }
 .g-node.fault { stroke: var(--fault); }
-.g-node.is-focus { stroke-width: 3; }
-.g-node-label { font-family: var(--font-mono); font-size: 8px; fill: var(--ink); text-anchor: middle; }
+.g-node.is-focus { stroke-width: 3.4; }
+.g-node-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--ink); stroke: #ffffff; stroke-width: 2.5px; paint-order: stroke fill; text-anchor: middle; }
 .heat-key { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: rgba(247, 250, 252, 0.9); border: 1px solid var(--line); border-radius: var(--radius); font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); }
 .swatch { width: 18px; height: 8px; border-radius: 2px; display: inline-block; }
 .swatch.crit { background: #c62828; }
