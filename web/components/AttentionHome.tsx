@@ -398,11 +398,11 @@ function GraphLayer({
     <div className={`layer layer-graph${hidden ? " is-hidden" : ""}`}>
       <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} aria-hidden="true">
         <defs>
-          <marker id="graph-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 Z" fill="#0b6e66" />
+          <marker id="graph-arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0,0 L9,4.5 L0,9 Z" fill="#0b6e66" />
           </marker>
         </defs>
-        {schematic.pipes.map((p, i) => {
+        {schematic.links.map((p, i) => {
           const dim = !!focusIds && !focusIds.has(p.src) && !focusIds.has(p.dst);
           const cls = `${p.inferred ? " faint" : ""}${dim ? " dim" : ""}`;
           return (
@@ -412,10 +412,10 @@ function GraphLayer({
             </g>
           );
         })}
-        {schematic.boxes.map((b) => {
+        {graphNodes(schematic).map((b) => {
           const dim = !!focusIds && !focusIds.has(b.id);
           const tone = b.status === "fault" ? "fault" : b.status === "control_loop" || b.status === "upstream" ? "warn" : "";
-          const r = b.valve ? 9 : 13;
+          const r = b.valve ? 11 : 16;
           return (
             <g key={b.id} className={dim ? "dim" : undefined}>
               <circle cx={b.cx} cy={b.cy} r={r} className={`g-node ${tone}${b.id === primaryId ? " is-focus" : ""}`} />
@@ -426,6 +426,14 @@ function GraphLayer({
       </svg>
     </div>
   );
+}
+
+function graphNodes(schematic: Schematic): Schematic["boxes"] {
+  const used = new Set(schematic.links.flatMap((l) => [l.src, l.dst]));
+  return schematic.boxes.filter((b) => {
+    if (!b.valve || used.has(b.id)) return true;
+    return !schematic.boxes.some((o) => o.unitId === b.unitId && !o.valve);
+  });
 }
 
 function clip(s: string, n: number): string {

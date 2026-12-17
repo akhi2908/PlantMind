@@ -20,7 +20,7 @@ Selecting an element in the asset tree lists the open cases and work orders on t
 - `/` is the Attention canvas: shell, Explore bar, plant pulse, then layers from back to front — process schematic, criticality heatmap, graph nodes on equipment, Attention cards pinned to equipment. The schematic is laid out from the plant hierarchy and `feeds` edges. It is not a certified drawing.
 - One Attention set, weighted by role. Approvers see pending proposals first. Visitors see cases and faults first, and still get one read-only card per pending proposal (it opens Approvals and does not decide). A fault card opens the graph. A quiet plant shows All clear, the pulse, and only softer cards. For a visitor, pending proposals do not block All clear.
 - The previous overview moves to `/plant`. That page is an asset tree over the existing containment (site, plant, unit, equipment, component, tag). Tags are attributes and keep their current values. There is no separate enterprise record; the site is the root. Selecting an element focuses the canvas on that subtree (`/?asset=`) and can open the graph on that node. Equipment selection still opens the trend drill-in. Work orders link "Plot tags" into that same detail.
-- The live clock is an amber chip in the shell and still notes when data lags real time. No tour and no replay controls. The batch writer stays for tests.
+- The live clock is an amber chip in the shell. It shows that plant instant in UTC and in the viewer’s local zone, and still notes when data lags real time. No tour and no replay controls. The batch writer stays for tests.
 
 **Supersedes.** The "No full visual redesign" bullet in "Live-only ops" (below) for the home screen. The live-only rules stand.
 

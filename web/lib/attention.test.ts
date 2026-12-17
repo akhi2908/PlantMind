@@ -193,6 +193,33 @@ const schematic = layoutSchematic(plants, [{ src: "unit:AA:one", dst: "unit:AA:t
 const ids = schematic.boxes.map((b) => b.id).sort();
 assert.deepEqual(ids, ["eq:AA:A-1", "eq:AA:A-2", "eq:AA:V-1"]);
 assert.ok(schematic.pipes.some((p) => !p.inferred));
+assert.equal(schematic.links.filter((l) => !l.inferred).length, 1);
+const link = schematic.links.find((l) => l.src === "eq:AA:A-1" && l.dst === "eq:AA:A-2");
+assert.ok(link);
+const a1 = schematic.boxes.find((b) => b.id === "eq:AA:A-1")!;
+const a2 = schematic.boxes.find((b) => b.id === "eq:AA:A-2")!;
+const nums = link!.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+assert.ok(Math.hypot(nums[0] - a1.cx, nums[1] - a1.cy) < a1.w / 2);
+assert.ok(Math.hypot(nums[nums.length - 2] - a2.cx, nums[nums.length - 1] - a2.cy) < a2.w / 2);
+const lone = layoutSchematic(
+  [
+    {
+      id: "plant:AA", code: "AA", label: "Line A",
+      units: ["one", "two", "three"].map((id) => ({
+        id: `unit:AA:${id}`,
+        label: id,
+        equipment: [{
+          id: `eq:AA:${id}`, label: id, equipment_class: "vessel", criticality: "low",
+          components: [], tags: [], alerts: [], status: "ok" as const,
+        }],
+      })),
+    },
+  ],
+  [{ src: "unit:AA:one", dst: "unit:AA:three" }],
+  new Set(),
+);
+assert.equal(lone.links.some((l) => l.src === "eq:AA:two" || l.dst === "eq:AA:two"), true);
+assert.equal(new Set(lone.links.map((l) => `${l.src}>${l.dst}`)).size, lone.links.length);
 const placed = placeCards(withCase.items, schematic.boxes, schematic.width, schematic.height);
 for (const c of placed) {
   assert.ok(c.top >= 0 && c.top <= 82, `top ${c.top}`);

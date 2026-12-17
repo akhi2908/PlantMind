@@ -67,6 +67,7 @@ export type Schematic = {
   height: number;
   boxes: EqBox[];
   pipes: { d: string; inferred: boolean; src: string; dst: string }[];
+  links: { d: string; inferred: boolean; src: string; dst: string }[];
   titles: { x: number; y: number; text: string }[];
   unitLabels: { x: number; y: number; text: string }[];
   dividers: number[];
@@ -446,7 +447,7 @@ export function layoutSchematic(plants: PlantView["plants"], flows: Flow[], hot:
   const titles: Schematic["titles"] = [];
   const unitLabels: Schematic["unitLabels"] = [];
   const dividers: number[] = [];
-  if (!live.length) return { width, height, boxes, pipes: [], titles, unitLabels, dividers };
+  if (!live.length) return { width, height, boxes, pipes: [], links: [], titles, unitLabels, dividers };
 
   const gap = 28;
   const inner = width - 24;
@@ -466,7 +467,7 @@ export function layoutSchematic(plants: PlantView["plants"], flows: Flow[], hot:
     });
   });
 
-  return { width, height, boxes, pipes: pipesFor(boxes, plants, flows), titles, unitLabels, dividers };
+  return { width, height, boxes, pipes: pipesFor(boxes, plants, flows), links: graphLinks(boxes, plants, flows), titles, unitLabels, dividers };
 }
 
 function placeUnit(
@@ -593,6 +594,97 @@ function pathBetween(a: EqBox, b: EqBox): string {
   if (Math.abs(s.x - t.x) < 14) return `M ${n(s.x)} ${n(s.y)} V ${n(t.y)}`;
   const mid = (s.y + t.y) / 2;
   return `M ${n(s.x)} ${n(s.y)} V ${n(mid)} H ${n(t.x)} V ${n(t.y)}`;
+}
+
+function nodeR(b: EqBox): number {
+  return b.valve ? 11 : 16;
+}
+
+/** Graph edges meet the node discs. Feeds win; a unit with no feed still joins its neighbour so nothing floats. */
+function graphLinks(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): Schematic["links"] {
+  const byId = new Map(boxes.map((b) => [b.id, b]));
+  const unitIds = new Set(boxes.map((b) => b.unitId));
+  const plantIds = new Set(boxes.map((b) => b.plantId));
+  const chosen: { a: EqBox; b: EqBox; inferred: boolean }[] = [];
+  const seen = new Set<string>();
+  const endBox = (id: string, which: "src" | "dst"): EqBox | undefined => {
+    const direct = byId.get(id);
+    if (direct) return direct;
+    const list = unitIds.has(id)
+      ? boxes.filter((b) => b.unitId === id)
+      : plantIds.has(id)
+        ? boxes.filter((b) => b.plantId === id)
+        : [];
+    const row = list.filter((b) => !b.valve);
+    const use = row.length ? row : list;
+    return which === "src" ? use[use.length - 1] : use[0];
+  };
+  const add = (a: EqBox | undefined, b: EqBox | undefined, inferred: boolean) => {
+    if (!a || !b || a.id === b.id) return;
+    const key = `${a.id}>${b.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    chosen.push({ a, b, inferred });
+  };
+  const joined = (left: string, right: string) =>
+    chosen.some((e) => (e.a.unitId === left && e.b.unitId === right) || (e.a.unitId === right && e.b.unitId === left));
+
+  for (const f of flows) add(endBox(f.src, "src"), endBox(f.dst, "dst"), false);
+  for (const p of plants)
+    for (const u of p.units) {
+      const row = boxes.filter((b) => b.unitId === u.id && !b.valve);
+      const use = row.length ? row : boxes.filter((b) => b.unitId === u.id);
+      for (let i = 0; i < use.length - 1; i++) add(use[i], use[i + 1], true);
+    }
+  for (const p of plants) {
+    const units = p.units.filter((u) => boxes.some((b) => b.unitId === u.id));
+    for (let i = 0; i < units.length - 1; i++) {
+      if (joined(units[i].id, units[i + 1].id)) continue;
+      add(endBox(units[i].id, "src"), endBox(units[i + 1].id, "dst"), true);
+    }
+  }
+
+  const into = new Map<string, number[]>();
+  chosen.forEach((e, i) => {
+    const list = into.get(e.b.id) ?? [];
+    list.push(i);
+    into.set(e.b.id, list);
+  });
+  const laneOf = new Map<number, { lane: number; count: number }>();
+  for (const idxs of into.values()) idxs.forEach((i, k) => laneOf.set(i, { lane: k, count: idxs.length }));
+
+  return chosen.map((e, i) => ({
+    d: rimPath(e.a, e.b, laneOf.get(i) ?? { lane: 0, count: 1 }),
+    inferred: e.inferred,
+    src: e.a.id,
+    dst: e.b.id,
+  }));
+}
+
+function rimPath(a: EqBox, b: EqBox, slot: { lane: number; count: number }): string {
+  const ra = nodeR(a);
+  const rb = nodeR(b);
+  const dx = b.cx - a.cx;
+  const dy = b.cy - a.cy;
+  const len = Math.hypot(dx, dy) || 1;
+  const n = (v: number) => (Math.round(v * 10) / 10).toString();
+  const spread = slot.count <= 1 ? 0 : (slot.lane - (slot.count - 1) / 2) * 0.5;
+  const ang = Math.atan2(dy, dx) + spread;
+  const x1 = a.cx + Math.cos(ang) * ra;
+  const y1 = a.cy + Math.sin(ang) * ra;
+  const x2 = b.cx - Math.cos(ang) * rb;
+  const y2 = b.cy - Math.sin(ang) * rb;
+  if (Math.abs(dy) <= 22 || Math.abs(dx) <= 22 || Math.abs(spread) < 0.05) {
+    return `M ${n(x1)} ${n(y1)} L ${n(x2)} ${n(y2)}`;
+  }
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    const mid = (x1 + x2) / 2;
+    if (Math.abs(mid - x1) < 18 || Math.abs(mid - x2) < 18) return `M ${n(x1)} ${n(y1)} L ${n(x2)} ${n(y2)}`;
+    return `M ${n(x1)} ${n(y1)} H ${n(mid)} V ${n(y2)} H ${n(x2)}`;
+  }
+  const mid = (y1 + y2) / 2;
+  if (Math.abs(mid - y1) < 18 || Math.abs(mid - y2) < 18) return `M ${n(x1)} ${n(y1)} L ${n(x2)} ${n(y2)}`;
+  return `M ${n(x1)} ${n(y1)} V ${n(mid)} H ${n(x2)} V ${n(y2)}`;
 }
 
 const CARD_W = 26;

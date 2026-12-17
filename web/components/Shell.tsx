@@ -23,17 +23,34 @@ function onPath(path: string, href: string): boolean {
   return path === href || path.startsWith(`${href}/`);
 }
 
+function zoneClock(d: Date): { time: string; zone: string } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "short",
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { time: `${get("hour")}:${get("minute")}:${get("second")}`, zone: get("timeZoneName") || "local" };
+}
+
 function LiveChip() {
   const { clock } = useSession();
   const shown = useDisplayTime();
   if (!clock || !shown) return <span className="live-chip">Connecting…</span>;
   const lag = (Date.now() - Date.parse(clock.live_time)) / 1000;
   const stale = lag > STALE_S;
-  const title = `${fmtTime(shown, true)}${stale ? ` · data ${fmtDuration(lag)} behind real time` : ""}`;
+  const utc = shown.toISOString().slice(11, 19);
+  const local = zoneClock(shown);
+  const title = `${fmtTime(shown, true)} · ${local.time} ${local.zone}${stale ? ` · data ${fmtDuration(lag)} behind real time` : ""}`;
   return (
-    <span className="live-chip" role="status" title={title} aria-label={`Live plant time ${fmtTime(shown, true)}`}>
+    <span className="live-chip" role="status" title={title} aria-label={`Plant time ${utc} UTC, ${local.time} ${local.zone}`}>
       <span className="live-dot" aria-hidden />
-      <span className="live-time">{shown.toISOString().slice(11, 19)}</span>
+      <span className="live-clocks">
+        <span className="live-clock"><span className="live-time">{utc}</span><span className="live-zone">UTC</span></span>
+        <span className="live-clock"><span className="live-time">{local.time}</span><span className="live-zone">{local.zone}</span></span>
+      </span>
       {stale && <span className="live-stale">behind</span>}
     </span>
   );
