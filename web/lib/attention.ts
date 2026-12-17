@@ -45,6 +45,20 @@ export type AttentionModel = {
 
 export type Flow = { src: string; dst: string };
 
+export type EquipShape = "valve" | "exchanger" | "compressor" | "reactor" | "tank" | "pump" | "vessel" | "box";
+
+export function equipShape(cls: string | null | undefined): EquipShape {
+  const c = (cls ?? "").toLowerCase();
+  if (c.includes("valve")) return "valve";
+  if (c.includes("exchanger")) return "exchanger";
+  if (c.includes("compressor")) return "compressor";
+  if (c.includes("reactor")) return "reactor";
+  if (c.includes("tank")) return "tank";
+  if (c.includes("pump")) return "pump";
+  if (c.includes("vessel")) return "vessel";
+  return "box";
+}
+
 export type EqBox = {
   id: string;
   plantId: string;
@@ -53,6 +67,7 @@ export type EqBox = {
   label: string;
   localId: string;
   status: string;
+  shape: EquipShape;
   valve: boolean;
   x: number;
   y: number;
@@ -500,12 +515,12 @@ function placeUnit(
     x += boxW + gapX;
   }
   if (dots.length) {
-    const dw = 18;
+    const dw = 30;
     const dotsW = dots.length * dw + (dots.length - 1) * 6;
     let dx = x0 + Math.max(8, (plantW - dotsW) / 2);
-    const dy = y + boxH + 6;
+    const dy = y + boxH + 4;
     for (const eq of dots) {
-      pushBox(boxes, p, u.id, eq, true, dx, dy, 16, 16);
+      pushBox(boxes, p, u.id, eq, true, dx, dy, 26, 14);
       dx += dw + 6;
     }
   }
@@ -520,6 +535,7 @@ function pushBox(boxes: EqBox[], p: Plant, unitId: string, eq: Eq, valve: boolea
     label: eq.label,
     localId: localId(eq.id),
     status: eq.status,
+    shape: valve ? "valve" : equipShape(eq.equipment_class),
     valve,
     x,
     y,
@@ -530,82 +546,13 @@ function pushBox(boxes: EqBox[], p: Plant, unitId: string, eq: Eq, valve: boolea
   });
 }
 
-function pipesFor(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): Schematic["pipes"] {
+type Pair = { a: EqBox; b: EqBox; inferred: boolean };
+
+function linkPairs(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): Pair[] {
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const unitIds = new Set(boxes.map((b) => b.unitId));
   const plantIds = new Set(boxes.map((b) => b.plantId));
-  const pipes: Schematic["pipes"] = [];
-  const seen = new Set<string>();
-  const add = (a: EqBox | undefined, b: EqBox | undefined, inferred: boolean) => {
-    if (!a || !b || a.id === b.id) return;
-    const key = `${a.id}>${b.id}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    pipes.push({ d: pathBetween(a, b), inferred, src: a.id, dst: b.id });
-  };
-  const endBox = (id: string, which: "src" | "dst"): EqBox | undefined => {
-    const direct = byId.get(id);
-    if (direct) return direct;
-    const list = unitIds.has(id)
-      ? boxes.filter((b) => b.unitId === id)
-      : plantIds.has(id)
-        ? boxes.filter((b) => b.plantId === id)
-        : [];
-    const row = list.filter((b) => !b.valve);
-    const use = row.length ? row : list;
-    return which === "src" ? use[use.length - 1] : use[0];
-  };
-
-  for (const f of flows) add(endBox(f.src, "src"), endBox(f.dst, "dst"), false);
-
-  for (const p of plants)
-    for (const u of p.units) {
-      const row = boxes.filter((b) => b.unitId === u.id && !b.valve);
-      const use = row.length ? row : boxes.filter((b) => b.unitId === u.id);
-      for (let i = 0; i < use.length - 1; i++) add(use[i], use[i + 1], true);
-    }
-
-  const linked = new Set<string>();
-  for (const f of flows) if (unitIds.has(f.src) || unitIds.has(f.dst) || plantIds.has(f.src) || plantIds.has(f.dst)) {
-    linked.add(f.src);
-    linked.add(f.dst);
-  }
-  for (const p of plants) {
-    const units = p.units.filter((u) => boxes.some((b) => b.unitId === u.id));
-    const touched = units.some((u) => linked.has(u.id)) || linked.has(p.id);
-    if (touched) continue;
-    for (let i = 0; i < units.length - 1; i++) add(endBox(units[i].id, "src"), endBox(units[i + 1].id, "dst"), true);
-  }
-  return pipes;
-}
-
-function boundary(from: EqBox, to: EqBox): { x: number; y: number } {
-  const dx = to.cx - from.cx;
-  const dy = to.cy - from.cy;
-  if (Math.abs(dx) >= Math.abs(dy)) return { x: from.cx + Math.sign(dx || 1) * (from.w / 2), y: from.cy };
-  return { x: from.cx, y: from.cy + Math.sign(dy || 1) * (from.h / 2) };
-}
-
-function pathBetween(a: EqBox, b: EqBox): string {
-  const s = boundary(a, b);
-  const t = boundary(b, a);
-  const n = (v: number) => (Math.round(v * 10) / 10).toString();
-  if (Math.abs(s.y - t.y) < 14) return `M ${n(s.x)} ${n(s.y)} H ${n(t.x)}`;
-  if (Math.abs(s.x - t.x) < 14) return `M ${n(s.x)} ${n(s.y)} V ${n(t.y)}`;
-  const mid = (s.y + t.y) / 2;
-  return `M ${n(s.x)} ${n(s.y)} V ${n(mid)} H ${n(t.x)} V ${n(t.y)}`;
-}
-
-function nodeR(b: EqBox): number {
-  return b.valve ? 11 : 16;
-}
-
-/** Graph edges meet the node discs. Feeds win; a unit with no feed still joins its neighbour so nothing floats. */
-function graphLinks(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): Schematic["links"] {
-  const byId = new Map(boxes.map((b) => [b.id, b]));
-  const unitIds = new Set(boxes.map((b) => b.unitId));
-  const plantIds = new Set(boxes.map((b) => b.plantId));
-  const chosen: { a: EqBox; b: EqBox; inferred: boolean }[] = [];
+  const chosen: Pair[] = [];
   const seen = new Set<string>();
   const endBox = (id: string, which: "src" | "dst"): EqBox | undefined => {
     const direct = byId.get(id);
@@ -643,7 +590,119 @@ function graphLinks(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]):
       add(endBox(units[i].id, "src"), endBox(units[i + 1].id, "dst"), true);
     }
   }
+  return chosen;
+}
 
+function outLanes(pairs: Pair[]): number[] {
+  const groups = new Map<string, number[]>();
+  pairs.forEach((e, i) => {
+    const list = groups.get(e.a.id) ?? [];
+    list.push(i);
+    groups.set(e.a.id, list);
+  });
+  const lane = pairs.map(() => 0);
+  for (const idxs of groups.values()) idxs.forEach((i, k) => { lane[i] = k - (idxs.length - 1) / 2; });
+  return lane;
+}
+
+function pipesFor(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): Schematic["pipes"] {
+  const pairs = linkPairs(boxes, plants, flows);
+  const lane = outLanes(pairs);
+  return pairs.map((e, i) => ({
+    d: edgePath(e.a, e.b, lane[i]),
+    inferred: e.inferred,
+    src: e.a.id,
+    dst: e.b.id,
+  }));
+}
+
+export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: number } {
+  const { x, y, w, h, cx, cy, shape } = b;
+  if (shape === "exchanger") return { x: x + 4, y: y + 12, w: w - 8, h: h - 22 };
+  if (shape === "reactor") {
+    const rw = 28;
+    return { x: cx - rw / 2, y: y + 2, w: rw, h: Math.max(24, h - 4) };
+  }
+  if (shape === "compressor") {
+    const r = Math.min(18, Math.min(w, h) * 0.28);
+    const left = cx - 8 - r;
+    const right = x + w - 10;
+    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
+  }
+  if (shape === "tank") {
+    const th = Math.min(24, h * 0.36);
+    return { x: x + 8, y: cy - th / 2, w: w - 16, h: th };
+  }
+  if (shape === "pump") {
+    const r = Math.min(14, Math.min(w, h) * 0.22);
+    const left = cx - 10 - r;
+    const right = x + w - 12;
+    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
+  }
+  if (shape === "vessel") {
+    const rw = 36;
+    return { x: cx - rw / 2, y: y + 4, w: rw, h: Math.max(24, h - 8) };
+  }
+  return { x, y, w, h };
+}
+
+export function graphNode(b: EqBox): { x: number; y: number; r: number } {
+  const o = shapeBounds(b);
+  const r = b.valve ? 6 : 7;
+  if (b.shape === "compressor" || b.shape === "pump") {
+    const body = o.h / 2;
+    return { x: o.x + body, y: o.y + body, r };
+  }
+  return { x: o.x + o.w / 2, y: o.y + o.h / 2, r };
+}
+
+function boundary(from: EqBox, to: EqBox): { x: number; y: number } {
+  const o = shapeBounds(from);
+  const t = shapeBounds(to);
+  const tx = t.x + t.w / 2;
+  const ty = t.y + t.h / 2;
+  if (from.shape === "compressor" || from.shape === "pump") {
+    const r = o.h / 2;
+    const cx = o.x + r;
+    const cy = o.y + r;
+    const dx = tx - cx;
+    const dy = ty - cy;
+    if (dx > r && Math.abs(dx) >= Math.abs(dy)) return { x: o.x + o.w, y: cy };
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: cx + (dx / len) * r, y: cy + (dy / len) * r };
+  }
+  const ocx = o.x + o.w / 2;
+  const ocy = o.y + o.h / 2;
+  const dx = tx - ocx;
+  const dy = ty - ocy;
+  if (Math.abs(dx) >= Math.abs(dy)) return { x: ocx + Math.sign(dx || 1) * (o.w / 2), y: ocy };
+  return { x: ocx, y: ocy + Math.sign(dy || 1) * (o.h / 2) };
+}
+
+function edgePath(a: EqBox, b: EqBox, lane: number): string {
+  const s = boundary(a, b);
+  const t = boundary(b, a);
+  const ao = shapeBounds(a);
+  const leaveVert = Math.abs(s.y - ao.y) < 1.5 || Math.abs(s.y - (ao.y + ao.h)) < 1.5;
+  const n = (v: number) => (Math.round(v * 10) / 10).toString();
+  const shift = lane * 18;
+  if (!leaveVert && Math.abs(s.y - t.y) < 8) return `M ${n(s.x)} ${n(s.y)} H ${n(t.x)}`;
+  if (leaveVert && Math.abs(s.x - t.x) < 8) return `M ${n(s.x)} ${n(s.y)} V ${n(t.y)}`;
+  if (leaveVert) {
+    const mid = (s.y + t.y) / 2 + shift;
+    return `M ${n(s.x)} ${n(s.y)} V ${n(mid)} H ${n(t.x)} V ${n(t.y)}`;
+  }
+  const mid = (s.x + t.x) / 2 + shift;
+  return `M ${n(s.x)} ${n(s.y)} H ${n(mid)} V ${n(t.y)} H ${n(t.x)}`;
+}
+
+function nodeR(b: EqBox): number {
+  return graphNode(b).r;
+}
+
+/** Graph edges meet the node discs. Feeds win; a unit with no feed still joins its neighbour so nothing floats. */
+function graphLinks(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): Schematic["links"] {
+  const chosen = linkPairs(boxes, plants, flows);
   const into = new Map<string, number[]>();
   chosen.forEach((e, i) => {
     const list = into.get(e.b.id) ?? [];
@@ -664,16 +723,17 @@ function graphLinks(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]):
 function rimPath(a: EqBox, b: EqBox, slot: { lane: number; count: number }): string {
   const ra = nodeR(a);
   const rb = nodeR(b);
-  const dx = b.cx - a.cx;
-  const dy = b.cy - a.cy;
-  const len = Math.hypot(dx, dy) || 1;
+  const pa = graphNode(a);
+  const pb = graphNode(b);
+  const dx = pb.x - pa.x;
+  const dy = pb.y - pa.y;
   const n = (v: number) => (Math.round(v * 10) / 10).toString();
   const spread = slot.count <= 1 ? 0 : (slot.lane - (slot.count - 1) / 2) * 0.5;
   const ang = Math.atan2(dy, dx) + spread;
-  const x1 = a.cx + Math.cos(ang) * ra;
-  const y1 = a.cy + Math.sin(ang) * ra;
-  const x2 = b.cx - Math.cos(ang) * rb;
-  const y2 = b.cy - Math.sin(ang) * rb;
+  const x1 = pa.x + Math.cos(ang) * ra;
+  const y1 = pa.y + Math.sin(ang) * ra;
+  const x2 = pb.x - Math.cos(ang) * rb;
+  const y2 = pb.y - Math.sin(ang) * rb;
   if (Math.abs(dy) <= 22 || Math.abs(dx) <= 22 || Math.abs(spread) < 0.05) {
     return `M ${n(x1)} ${n(y1)} L ${n(x2)} ${n(y2)}`;
   }

@@ -354,20 +354,21 @@ a.btn:hover { text-decoration: none; filter: brightness(1.06); }
 .map-title { font-family: var(--font-ui); font-size: 13px; font-weight: 600; fill: var(--ink); }
 .map-unit, .map-name { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
 .map-id { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--ink); }
-.pipe-halo { stroke: #f7fafc; stroke-width: 8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.pipe { stroke: #3e5566; stroke-width: 3.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.pipe.inferred { stroke: #5c7386; stroke-width: 2.8; }
-.map-box { stroke: #3e5566; stroke-width: 2; }
+.pipe-halo { stroke: rgba(247, 250, 252, 0.9); stroke-width: 3.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe { stroke: #3e5566; stroke-width: 1.85; opacity: 0.95; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pipe.inferred { stroke: #5c7386; stroke-width: 1.5; opacity: 0.8; }
+.eq-line { stroke: #5c7386; stroke-width: 1.1; fill: none; stroke-linecap: round; }
+.map-box { stroke: #3e5566; stroke-width: 1.6; }
 .map-box.status-fault { stroke: var(--fault); }
 .map-box.status-control_loop { stroke: var(--control_loop); }
 .map-box.status-upstream { stroke: var(--upstream); }
-.map-box.dim, .layer-graph .dim { opacity: 0.28; }
+.map-box.dim, .layer-process .dim, .layer-graph .dim { opacity: 0.28; }
 .map-box.is-focus { stroke: var(--accent); stroke-width: 2.6; }
-.g-edge-halo { stroke: rgba(247, 250, 252, 0.96); stroke-width: 8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.g-edge { stroke: #0b6e66; stroke-width: 3.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.g-edge.faint { stroke: #0e7490; stroke-width: 2.6; }
+.g-edge-halo { stroke: rgba(255, 255, 255, 0.35); stroke-width: 4.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.g-edge { stroke: #0b6e66; stroke-width: 2.6; opacity: 1; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.g-edge.faint { stroke: #0e7490; stroke-width: 1.7; opacity: 0.62; }
 .g-edge.dim, .g-edge-halo.dim { opacity: 0.22; }
-.g-node { fill: #ffffff; stroke: #0b6e66; stroke-width: 2.6; }
+.g-node { fill: rgba(255, 255, 255, 0.82); stroke: #0b6e66; stroke-width: 1.5; }
 .g-node.warn { stroke: var(--control_loop); }
 .g-node.fault { stroke: var(--fault); }
 .g-node.is-focus { stroke-width: 3.4; }

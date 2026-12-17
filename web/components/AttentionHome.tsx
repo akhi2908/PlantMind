@@ -8,10 +8,12 @@ import {
   STAGE_W,
   applyFocus,
   buildAttention,
+  graphNode,
   heatBlobs,
   kpiOff,
   layoutSchematic,
   placeCards,
+  shapeBounds,
   type Flow,
   type Role,
 } from "@/lib/attention";
@@ -148,7 +150,7 @@ export function AttentionHome({
           <div className="canvas-map" style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}>
             <ProcessLayer hidden={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
             <HeatLayer hidden={!layers.heatmap} blobs={blobs} />
-            <GraphLayer hidden={!layers.graph} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
+            <GraphLayer hidden={!layers.graph} names={!layers.process} schematic={schematic} focusIds={focusIds} primaryId={primaryOf(selected)} />
           </div>
           <div className={`layer layer-attn${layers.attention ? "" : " is-hidden"}`}>
             {quiet && cards.length === 0 && <div className="all-clear-banner">All clear</div>}
@@ -276,6 +278,53 @@ function boxClass(status: string, dim: boolean, primary: boolean): string {
   return `map-box status-${status}${dim ? " dim" : ""}${primary ? " is-focus" : ""}`;
 }
 
+function EquipShape({ b, cls }: { b: Schematic["boxes"][number]; cls: string }) {
+  const fill = "url(#tankFill)";
+  const o = shapeBounds(b);
+  if (b.shape === "valve") {
+    const inset = Math.max(1.5, Math.min(o.w, o.h) * 0.1);
+    const half = Math.max(3.5, Math.min(o.w, o.h) * 0.36);
+    const cx = o.x + o.w / 2;
+    const cy = o.y + o.h / 2;
+    return (
+      <path
+        className={cls}
+        fill={fill}
+        d={`M ${o.x + inset} ${cy - half} L ${cx} ${cy} L ${o.x + inset} ${cy + half} Z M ${o.x + o.w - inset} ${cy - half} L ${cx} ${cy} L ${o.x + o.w - inset} ${cy + half} Z`}
+      />
+    );
+  }
+  if (b.shape === "exchanger") {
+    const tubes = [0.3, 0.5, 0.7].map((t) => `M ${o.x + 8} ${o.y + o.h * t} H ${o.x + o.w - 8}`).join(" ");
+    return (
+      <g>
+        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={o.h / 2} className={cls} fill={fill} />
+        <path d={tubes} className="eq-line" />
+      </g>
+    );
+  }
+  if (b.shape === "compressor" || b.shape === "pump") {
+    const r = o.h / 2;
+    const ccx = o.x + r;
+    const ccy = o.y + r;
+    const nose = `M ${ccx + r * 0.2} ${ccy - (b.shape === "pump" ? 5 : 7)} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.2} ${ccy + (b.shape === "pump" ? 5 : 7)} Z`;
+    return (
+      <g>
+        <circle cx={ccx} cy={ccy} r={r} className={cls} fill={fill} />
+        <path d={nose} className={cls} fill={fill} />
+      </g>
+    );
+  }
+  if (b.shape === "reactor" || b.shape === "tank") {
+    const rx = b.shape === "reactor" ? Math.min(o.w / 2, 12) : o.h / 2;
+    return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={rx} className={cls} fill={fill} />;
+  }
+  if (b.shape === "vessel") {
+    return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={8} className={cls} fill={fill} />;
+  }
+  return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={5} className={cls} fill={fill} />;
+}
+
 function ProcessLayer({
   hidden,
   schematic,
@@ -291,8 +340,8 @@ function ProcessLayer({
     <div className={`layer layer-process${hidden ? " is-hidden" : ""}`}>
       <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} role="img" aria-label="Plant schematic">
         <defs>
-          <marker id="flow-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
-            <path d="M0,0 L9,4.5 L0,9 Z" fill="#3e5566" />
+          <marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0.6 L7.2,4 L0,7.4 Z" fill="#3e5566" />
           </marker>
           <linearGradient id="tankFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#ffffff" />
@@ -319,16 +368,17 @@ function ProcessLayer({
           const primary = b.id === primaryId;
           return (
             <a key={b.id} href={`/plant?asset=${encodeURIComponent(b.id)}`}>
-              {b.valve ? (
-                <circle cx={b.cx} cy={b.cy} r={Math.max(6, Math.min(b.w, b.h) / 2)} className={boxClass(b.status, dim, primary)} fill="url(#tankFill)" />
-              ) : (
-                <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={5} className={boxClass(b.status, dim, primary)} fill="url(#tankFill)" />
-              )}
-              {!b.valve && b.w >= 48 && (
+              <g className={dim ? "dim" : undefined}>
+                <EquipShape b={b} cls={boxClass(b.status, false, primary)} />
+              </g>
+              {!b.valve && b.w >= 48 && b.shape !== "reactor" && b.shape !== "vessel" && (
                 <>
-                  <text className="map-id" x={b.cx} y={b.y + 16} textAnchor="middle">{clip(b.localId, 14)}</text>
-                  <text className="map-name" x={b.cx} y={b.y + b.h - 8} textAnchor="middle">{clip(b.label, 18)}</text>
+                  <text className="map-id" x={b.cx} y={b.shape === "compressor" || b.shape === "pump" ? b.y + 11 : b.y + 16} textAnchor="middle">{clip(b.localId, 14)}</text>
+                  <text className="map-name" x={b.cx} y={b.y + b.h - 4} textAnchor="middle">{clip(b.label, 18)}</text>
                 </>
+              )}
+              {(b.shape === "reactor" || b.shape === "vessel") && (
+                <text className="map-id" x={shapeBounds(b).x + shapeBounds(b).w + 6} y={b.cy + 4} textAnchor="start">{clip(b.localId, 14)}</text>
               )}
             </a>
           );
@@ -385,11 +435,13 @@ function HeatLayer({ hidden, blobs }: { hidden: boolean; blobs: ReturnType<typeo
 
 function GraphLayer({
   hidden,
+  names,
   schematic,
   focusIds,
   primaryId,
 }: {
   hidden: boolean;
+  names: boolean;
   schematic: Schematic;
   focusIds: Set<string> | null;
   primaryId: string | null;
@@ -398,8 +450,8 @@ function GraphLayer({
     <div className={`layer layer-graph${hidden ? " is-hidden" : ""}`}>
       <svg viewBox={`0 0 ${schematic.width} ${schematic.height}`} aria-hidden="true">
         <defs>
-          <marker id="graph-arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
-            <path d="M0,0 L9,4.5 L0,9 Z" fill="#0b6e66" />
+          <marker id="graph-arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0.6 L7.2,4 L0,7.4 Z" fill="#0b6e66" />
           </marker>
         </defs>
         {schematic.links.map((p, i) => {
@@ -415,11 +467,11 @@ function GraphLayer({
         {graphNodes(schematic).map((b) => {
           const dim = !!focusIds && !focusIds.has(b.id);
           const tone = b.status === "fault" ? "fault" : b.status === "control_loop" || b.status === "upstream" ? "warn" : "";
-          const r = b.valve ? 11 : 16;
+          const node = graphNode(b);
           return (
             <g key={b.id} className={dim ? "dim" : undefined}>
-              <circle cx={b.cx} cy={b.cy} r={r} className={`g-node ${tone}${b.id === primaryId ? " is-focus" : ""}`} />
-              <text className="g-node-label" x={b.cx} y={b.cy + 4}>{clip(b.localId, 6)}</text>
+              <circle cx={node.x} cy={node.y} r={node.r} className={`g-node ${tone}${b.id === primaryId ? " is-focus" : ""}`} />
+              {names && <text className="g-node-label" x={node.x} y={node.y + node.r + 11}>{clip(b.localId, 8)}</text>}
             </g>
           );
         })}

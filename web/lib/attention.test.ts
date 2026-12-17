@@ -1,5 +1,34 @@
 import assert from "node:assert/strict";
-import { applyFocus, buildAttention, kpiOff, layoutSchematic, placeCards, resolveFocus, type AttentionInput } from "./attention";
+
+function pathEnds(d: string): [{ x: number; y: number }, { x: number; y: number }] {
+  const tokens = d.match(/[MLHV]|-?\d+(?:\.\d+)?/g) ?? [];
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  let first = true;
+  for (let i = 0; i < tokens.length;) {
+    const t = tokens[i];
+    if (t === "M" || t === "L") {
+      x = Number(tokens[i + 1]);
+      y = Number(tokens[i + 2]);
+      i += 3;
+    } else if (t === "H") {
+      x = Number(tokens[i + 1]);
+      i += 2;
+    } else if (t === "V") {
+      y = Number(tokens[i + 1]);
+      i += 2;
+    } else i += 1;
+    if (first) {
+      sx = x;
+      sy = y;
+      first = false;
+    }
+  }
+  return [{ x: sx, y: sy }, { x, y }];
+}
+import { applyFocus, buildAttention, kpiOff, layoutSchematic, placeCards, resolveFocus, shapeBounds, type AttentionInput } from "./attention";
 import { buildHierarchy, caseInScope, findNode, focusEquipment, orderInScope, workScope } from "./hierarchy";
 import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "./types";
 
@@ -201,6 +230,15 @@ const a2 = schematic.boxes.find((b) => b.id === "eq:AA:A-2")!;
 const nums = link!.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
 assert.ok(Math.hypot(nums[0] - a1.cx, nums[1] - a1.cy) < a1.w / 2);
 assert.ok(Math.hypot(nums[nums.length - 2] - a2.cx, nums[nums.length - 1] - a2.cy) < a2.w / 2);
+const pipe = schematic.pipes.find((p) => p.src === "eq:AA:A-1" && p.dst === "eq:AA:A-2");
+assert.ok(pipe);
+const ends = pathEnds(pipe!.d);
+const near = (box: typeof a1, x: number, y: number) => {
+  const o = shapeBounds(box);
+  return x >= o.x - 1.5 && x <= o.x + o.w + 1.5 && y >= o.y - 1.5 && y <= o.y + o.h + 1.5;
+};
+assert.ok(near(a1, ends[0].x, ends[0].y), pipe!.d);
+assert.ok(near(a2, ends[1].x, ends[1].y), pipe!.d);
 const lone = layoutSchematic(
   [
     {
@@ -219,7 +257,47 @@ const lone = layoutSchematic(
   new Set(),
 );
 assert.equal(lone.links.some((l) => l.src === "eq:AA:two" || l.dst === "eq:AA:two"), true);
+assert.equal(lone.pipes.some((p) => p.src === "eq:AA:two" || p.dst === "eq:AA:two"), true);
 assert.equal(new Set(lone.links.map((l) => `${l.src}>${l.dst}`)).size, lone.links.length);
+assert.equal(new Set(lone.pipes.map((p) => `${p.src}>${p.dst}`)).size, lone.pipes.length);
+assert.equal(schematic.boxes.find((b) => b.id === "eq:AA:A-1")?.shape, "vessel");
+assert.equal(schematic.boxes.find((b) => b.id === "eq:AA:V-1")?.shape, "valve");
+const shaped = layoutSchematic(
+  [
+    {
+      id: "plant:AA", code: "AA", label: "Line A",
+      units: [{
+        id: "unit:AA:one",
+        label: "one",
+        equipment: [
+          ["E-1", "heat_exchanger"],
+          ["K-1", "compressor"],
+          ["R-1", "reactor"],
+          ["T-1", "storage_tank"],
+          ["P-1", "pump"],
+        ].map(([id, equipment_class]) => ({
+          id: `eq:AA:${id}`,
+          label: id,
+          equipment_class,
+          criticality: "low" as const,
+          components: [],
+          tags: [],
+          alerts: [],
+          status: "ok" as const,
+        })),
+      }],
+    },
+  ],
+  [],
+  new Set(),
+);
+const shapeOf = (id: string) => shaped.boxes.find((b) => b.id === `eq:AA:${id}`)?.shape;
+assert.equal(shapeOf("E-1"), "exchanger");
+assert.equal(shapeOf("K-1"), "compressor");
+assert.equal(shapeOf("R-1"), "reactor");
+assert.equal(shapeOf("T-1"), "tank");
+assert.equal(shapeOf("P-1"), "pump");
+assert.equal(shaped.pipes.length >= 4, true);
 const placed = placeCards(withCase.items, schematic.boxes, schematic.width, schematic.height);
 for (const c of placed) {
   assert.ok(c.top >= 0 && c.top <= 82, `top ${c.top}`);

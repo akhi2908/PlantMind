@@ -2,6 +2,12 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-17: Process symbols and connectors
+
+**Context.** The Attention process layer drew every major as the same rounded block. A unit-to-unit pipe was skipped once any feed touched the plant, so a lone vessel at either end of a line floated. Arrows scaled with the stroke and dwarfed the equipment. With the graph on, the two strokes were a similar weight and blended.
+
+**Decision.** The process layer picks a line symbol from the equipment class: exchanger, compressor, reactor, tank, pump, vessel, valve, or a plain block. Pipes follow feeds, then equipment order inside a unit, then a link between neighbouring units that no feed already joins. Each pipe meets the symbol and ends in a fixed-size arrow. The graph uses the same pairs as a heavier teal stroke with a small disc on the symbol, so the two layers stay distinct. It is still a layout from the hierarchy and feeds, not a certified drawing.
+
 ## 2026-12-17: Trend window can be the whole history
 
 **Context.** The tag plot offered five presets, from 6 hours to 30 days, always ending at the plant clock. A longer history, or a start and end the operator chooses, had no control. Alerts were thin ticks from a fixed 14-day fetch, so they disappeared on a longer window.
