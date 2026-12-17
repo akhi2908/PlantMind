@@ -674,8 +674,13 @@ td .nodelink + a { margin-left: 0.45rem; }
 
 /* ---------- explorer (graphs) workbench ---------- */
 .graphs-page { display: flex; flex-direction: column; gap: 10px; }
-.graphs-head h1 { margin-bottom: 0.15rem; }
-.graphs-head .lede { margin: 0 0 0.4rem; font-size: 0.875rem; max-width: 42rem; }
+.graphs-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.graphs-head h1 { margin: 0; }
+.graphs-head .lede { margin: 0.15rem 0 0.4rem; font-size: 0.875rem; max-width: 42rem; }
+.graphs-head .pin-banner {
+  margin: 0; padding: 0; border: none; background: none; width: auto;
+  justify-content: flex-start; gap: 10px; font-size: 0.9rem;
+}
 .graphs-context {
   background: var(--panel-raised);
   border: 1px solid var(--line);

@@ -221,12 +221,12 @@ export function GraphsWorkbench() {
   return (
     <div className="graphs-page explorer-page">
       <header className="graphs-head">
-        <div>
+        <div className="graphs-title-row">
           <h1>Explorer</h1>
-          <p className="lede muted">Pick an element in the hierarchy rail, add tags to the plot, and read trends with related work.</p>
+          <PinnedFilterBanner />
         </div>
+        <p className="lede muted">Pick an element in the hierarchy rail, add tags to the plot, and read trends with related work.</p>
       </header>
-      <PinnedFilterBanner />
 
       <div className="explorer-panes explorer-panes-two">
         <div className="explorer-mid">
