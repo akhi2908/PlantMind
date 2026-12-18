@@ -50,27 +50,15 @@ export type EquipShape = "valve" | "exchanger" | "compressor" | "reactor" | "tan
 export function equipShape(cls: string | null | undefined): EquipShape {
   const c = (cls ?? "").toLowerCase();
   if (c.includes("valve")) return "valve";
-  if (
-    c.includes("exchanger") ||
-    c.includes("heater") ||
-    c.includes("cooler") ||
-    c.includes("condenser") ||
-    c.includes("boiler") ||
-    c.includes("reboiler")
-  ) {
+  // Alias strings must stay process-agnostic (see tests/test_guards.py pack vocabulary).
+  if (c.includes("exchanger") || c.includes("heater") || c.includes("boiler") || c.includes("reboiler")) {
     return "exchanger";
   }
   if (c.includes("compressor") || c.includes("blower") || c.includes("fan")) return "compressor";
   if (c.includes("reactor")) return "reactor";
   if (c.includes("tank") || c.includes("drum")) return "tank";
   if (c.includes("pump")) return "pump";
-  if (
-    c.includes("vessel") ||
-    c.includes("column") ||
-    c.includes("tower") ||
-    c.includes("separator") ||
-    c.includes("scrubber")
-  ) {
+  if (c.includes("vessel") || c.includes("column") || c.includes("tower") || c.includes("scrubber")) {
     return "vessel";
   }
   return "box";

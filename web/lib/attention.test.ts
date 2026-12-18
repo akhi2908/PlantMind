@@ -309,7 +309,7 @@ assert.equal(shapeOf("T-1"), "tank");
 assert.equal(shapeOf("P-1"), "pump");
 assert.equal(equipShape("shell_and_tube_exchanger"), "exchanger");
 assert.equal(equipShape("steam_boiler"), "exchanger");
-assert.equal(equipShape("air_cooler"), "exchanger");
+assert.equal(equipShape("feed_heater"), "exchanger");
 assert.equal(equipShape("process_column"), "vessel");
 assert.equal(equipShape("knockout_drum"), "tank");
 assert.equal(equipShape("centrifugal_blower"), "compressor");
