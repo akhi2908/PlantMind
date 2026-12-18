@@ -286,8 +286,7 @@ td.num.bad { color: var(--fault); }
 .timeline.timeline-directed { padding-top: 0; }
 .timeline .tl-cap {
   list-style: none; padding: 0 0 0.15rem 0.8rem; margin: 0; position: relative;
-  font-size: 0.68rem; line-height: 1.2; color: var(--muted); text-transform: uppercase;
-  letter-spacing: 0.04em; font-weight: 600;
+  font-size: 0.72rem; line-height: 1.25; color: var(--muted); font-weight: 500;
 }
 .timeline .tl-cap::before { display: none; }
 .timeline .tl-cap-top { padding-top: 0; padding-bottom: 0.35rem; }

@@ -394,7 +394,7 @@ export function AlertDetail({
         ) : (
           <ul className="timeline timeline-directed" aria-label="History timeline, newest at the top">
             <li className="tl-cap tl-cap-top" aria-hidden="true">
-              Recent
+              <span className="mono">{fmtTime(plantTime)}</span> last updated
             </li>
             {timeline.map((t, i) => (
               <HistoryRow
@@ -406,7 +406,7 @@ export function AlertDetail({
             ))}
             <li className="tl-cap tl-cap-bottom" aria-hidden="true">
               <span className="tl-cap-arrow" />
-              Earlier
+              end of history
             </li>
           </ul>
         )}
