@@ -388,18 +388,14 @@ export function AlertDetail({
       </section>
 
       <section className="alert-detail-section">
-        <div className="alert-history-head">
-          <h3>History</h3>
-          {timeline.length > 0 && (
-            <span className="muted small alert-history-order" title="Most recent events at the top">
-              Newest first
-            </span>
-          )}
-        </div>
+        <h3>History</h3>
         {timeline.length === 0 ? (
           <p className="muted small">No timeline events yet.</p>
         ) : (
-          <ul className="timeline">
+          <ul className="timeline timeline-directed" aria-label="History timeline, newest at the top">
+            <li className="tl-cap tl-cap-top" aria-hidden="true">
+              Recent
+            </li>
             {timeline.map((t, i) => (
               <HistoryRow
                 key={`${t.id}-${t.kind}-${i}`}
@@ -408,6 +404,10 @@ export function AlertDetail({
                 onEditAnalytics={(detector, why) => setTune({ detector, why })}
               />
             ))}
+            <li className="tl-cap tl-cap-bottom" aria-hidden="true">
+              <span className="tl-cap-arrow" />
+              Earlier
+            </li>
           </ul>
         )}
       </section>
