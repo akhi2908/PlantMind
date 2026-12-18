@@ -275,7 +275,7 @@ export function AlertDetail({
         <div className="alert-detail-links small">
           {a.equipment && (
             <>
-              <Link href={`/graph?node=${enc(a.equipment.id)}`}>Graph</Link>
+              <Link href={`/graph?node=${enc(a.equipment.id)}`}>Connections</Link>
               <Link href={`/plant?asset=${enc(a.equipment.id)}`}>Plant</Link>
             </>
           )}

@@ -149,6 +149,11 @@ main:has(.home-grid) { max-width: none; }
 .explore a { font-size: 0.875rem; color: rgba(244, 250, 249, 0.78); padding: 4px 7px; border-radius: 4px; text-decoration: none; }
 .explore a:hover, .explore a.on { color: #fff; background: rgba(255, 255, 255, 0.08); text-decoration: none; }
 .explore a.on { font-weight: 600; }
+.mode-nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.mode-nav a { font-size: 0.875rem; color: var(--muted); padding: 4px 10px; border-radius: 4px; text-decoration: none; }
+.mode-nav a:hover, .mode-nav a.on { color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.mode-nav a.on { font-weight: 600; }
+.pulse-review { font-size: 0.8125rem; white-space: nowrap; }
 main { max-width: 1400px; margin: 0 auto; padding: 12px 20px 28px; }
 
 /* ---------- badges ---------- */

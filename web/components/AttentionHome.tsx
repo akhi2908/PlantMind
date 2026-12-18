@@ -136,7 +136,7 @@ export function AttentionHome({
               <span className="focus-chip">
                 {selected.label}
                 <Link href={`/plant?asset=${encodeURIComponent(selected.id)}`}>Details</Link>
-                <Link href={`/graph?node=${encodeURIComponent(selected.id)}`}>Graph</Link>
+                <Link href={`/graph?node=${encodeURIComponent(selected.id)}`}>Connections</Link>
                 <button type="button" className="link" onClick={onClearAsset}>Clear</button>
               </span>
             )}
@@ -144,7 +144,7 @@ export function AttentionHome({
               <span className="focus-chip">
                 Soft focus · {pinned.label}
                 <Link href={`/plant?asset=${encodeURIComponent(pinned.id)}`}>Details</Link>
-                <Link href={`/graph?node=${encodeURIComponent(pinned.id)}`}>Graph</Link>
+                <Link href={`/graph?node=${encodeURIComponent(pinned.id)}`}>Connections</Link>
               </span>
             )}
             {quiet && <span className="all-clear-status">All clear</span>}
@@ -228,6 +228,7 @@ function Pulse({
   return (
     <div className="pulse-strip" aria-label="Plant pulse">
       <span className="pulse-label">Plant pulse</span>
+      <Link href="/analytics" className="pulse-review">Analytics</Link>
       <span className="pulse-summary">
         {counts.offTarget} off target · {cases} · {counts.pending} pending
       </span>

@@ -7,7 +7,9 @@ import { docHitTouchesScope, documentTouchesScope } from "@/lib/hierarchy";
 import { useHierarchyPin } from "@/lib/hierarchyPin";
 import { enc } from "@/lib/format";
 import type { DocHit, DocSummary } from "@/lib/types";
+import { ModeNav } from "@/components/ModeNav";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
+import { KNOWLEDGE_LINKS } from "@/lib/modes";
 import { Empty, Loading, NodeLink, StatusBadge } from "@/components/ui";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -192,6 +194,7 @@ function Documents() {
 
   return (
     <div>
+      <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
       <h1>Documents</h1>
       <PinnedFilterBanner />
       <form

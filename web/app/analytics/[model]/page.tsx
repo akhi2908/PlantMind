@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
+import { ModeNav } from "@/components/ModeNav";
 import { Loading } from "@/components/ui";
+import { KNOWLEDGE_LINKS } from "@/lib/modes";
 import { showValue, type AnalyticsModel, type ModelParameter } from "@/lib/analyticsModels";
 import { useSession } from "@/lib/session";
 
@@ -44,7 +46,14 @@ export default function EditModelPage({ params }: { params: Promise<{ model: str
     };
   }, [api, modelId]);
 
-  if (!model) return <Loading error={error} />;
+  if (!model) {
+    return (
+      <>
+        <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
+        <Loading error={error} />
+      </>
+    );
+  }
 
   const apply = (m: AnalyticsModel, message: string) => {
     setModel(m);
@@ -106,6 +115,7 @@ export default function EditModelPage({ params }: { params: Promise<{ model: str
 
   return (
     <div className="analytics-home analytics-edit">
+      <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
       <p className="small">
         <Link href="/analytics">← Analytics</Link>
       </p>

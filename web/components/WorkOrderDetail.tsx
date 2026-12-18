@@ -129,7 +129,7 @@ export function WorkOrderDetail({
         <div className="wo-detail-links small">
           {targetEq && (
             <>
-              <Link href={`/graph?node=${enc(targetEq.id)}`}>Graph</Link>
+              <Link href={`/graph?node=${enc(targetEq.id)}`}>Connections</Link>
               <Link href={`/plant?asset=${enc(targetEq.id)}`}>Plant</Link>
             </>
           )}

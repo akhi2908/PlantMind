@@ -6,28 +6,12 @@ import { AuthProvider, useAuthState } from "@/lib/auth";
 import { fmtDuration, fmtTime } from "@/lib/format";
 import { HierarchyPinProvider } from "@/lib/hierarchyPin";
 import { SessionProvider, useDisplayTime, useSession } from "@/lib/session";
+import { MODES, modeForPath } from "@/lib/modes";
 import { ChatProvider, useChat } from "./Chat";
 import { HierarchyRail, RailPinButton } from "./HierarchyRail";
 
-const EXPLORE = [
-  ["/graphs", "Explorer"],
-  ["/alerts", "Alerts"],
-  ["/cases", "Cases"],
-  ["/analytics", "Analytics"],
-  ["/work-orders", "Work orders"],
-  ["/approvals", "Approvals"],
-  ["/agents", "Agents"],
-  ["/usage", "Usage"],
-  ["/graph", "Graph"],
-  ["/documents", "Documents"],
-] as const;
-
 const STALE_S = 5 * 60;
 const RAIL_DOCK_KEY = "plantmind.railDocked";
-
-function onPath(path: string, href: string): boolean {
-  return path === href || path.startsWith(`${href}/`);
-}
 
 function zoneClock(d: Date): { time: string; zone: string } {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -88,11 +72,11 @@ function Frame({ children }: { children: ReactNode }) {
     >
       <header className="topbar">
         <Link href="/" className="brand">PlantMind</Link>
-        <nav className="explore" aria-label="Explore">
-          {EXPLORE.map(([href, label], i) => (
-            <span key={href} className="explore-item">
+        <nav className="explore" aria-label="Modes">
+          {MODES.map((mode, i) => (
+            <span key={mode.id} className="explore-item">
               {i > 0 && <span className="explore-sep">·</span>}
-              <Link href={href} className={onPath(path, href) ? "on" : ""}>{label}</Link>
+              <Link href={mode.href} className={modeForPath(path) === mode.id ? "on" : ""}>{mode.label}</Link>
             </span>
           ))}
         </nav>

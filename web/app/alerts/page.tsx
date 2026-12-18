@@ -7,6 +7,8 @@ import { alertTouchesScope, buildHierarchy, pathOf } from "@/lib/hierarchy";
 import { useHierarchyPin } from "@/lib/hierarchyPin";
 import type { Alert, CaseSummary, PlantView, WorkOrder } from "@/lib/types";
 import { AlertDetail } from "@/components/AlertDetail";
+import { ModeNav } from "@/components/ModeNav";
+import { WORK_LINKS } from "@/lib/modes";
 import { AlertRow, type AlertPathStep } from "@/components/AlertRow";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Empty, Loading } from "@/components/ui";
@@ -143,6 +145,7 @@ function Alerts() {
 
   return (
     <div className="alerts-page">
+      <ModeNav links={WORK_LINKS} label="Work" />
       <header className="alerts-header">
         <h1>Alerts</h1>
       <PinnedFilterBanner />
