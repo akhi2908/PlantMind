@@ -283,6 +283,9 @@ td.num.bad { color: var(--fault); }
   flex: 0 0 auto; width: 12px; height: 12px; margin-top: 0.2rem; border-radius: 2px;
   background: rgba(106, 143, 154, 0.35); border: 1px solid #6a8f9a;
 }
+.alert-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
+.alert-history-head h3 { margin: 0; }
+.alert-history-order { flex: 0 0 auto; letter-spacing: 0.02em; }
 .timeline .tl-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.65rem; align-items: baseline; }
 .timeline .tl-source {
   font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted);

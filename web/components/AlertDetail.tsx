@@ -103,7 +103,7 @@ function localHistory(a: Alert, orders: WorkOrder[]): TimelineEvent[] {
       end_time: a.cleared_at,
     });
   }
-  return out.sort((x, y) => Date.parse(x.time ?? "") - Date.parse(y.time ?? ""));
+  return out.sort((x, y) => Date.parse(y.time ?? "") - Date.parse(x.time ?? ""));
 }
 
 function ageLabel(a: Alert, nowMs: number | null): string {
@@ -212,10 +212,14 @@ export function AlertDetail({
     },
   ];
 
-  const timeline: TimelineEvent[] =
+  // Newest first (top of the list). Case API returns oldest-first; reverse for display.
+  const timeline: TimelineEvent[] = (
     caseDetail.data?.timeline?.length
-      ? caseDetail.data.timeline
-      : localHistory(a, workOrders);
+      ? [...caseDetail.data.timeline].sort(
+          (x, y) => Date.parse(y.time ?? "") - Date.parse(x.time ?? ""),
+        )
+      : localHistory(a, workOrders)
+  );
 
   const nowMs = plantTime ? Date.parse(plantTime) : null;
   const age = ageLabel(a, nowMs);
@@ -384,7 +388,14 @@ export function AlertDetail({
       </section>
 
       <section className="alert-detail-section">
-        <h3>History</h3>
+        <div className="alert-history-head">
+          <h3>History</h3>
+          {timeline.length > 0 && (
+            <span className="muted small alert-history-order" title="Most recent events at the top">
+              Newest first
+            </span>
+          )}
+        </div>
         {timeline.length === 0 ? (
           <p className="muted small">No timeline events yet.</p>
         ) : (
