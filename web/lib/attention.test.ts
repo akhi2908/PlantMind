@@ -310,10 +310,10 @@ assert.equal(shapeOf("P-1"), "pump");
 assert.equal(equipShape("shell_and_tube_exchanger"), "exchanger");
 assert.equal(equipShape("steam_boiler"), "exchanger");
 assert.equal(equipShape("feed_heater"), "exchanger");
-assert.equal(equipShape("process_column"), "vessel");
+assert.equal(equipShape("process_column"), "column");
 assert.equal(equipShape("knockout_drum"), "tank");
 assert.equal(equipShape("centrifugal_blower"), "compressor");
-assert.equal(equipShape("mystery_skid"), "box");
+assert.equal(equipShape("mystery_skid"), "generic");
 assert.equal(shaped.pipes.length >= 4, true);
 const placed = placeCards(withCase.items, schematic.boxes, schematic.width, schematic.height);
 for (const c of placed) {

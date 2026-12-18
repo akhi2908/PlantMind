@@ -612,9 +612,10 @@ a.btn:hover { text-decoration: none; filter: brightness(1.06); }
 .pipe-halo { stroke: rgba(247, 250, 252, 0.9); stroke-width: 3.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pipe { stroke: #3e5566; stroke-width: 1.85; opacity: 0.95; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pipe.inferred { stroke: #5c7386; stroke-width: 1.5; opacity: 0.8; }
-.eq-line { stroke: #4a6274; stroke-width: 1.15; fill: none; stroke-linecap: round; }
-.eq-detail { stroke: #5c7386; stroke-width: 1; fill: none; opacity: 0.8; stroke-linecap: round; }
-.map-box { stroke: #314858; stroke-width: 1.75; }
+.eq-line { stroke: #314858; stroke-width: 1.2; fill: none; stroke-linecap: round; }
+.eq-detail { stroke: #314858; stroke-width: 1; fill: none; opacity: 0.85; stroke-linecap: round; }
+.map-box { stroke: #314858; stroke-width: 1.7; fill: #ffffff; }
+.pfd-symbol { vector-effect: non-scaling-stroke; }
 .map-box.status-fault { stroke: var(--fault); }
 .map-box.status-control_loop { stroke: var(--control_loop); }
 .map-box.status-upstream { stroke: var(--upstream); }
