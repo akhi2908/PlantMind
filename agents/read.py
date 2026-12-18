@@ -133,6 +133,7 @@ def _alert_detail(view, a: Node) -> dict[str, Any]:
         "detector": p.get("detector"), "category": p.get("category", "process"), "explanation": p.get("explanation"),
         "kind": alert_kind(p), "cleared_at": _ts(p.get("cleared_at")), "active": p.get("cleared_at") is None,
         "confidence": a.provenance.confidence,
+        "source": a.provenance.source.value, "actor": a.provenance.actor,
         "plant": parse_id(eq.id)[1] if eq else None,
         "equipment": {"id": eq.id, "label": label(eq)} if eq else None,
         "tags": [{"id": n.id, "direction": e.props.get("direction")} for e, n in nb if e.type is E.FIRED_ON],
@@ -228,6 +229,7 @@ def _case_detail(view, c: Node, full: bool) -> dict[str, Any]:
     out = {"id": c.id, "title": p["title"], "status": p.get("status"), "summary": p.get("summary"),
            "opened_at": _ts(c.event_time), "closed_at": _ts(p.get("closed_at")),
            "confidence": c.provenance.confidence, "source": c.provenance.source.value,
+           "actor": c.provenance.actor,
            "plant": parse_id(eq[0].id)[1] if eq else None,
            "equipment": [{"id": n.id, "label": label(n)} for n in eq],
            "suspected_failure_modes": sorted(fms, key=lambda f: -(f["confidence"] or 0)),
@@ -293,7 +295,7 @@ def work_orders(ctx: ToolContext) -> dict[str, Any]:
                                          "closed_at")},
                     "targets": [node_brief(n) for e, n in nb if e.type is E.TARGETS],
                     "case_id": next((n.id for e, n in nb if e.type is E.SPAWNED), None),
-                    "source": w.provenance.source.value})
+                    "source": w.provenance.source.value, "actor": w.provenance.actor})
     return {"plant_time": _ts(view.as_of()), "work_orders": sorted(out, key=lambda w: w["time"], reverse=True)}
 
 
@@ -328,7 +330,8 @@ def graph(ctx: ToolContext, node_id: str, depth: int = 1) -> dict[str, Any] | No
         return None
     return {"center": node_id,
             "nodes": [{**node_brief(n), "props": n.props, "source": n.provenance.source.value,
-                       "confidence": n.provenance.confidence} for n in sub.nodes],
+                       "actor": n.provenance.actor, "confidence": n.provenance.confidence}
+                      for n in sub.nodes],
             "edges": [{"src": e.src, "dst": e.dst, "type": e.type.value, "props": e.props} for e in sub.edges]}
 
 

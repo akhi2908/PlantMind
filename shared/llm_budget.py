@@ -1,10 +1,9 @@
-"""Spend caps for offline LLM jobs (docgen, onboarding). Every call's usage is priced and appended to a ledger;
-a job checks its cap before each call and stops when the next call could cross it.
+"""Spend caps for offline LLM jobs (docgen, onboarding) and shared service caps (chat, plant agents).
 
     budget = Budget("docgen", cap_usd=10)
     budget.check(estimate_usd=0.2)                 # raises BudgetExceeded if spent + estimate > cap
     msg = client.messages.create(...)
-    budget.charge(msg.model, msg.usage, batch=False, note="manual K-401")
+    budget.charge(msg.model, msg.usage, batch=False, note="manual K-401", agent="chief")
 
 The ledger is `var/llm_spend.jsonl` (gitignored) for offline jobs; `python -m shared.llm_budget` prints spend per
 job. Services that share a cap (the API's chat, the unattended plant agents) pass a database connection instead
@@ -31,18 +30,25 @@ PRICES: dict[str, tuple[float, float, float, float]] = {
     "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
 }
 
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+
 
 class BudgetExceeded(RuntimeError):
     pass
+
+
+def _usage_tokens(usage: Any) -> dict[str, int]:
+    get = (lambda k: usage.get(k) or 0) if isinstance(usage, dict) else (lambda k: getattr(usage, k, 0) or 0)
+    return {k: int(get(k) or 0) for k in TOKEN_KEYS}
 
 
 def cost_usd(model: str, usage: Any, batch: bool = False) -> float:
     if model not in PRICES:
         raise KeyError(f"no price for model {model}; add it to shared.llm_budget.PRICES")
     p_in, p_out, p_read, p_write = PRICES[model]
-    get = (lambda k: usage.get(k) or 0) if isinstance(usage, dict) else (lambda k: getattr(usage, k, 0) or 0)
-    usd = (get("input_tokens") * p_in + get("output_tokens") * p_out
-           + get("cache_read_input_tokens") * p_read + get("cache_creation_input_tokens") * p_write) / 1e6
+    t = _usage_tokens(usage)
+    usd = (t["input_tokens"] * p_in + t["output_tokens"] * p_out
+           + t["cache_read_input_tokens"] * p_read + t["cache_creation_input_tokens"] * p_write) / 1e6
     return usd / 2 if batch else usd
 
 
@@ -69,16 +75,26 @@ class Budget:
             raise BudgetExceeded(f"{self.job}: spent ${self.spent():.2f} of ${self.cap_usd:.2f}; "
                                  f"next call estimated at ${estimate_usd:.2f}")
 
-    def charge(self, model: str, usage: Any, batch: bool = False, note: str = "") -> float:
+    def charge(self, model: str, usage: Any, batch: bool = False, note: str = "", *,
+               agent: str | None = None, session_id: str | None = None) -> float:
         usd = cost_usd(model, usage, batch)
+        tokens = _usage_tokens(usage)
         if self.conn is not None:
-            self.conn.execute("INSERT INTO llm_spend (job, model, batch, usd, note) VALUES (%s, %s, %s, %s, %s)",
-                              (self.job, model, batch, round(usd, 6), note))
+            self.conn.execute(
+                "INSERT INTO llm_spend (job, model, batch, usd, note, agent, session_id, "
+                "input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (self.job, model, batch, round(usd, 6), note, agent, session_id,
+                 tokens["input_tokens"], tokens["output_tokens"],
+                 tokens["cache_read_input_tokens"], tokens["cache_creation_input_tokens"]))
             return usd
         self.ledger.parent.mkdir(parents=True, exist_ok=True)
         with self.ledger.open("a") as f:
-            f.write(json.dumps({"time": datetime.now(timezone.utc).isoformat(), "job": self.job, "model": model,
-                                "batch": batch, "usd": round(usd, 6), "note": note}) + "\n")
+            f.write(json.dumps({
+                "time": datetime.now(timezone.utc).isoformat(), "job": self.job, "model": model,
+                "batch": batch, "usd": round(usd, 6), "note": note, "agent": agent,
+                "session_id": session_id, **tokens,
+            }) + "\n")
         return usd
 
 

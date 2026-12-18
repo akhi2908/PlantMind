@@ -2,6 +2,7 @@
 // Scan row for the cases list (selectable).
 import { fmtDuration, fmtTime } from "@/lib/format";
 import type { CaseSummary } from "@/lib/types";
+import { AgentBadge } from "./AgentBadge";
 import { Confidence, StatusBadge } from "./ui";
 
 const OPEN = new Set(["open", "investigating"]);
@@ -42,6 +43,7 @@ export function CaseRow({
       <div className="case-scan-top">
         <StatusBadge status={c.status} />
         {c.plant && <span className="badge plant">{c.plant}</span>}
+        <AgentBadge actor={c.actor} source={c.source} />
         {rl != null && open && (
           <span className={`sev${rl <= 24 ? " sev-high" : ""}`}>{Math.round(rl)} h left</span>
         )}

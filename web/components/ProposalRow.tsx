@@ -1,8 +1,10 @@
 "use client";
 // Scan row for the approvals list (selectable).
+import { proposalAgent } from "@/lib/agents";
 import { fmtDuration, fmtTime } from "@/lib/format";
 import { kindLabel } from "@/lib/proposalTarget";
 import type { Proposal } from "@/lib/types";
+import { AgentBadge } from "./AgentBadge";
 import { StatusBadge } from "./ui";
 
 function ageLabel(p: Proposal, nowMs: number | null): string {
@@ -33,6 +35,7 @@ export function ProposalRow({
   const nowMs = plantTime ? Date.parse(plantTime) : null;
   const age = ageLabel(p, nowMs);
   const pending = p.status === "pending";
+  const who = proposalAgent(p);
 
   const body = (
     <>
@@ -40,6 +43,7 @@ export function ProposalRow({
         <span className={`badge kind-proposal kind-${p.kind}`}>{kindLabel(p.kind)}</span>
         <StatusBadge status={p.status} />
         {p.plant && <span className="badge plant">{p.plant}</span>}
+        <AgentBadge actor={who ? `agent:${who}` : p.actor} source={p.source} />
         <span className="grow" />
         <span className="muted small mono">{fmtTime(p.time)}</span>
         {age && <span className="muted small">{pending ? age : `· ${age}`}</span>}

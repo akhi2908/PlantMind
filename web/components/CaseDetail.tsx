@@ -7,6 +7,7 @@ import { findNode, pathOf, type HierNode } from "@/lib/hierarchy";
 import { hoursBack } from "@/lib/trendWindow";
 import { useApi, useSession } from "@/lib/session";
 import type { CaseDetail as CaseDetailType, CaseSummary, WorkOrder } from "@/lib/types";
+import { AgentBadge } from "./AgentBadge";
 import { useChat } from "./Chat";
 import { Trend } from "./EquipmentPanel";
 import { Confidence, KindBadge, Loading, NodeLink, StatusBadge } from "./ui";
@@ -106,7 +107,7 @@ export function CaseDetail({
           <StatusBadge status={summary.status} />
           {summary.plant && <span className="badge plant">{summary.plant}</span>}
           <Confidence value={summary.confidence} />
-          {summary.source && <span className="muted small">via {summary.source.replace(/_/g, " ")}</span>}
+          <AgentBadge actor={summary.actor} source={summary.source} />
         </div>
         <h2 className="case-detail-title">{summary.title}</h2>
         {summary.summary && <p className="small">{summary.summary}</p>}

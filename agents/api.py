@@ -269,7 +269,7 @@ def decide(sid: str, proposal_id: str, body: Decision, user: User = Depends(curr
 
 class Chat(BaseModel):
     question: str
-    agent: str | None = None          # a roster agent; None lets the supervisor route
+    agent: str | None = None          # a roster agent; None lets the chief allocate
     history: list[dict[str, Any]] = []   # ignored: history is kept per session in chat_messages
 
 
@@ -327,4 +327,17 @@ def chat(sid: str, body: Chat, user: User = Depends(current_user)) -> dict[str, 
                      (sid, plant_time, Jsonb({"text": body.question}), sid, plant_time,
                       Jsonb({"text": r.text, "agent": r.agent, "tool_calls": r.tool_calls})))
         return {"answer": r.text, "agent": r.agent, "routed": r.routed, "tool_calls": r.tool_calls,
-                "usage": r.usage, "cost_usd": r.cost_usd, "stop_reason": r.stop_reason}
+                "usage": r.usage, "cost_usd": r.cost_usd, "stop_reason": r.stop_reason,
+                "allotment_usd": r.allotment_usd, "allotment_reason": r.allotment_reason}
+
+
+@app.get("/api/sessions/{sid}/usage")
+def usage(sid: str, days: int = Query(default=7, ge=1, le=90),
+          user: User = Depends(current_user)) -> dict[str, Any]:
+    """Token and USD spend for the Usage dashboard. Plant jobs are shared; chat is the caller's
+    (approvers see all chat jobs)."""
+    from agents import usage as usage_mod
+    with connect() as conn:
+        _ctx(conn, sid, user)
+        return usage_mod.summarize(conn, user_id=user.id, is_approver=user.is_approver,
+                                   days=days, session_id=sid)

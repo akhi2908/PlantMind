@@ -278,12 +278,16 @@ export function buildAttention(input: AttentionInput): AttentionModel {
     openCases += 1;
     const equipmentId = c.equipment[0]?.id ?? null;
     c.equipment.forEach((e, i) => addHeat(e.id, i === 0 ? 3 : 1.5));
+    const via =
+      (typeof c.actor === "string" && c.actor.startsWith("agent:") && c.actor.slice(6)) ||
+      (c.source === "agent" ? "agent" : c.source === "analytic" ? "analytics" : null);
+    const where = c.equipment[0] ? `On ${c.equipment[0].label}` : "Open case";
     items.push(
       makeItem(role, {
         id: c.id,
         kind: "case",
         title: c.title,
-        why: c.equipment[0] ? `On ${c.equipment[0].label}` : "Open case",
+        why: via ? `${where} · ${via}` : where,
         plant: c.plant ?? plantCodeOf(equipmentId),
         severity: null,
         equipmentId,
@@ -328,14 +332,19 @@ export function buildAttention(input: AttentionInput): AttentionModel {
     if (!equipmentId && p.case_id) equipmentId = caseById.get(p.case_id)?.equipment[0]?.id ?? null;
     addHeat(equipmentId, 2.6);
     const where = equipmentId ? localId(equipmentId) : null;
+    const who =
+      (typeof p.actor === "string" && p.actor.startsWith("agent:") && p.actor.slice(6)) ||
+      (typeof p.requested_by === "string" && p.requested_by.startsWith("agent:") && p.requested_by.slice(6)) ||
+      null;
+    const agentBit = who ? ` · ${who}` : "";
     const why =
       role === "visitor"
         ? where
-          ? `Read only · ${where} · needs an approver`
-          : "Read only · needs an approver"
+          ? `Read only · ${where} · needs an approver${agentBit}`
+          : `Read only · needs an approver${agentBit}`
         : where
-          ? `Needs a decision · ${where}`
-          : "Needs a decision";
+          ? `Needs a decision · ${where}${agentBit}`
+          : `Needs a decision${agentBit}`;
     items.push(
       makeItem(role, {
         id: p.id,

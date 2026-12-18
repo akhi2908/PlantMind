@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { AgentBadge } from "@/components/AgentBadge";
 import { useChat } from "@/components/Chat";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Empty, Loading, StatusBadge } from "@/components/ui";
@@ -18,7 +19,7 @@ function capabilityLine(a: AgentInfo): string {
   if (a.can_propose) bits.push("can propose");
   if (a.can_open_case) bits.push("opens cases");
   if (a.plant_worker) bits.push("plant worker");
-  if (!a.can_propose && !a.can_open_case) bits.push("read & advise");
+  if (!a.can_propose && !a.can_open_case) bits.push("read & coordinate");
   return bits.join(" · ");
 }
 
@@ -31,12 +32,6 @@ function askPrompt(a: AgentInfo): string {
   }
   if (a.name === "operations") {
     return "What is happening in the plant now that an operator should know?";
-  }
-  if (a.name === "economics") {
-    return "Where are we losing production or energy value, and what would you change?";
-  }
-  if (a.name === "compliance") {
-    return "Any safety, alarm or environmental concerns I should see?";
   }
   return "What needs attention across the plant? Summarise open cases and pending proposals.";
 }
@@ -108,8 +103,9 @@ export default function AgentsPage() {
             className="primary"
             onClick={() => ask("What needs attention across the plant? Summarise open cases and pending proposals.")}
           >
-            Ask any agent
+            Ask the chief
           </button>
+          <Link href="/usage" className="btn-ghost">Usage →</Link>
           <Link href="/approvals" className={pending.length && canDecide ? "btn" : "btn-ghost"}>
             {canDecide ? (pending.length ? `Review ${pending.length} pending →` : "Approvals →") : "View approvals →"}
           </Link>
@@ -128,7 +124,7 @@ export default function AgentsPage() {
       <section className="agents-section">
         <h2 className="agents-section-title">Roster</h2>
         <p className="muted small agents-section-lede">
-          Six functions share one tool set. Chat routes through the supervisor unless you ask a named agent.
+          Four agents share one tool set. The chief allocates budget and routes unless you ask a named agent.
         </p>
         <div className="agents-roster">
           {(roster ?? []).map((a) => {
@@ -180,6 +176,7 @@ export default function AgentsPage() {
                       <Link href="/approvals"><strong>{p.title}</strong></Link>
                       <StatusBadge status={p.status} />
                       <span className="badge">{p.kind.replace(/_/g, " ")}</span>
+                      <AgentBadge actor={who ? `agent:${who}` : p.actor} source={p.source} />
                       <span className="grow" />
                       <span className="muted small">{fmtTime(p.time)}</span>
                     </div>
@@ -213,6 +210,7 @@ export default function AgentsPage() {
                   <div className="row" style={{ margin: 0 }}>
                     <Link href={`/cases/${enc(c.id)}`}><strong>{c.title}</strong></Link>
                     <StatusBadge status={c.status} />
+                    <AgentBadge actor={c.actor} source={c.source} />
                     <span className="grow" />
                     <span className="muted small">{fmtTime(c.opened_at)}</span>
                   </div>

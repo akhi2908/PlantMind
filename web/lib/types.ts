@@ -31,6 +31,7 @@ export type Explainer = {
 export type Alert = {
   id: string; time: string; severity: string; message: string; detector: string; category: string;
   explanation: string | null; kind: AlertKind; cleared_at: string | null; active: boolean; confidence: number;
+  source?: string; actor?: string;
   plant: string | null; equipment: { id: string; label: string } | null;
   tags: { id: string; direction: string | null }[];
   suggested_failure_modes: { id: string; label: string; confidence: number | null }[];
@@ -44,7 +45,7 @@ export type RemainingLife = {
 
 export type CaseSummary = {
   id: string; title: string; status: string; summary: string | null; opened_at: string; closed_at: string | null;
-  confidence: number; source: string; plant: string | null; equipment: { id: string; label: string }[];
+  confidence: number; source: string; actor?: string; plant: string | null; equipment: { id: string; label: string }[];
   suspected_failure_modes: { id: string; label: string; confidence: number | null }[];
   remaining_life: RemainingLife | null; evidence_count: number;
 };
@@ -79,6 +80,30 @@ export type AgentInfo = {
 export type WorkOrder = Brief & {
   title: string; status: string; priority: string; description: string | null; finding: string | null;
   cost: number | null; closed_at: string | null; targets: Brief[]; case_id: string | null; source: string;
+  actor?: string;
+};
+
+export type UsageBucket = {
+  usd: number; calls: number;
+  input_tokens: number; output_tokens: number;
+  cache_read_input_tokens: number; cache_creation_input_tokens: number;
+};
+
+export type UsageReport = {
+  days: number; since: string;
+  caps: {
+    chat_usd: number; chat_spent_usd: number; chat_remaining_usd: number;
+    plant_usd: number; plant_spent_usd: number; plant_remaining_usd: number;
+  };
+  total: UsageBucket;
+  by_day: (UsageBucket & { day: string })[];
+  by_agent: (UsageBucket & { agent: string })[];
+  by_kind: Record<string, UsageBucket>;
+  recent: {
+    time: string; job: string; model: string; usd: number; note: string; agent: string | null;
+    session_id: string | null; input_tokens: number; output_tokens: number;
+    cache_read_input_tokens: number; cache_creation_input_tokens: number;
+  }[];
 };
 
 export type Kpi = {

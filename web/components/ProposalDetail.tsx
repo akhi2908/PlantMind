@@ -7,7 +7,9 @@ import { findNode, pathOf, type HierNode } from "@/lib/hierarchy";
 import { kindLabel, type ProposalTarget } from "@/lib/proposalTarget";
 import { hoursBack } from "@/lib/trendWindow";
 import { useApi, useSession } from "@/lib/session";
+import { proposalAgent } from "@/lib/agents";
 import type { Alert, CaseDetail, CaseSummary, Proposal, WorkOrder } from "@/lib/types";
+import { AgentBadge } from "./AgentBadge";
 import { Trend } from "./EquipmentPanel";
 import { Confidence, NodeLink, StatusBadge } from "./ui";
 
@@ -217,6 +219,7 @@ export function ProposalDetail({
   const nowMs = plantNow ? Date.parse(plantNow) : null;
   const age = ageLabel(p, nowMs);
   const crumb = target.equipmentId ? pathOf(roots, target.equipmentId) : tagId ? pathOf(roots, tagId) : [];
+  const who = proposalAgent(p);
 
   return (
     <aside className="proposal-detail" aria-label="Proposal detail">
@@ -225,6 +228,7 @@ export function ProposalDetail({
           <span className={`badge kind-proposal kind-${p.kind}`}>{kindLabel(p.kind)}</span>
           <StatusBadge status={p.status} />
           {(target.plant || p.plant) && <span className="badge plant">{target.plant ?? p.plant}</span>}
+          <AgentBadge actor={who ? `agent:${who}` : p.actor} source={p.source} />
           <Confidence value={p.confidence} />
         </div>
         <h2 className="proposal-detail-title">{p.title}</h2>
@@ -244,7 +248,7 @@ export function ProposalDetail({
             </span>
           )}
           {age && <span className="muted">{age}</span>}
-          {p.requested_by && <span className="muted">by {p.requested_by}</span>}
+          {p.requested_by && !who && <span className="muted">by {p.requested_by}</span>}
         </div>
         <div className="alert-detail-links small">
           {target.equipmentId && (

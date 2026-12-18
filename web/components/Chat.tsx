@@ -2,6 +2,7 @@
 // Chat with the plant agent. History is kept in the browser per session and sent with each question; the agent
 // sees the plant as of this session's clock.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { AgentBadge } from "@/components/AgentBadge";
 import { useSession } from "@/lib/session";
 import { fmtTime } from "@/lib/format";
 
@@ -89,11 +90,11 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: Draft | null; clearD
       <header>
         <strong>{agent ? `Ask ${agent}` : "Ask the plant agent"}</strong>
         <span className="muted small">
-          {agent ? "forced roster agent · " : "supervisor routes · "}sees the plant as of your clock
+          {agent ? "forced roster agent · " : "chief allocates · "}sees the plant as of your clock
         </span>
         <span className="grow" />
         {agent && (
-          <button className="ghost" onClick={() => setAgent(null)} title="Let the supervisor route">Any agent</button>
+          <button className="ghost" onClick={() => setAgent(null)} title="Let the chief allocate">Any agent</button>
         )}
         <button className="ghost" onClick={() => setMsgs([])} title="Clear this conversation">Clear</button>
         <button className="ghost" onClick={onClose} title="Close">✕</button>
@@ -110,10 +111,9 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: Draft | null; clearD
             {m.role === "user" && m.time && <div className="muted small">at {fmtTime(m.time)}</div>}
             <div className="msg-body">{m.content}</div>
             {(m.agent || m.tools) ? (
-              <div className="muted small">
-                {m.agent ? m.agent : null}
-                {m.agent && m.tools ? " · " : null}
-                {m.tools ? `${m.tools} tool calls` : null}
+              <div className="msg-meta muted small">
+                {m.agent ? <AgentBadge actor={`agent:${m.agent}`} /> : null}
+                {m.tools ? <span>{m.tools} tool calls</span> : null}
               </div>
             ) : null}
           </div>

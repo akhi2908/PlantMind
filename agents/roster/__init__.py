@@ -1,4 +1,4 @@
-"""The agent roster: six agents sharing one tool set, and a supervisor that routes each question to one of them.
+"""The agent roster: four demo agents. The chief routes and allocates budget; specialists investigate or propose.
 
 Prompts carry roles and ways of working only. Everything about the plant (what it makes, its equipment, failure
 modes, documents) comes from the graph, the pack and the documents through tools, never from these prompts.
@@ -33,7 +33,8 @@ signature tags (`indicated_by` edges) before you agree or disagree.
 documents with their section (e.g. [doc:<id> § <section>]). Do not cite what you did not read.
 - You see data only up to the plant clock in each message. Never speculate about the future.
 - If the data cannot answer the question, say so.
-- Answer in plain language for plant engineers. Findings first, then the evidence. Keep it short."""
+- Prefer tool results over long prose. Findings first, then the evidence. Keep it short.
+- Answer in plain language for plant engineers."""
 
 PROPOSALS = """
 Proposals: you may propose a work order, a setpoint change or a schedule change with the propose_* tools. A \
@@ -48,7 +49,7 @@ setpoint written by a controller), explain why and propose the right alternative
 class AgentSpec:
     name: str
     title: str
-    covers: str          # one line for the supervisor's routing
+    covers: str          # one line for the chief's routing
     focus: str           # appended to BASE
     tools: tuple[str, ...]
     effort: str = "medium"
@@ -60,6 +61,13 @@ class AgentSpec:
 
 
 ROSTER: dict[str, AgentSpec] = {a.name: a for a in (
+    AgentSpec(
+        "chief", "Chief engineer",
+        "route work, allocate budget, summarise what needs attention across the plant",
+        "You coordinate the team: summarise open cases, pending proposals and what needs a human. You do not "
+        "propose plant actions yourself. Prefer a short answer from tools over handing off when the question is "
+        "only a status summary.",
+        READ_TOOLS, effort="low"),
     AgentSpec(
         "diagnostics", "Diagnostics engineer",
         "what is wrong with a piece of equipment, why an alert fired, root cause of a deviation, cross-plant effects",
@@ -73,35 +81,18 @@ ROSTER: dict[str, AgentSpec] = {a.name: a for a in (
         "asset health, remaining life, maintenance planning, work orders, spare parts, turnaround scope",
         "You look after asset health and maintenance: cases and their remaining-life estimates, maintenance history, "
         "manual maintenance intervals, spare parts and their stock. You propose work orders when a case needs one.",
-        READ_TOOLS + PROPOSE_TOOLS, effort="high"),
+        READ_TOOLS + ("propose_work_order",), effort="high"),
     AgentSpec(
         "operations", "Operations and shift engineer",
         "what is happening in the plant now, shift handover, operator actions, setpoints, procedures, alarms",
         "You support the control room: the current state of the plant, recent operator actions and their effects, "
-        "shift logs, and procedures for tasks. You may propose setpoint changes, with the procedure that applies.",
-        READ_TOOLS + PROPOSE_TOOLS),
-    AgentSpec(
-        "economics", "Production and economics planner",
-        "production rates, efficiency, energy use, costs, prices, margins, planning and scheduling between plants",
-        "You weigh production, energy and cost: throughput and efficiency from the trends, prices and budgets from "
-        "business documents, and the value of moving production between plants or rescheduling work. You may "
-        "propose setpoint or schedule changes with their estimated cost or saving.",
-        READ_TOOLS + PROPOSE_TOOLS),
-    AgentSpec(
-        "compliance", "Safety, environment and compliance engineer",
-        "process safety, alarms and interlocks, emissions, environmental limits, permits, regulatory reporting",
-        "You look at process safety and the environment: alarms and limits, protective systems and "
-        "permits in the procedures, emissions-related tags. You flag risks; you do not propose changes yourself.",
-        READ_TOOLS),
-    AgentSpec(
-        "supervisor", "Shift supervisor and coordinator",
-        "general questions, summaries across functions, anything that fits no other agent",
-        "You answer general questions and summarise across functions: what needs attention, open cases, pending "
-        "proposals and what the other functions would say.",
-        READ_TOOLS),
+        "shift logs, and procedures for tasks. You may propose setpoint or schedule changes, with the procedure "
+        "that applies.",
+        READ_TOOLS + ("propose_setpoint_change", "propose_schedule_change")),
 )}
 
-DEFAULT_AGENT = "supervisor"
+DEFAULT_AGENT = "chief"
+SPECIALISTS = tuple(n for n in ROSTER if n != "chief")
 
 
 def public_roster() -> list[dict]:
@@ -117,11 +108,26 @@ def public_roster() -> list[dict]:
         "tools": list(a.tools),
     } for a in ROSTER.values()]
 
-ROUTER_SYSTEM = (
-    "You route a plant engineer's question to the one agent best placed to answer it. Agents:\n"
-    + "\n".join(f"- {a.name}: {a.covers}"
-                + (" [can propose actions]" if any(t in PROPOSE_TOOLS for t in a.tools) else "")
-                for a in ROSTER.values())
-    + "\nIf the question asks for an action (propose a work order, a setpoint or schedule change), route to an "
-      "agent marked [can propose actions], even when it also asks for a diagnosis first. Reply with the agent's name "
-      "only, as JSON.")
+
+# Chief routing / allotment prompt (structured JSON). Not a full system prompt for the tool loop.
+ALLOCATOR_SYSTEM = (
+    "You are the chief engineer for a plant site AI team. Assign each question to at most one specialist, "
+    "or answer it yourself when it is only a short status summary that needs no deep investigation.\n"
+    "Agents:\n"
+    + "\n".join(
+        f"- {a.name}: {a.covers}"
+        + (" [can propose actions]" if any(t in PROPOSE_TOOLS for t in a.tools) else "")
+        + (" [can open cases]" if "open_case" in a.tools else "")
+        for a in ROSTER.values())
+    + "\n\nRules:\n"
+      "- If the question asks for an action (work order, setpoint or schedule change), pick an agent marked "
+      "[can propose actions].\n"
+      "- If it asks what is wrong / root cause / why an alert fired, pick diagnostics.\n"
+      "- Set answer_myself true only for brief cross-function status; then agent must be chief.\n"
+      "- allotment_usd is how much of today's remaining budget this specialist may spend (typically 0.15–0.80). "
+      "Keep allotments tight; never exceed remaining_usd.\n"
+      "- Reply with JSON only."
+)
+
+# Back-compat alias used by older tests / imports.
+ROUTER_SYSTEM = ALLOCATOR_SYSTEM
