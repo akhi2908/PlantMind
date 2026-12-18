@@ -2,6 +2,12 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-18: Analytics is the model catalog
+
+**Context.** The Analytics page was a dashboard of surfaces: faults, control loops, data quality, explained alerts, cases, KPIs, the attention map and the graph. The models that actually write alerts were not listed, and their parameters could not be edited there.
+
+**Decision.** `/analytics` lists the detectors that write alert records: baseline deviation, control-loop checks and data-quality checks. Each row shows the name, what it detects, and the key parameters. `/analytics/<model>` edits every scalar parameter. A save writes `var/analytics_overrides/models.json` (gitignored; override with `PLANTMIND_ANALYTICS_OVERRIDES`) and `analytics.config.for_pack` applies it on top of the pack for every plant, so the next analytics run uses it. The pack file stays the committed tuning. The edit is plant configuration, not a proposal, so it does not go through approvals. Explanation and failure-mode matching label alerts and open cases; they do not write the alert, so they are not rows.
+
 ## 2026-12-18: Alert detail provenance and analytics edit
 
 **Context.** Alert detail showed a muted ID, a thin history line without source or analytics, and Open / Cleared / All as chips. Operators could not tell whether an event came from an analytic or an agent, or open the detector that raised it.

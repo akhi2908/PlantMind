@@ -194,6 +194,70 @@ def save_analytics_detector(sid: str, plant: str, detector: str, body: Analytics
     return out
 
 
+# ---------------------------------------------------------------- analytics models (the detectors that write alerts)
+
+class ModelFields(BaseModel):
+    fields: dict[str, Any] = Field(default_factory=dict)
+
+
+def _models():
+    from analytics import catalog
+    return catalog
+
+
+@app.get("/api/sessions/{sid}/analytics/models")
+def analytics_models(sid: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    """The models that write alerts, with the parameters the next run will use."""
+    with connect() as conn:
+        _ctx(conn, sid, user)
+    try:
+        return _models().list_models()
+    except _models().SettingsError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/sessions/{sid}/analytics/models/{model_id}")
+def analytics_model(sid: str, model_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    with connect() as conn:
+        _ctx(conn, sid, user)
+    try:
+        out = _models().model_detail(model_id)
+    except _models().SettingsError as e:
+        raise HTTPException(422, str(e))
+    if out is None:
+        raise HTTPException(404, "unknown model")
+    return out
+
+
+@app.put("/api/sessions/{sid}/analytics/models/{model_id}")
+def save_analytics_model(sid: str, model_id: str, body: ModelFields,
+                         user: User = Depends(current_user)) -> dict[str, Any]:
+    """Save parameter edits. They apply to every plant on the next analytics run."""
+    with connect() as conn:
+        _ctx(conn, sid, user)
+    try:
+        out = _models().save_model(model_id, body.fields)
+    except _models().SettingsError as e:
+        raise HTTPException(422, str(e))
+    if out is None:
+        raise HTTPException(404, "unknown model")
+    return out
+
+
+@app.delete("/api/sessions/{sid}/analytics/models/{model_id}")
+def reset_analytics_model(sid: str, model_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    """Drop saved edits for this model. The pack values are what the next run uses."""
+    with connect() as conn:
+        _ctx(conn, sid, user)
+    try:
+        out = _models().reset_model(model_id)
+    except _models().SettingsError as e:
+        raise HTTPException(422, str(e))
+    if out is None:
+        raise HTTPException(404, "unknown model")
+    return out
+
+
 # ---------------------------------------------------------------- cases, work orders, graph
 
 @app.get("/api/sessions/{sid}/cases")
