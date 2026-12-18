@@ -37,19 +37,43 @@ export function PfdSymbol({
   }
 
   if (id === "pump") {
-    // Classic P&ID centrifugal: open circle + triangular discharge (line symbol).
-    const r = o.h / 2;
-    const ccx = o.x + r;
-    const ccy = o.y + r;
-    const half = r * 0.62;
-    const tip = o.x + o.w;
-    // Chord where the triangle meets the circle (classic look).
-    const chord = ccx + r * 0.35;
+    // Classic centrifugal (reference): open circle, left inlet arrow into center,
+    // discharge arrow leaving at top-right tangent, trapezoid base under the circle.
+    const baseH = Math.max(5, o.h * 0.2);
+    const r = Math.min(o.w * 0.36, (o.h - baseH) * 0.48);
+    const ccx = o.x + o.w * 0.42;
+    const ccy = o.y + r + 1;
+    const baseTop = ccy + r * 0.72;
+    const baseBot = Math.min(o.y + o.h, baseTop + baseH);
+    const baseHalfTop = r * 0.55;
+    const baseHalfBot = r * 0.95;
+    const inX0 = o.x;
+    const inX1 = ccx - r * 0.15;
+    // Discharge leaves from the top tangent and runs right.
+    const outX0 = ccx;
+    const outX1 = o.x + o.w;
+    const outY = ccy - r;
+    const ah = Math.max(3.5, r * 0.22); // arrowhead size
     return (
       <g className="pfd-symbol" data-pfd={id}>
         <circle cx={ccx} cy={ccy} r={r} className={className} style={{ fill: "none" }} />
+        {/* trapezoid base */}
         <path
-          d={`M ${chord} ${ccy - half} L ${tip} ${ccy} L ${chord} ${ccy + half} Z`}
+          d={`M ${ccx - baseHalfTop} ${baseTop} L ${ccx + baseHalfTop} ${baseTop} L ${ccx + baseHalfBot} ${baseBot} L ${ccx - baseHalfBot} ${baseBot} Z`}
+          className={className}
+          style={{ fill: "none" }}
+        />
+        {/* inlet → into center */}
+        <path d={`M ${inX0} ${ccy} H ${inX1}`} className={className} style={{ fill: "none" }} />
+        <path
+          d={`M ${inX1} ${ccy} L ${inX1 - ah} ${ccy - ah * 0.55} M ${inX1} ${ccy} L ${inX1 - ah} ${ccy + ah * 0.55}`}
+          className={className}
+          style={{ fill: "none" }}
+        />
+        {/* discharge from top tangent → right */}
+        <path d={`M ${outX0} ${outY} H ${outX1}`} className={className} style={{ fill: "none" }} />
+        <path
+          d={`M ${outX1} ${outY} L ${outX1 - ah} ${outY - ah * 0.55} M ${outX1} ${outY} L ${outX1 - ah} ${outY + ah * 0.55}`}
           className={className}
           style={{ fill: "none" }}
         />

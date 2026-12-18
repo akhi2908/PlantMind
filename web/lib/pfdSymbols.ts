@@ -71,10 +71,10 @@ export function pfdSymbolBounds(cell: {
     return { x: cx - rw / 2, y: y + 13, w: rw, h: Math.max(24, h - 26) };
   }
   if (shape === "pump") {
-    const r = Math.min(14, Math.min(w, h) * 0.22);
-    const left = cx - 8 - r;
-    const right = x + w - 10;
-    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
+    // Room for inlet/discharge arrows and the trapezoid base under the circle.
+    const pw = Math.min(70, w - 8);
+    const ph = Math.min(52, h - 18);
+    return { x: cx - pw / 2, y: cy - ph / 2 + 2, w: pw, h: ph };
   }
   if (shape === "vessel") {
     const rw = 34;
@@ -88,6 +88,12 @@ export function pfdSymbolBounds(cell: {
 }
 
 export function pfdRotatingBody(o: PfdBounds, shape: PfdSymbolId): { cx: number; cy: number; r: number } {
+  // Pump glyph: circle sits in the upper portion; base occupies the bottom ~20%.
+  if (shape === "pump") {
+    const baseH = Math.max(5, o.h * 0.2);
+    const r = Math.min(o.w * 0.36, (o.h - baseH) * 0.48);
+    return { cx: o.x + o.w * 0.42, cy: o.y + r + 1, r };
+  }
   const r = o.h / 2;
   return { cx: o.x + r, cy: o.y + r, r };
 }
