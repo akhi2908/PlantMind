@@ -78,8 +78,10 @@ def from_settings(s: PlantAnalytics | None, base: AnalyticsConfig | None = None)
 
 
 def for_pack(pack, plants: list[str]) -> dict[str, AnalyticsConfig]:
+    """One config per plant: pack settings, then any edits saved from the Analytics page."""
     from shared.packs import analytics_settings
-    return {p: from_settings(analytics_settings(pack, p)) for p in plants}
+    from analytics.catalog import apply_saved
+    return {p: apply_saved(from_settings(analytics_settings(pack, p))) for p in plants}
 
 
 def configs_for_live(conn, pack=None) -> dict[str, AnalyticsConfig]:
