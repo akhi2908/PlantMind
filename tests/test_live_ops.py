@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pandas as pd
+import psycopg
 import pytest
 
 from agents import orchestrator, plant
@@ -24,6 +25,27 @@ T0 = (datetime.now(timezone.utc) - timedelta(days=20)).replace(minute=0, second=
 
 def _ms(t):
     return int(t.timestamp() * 1000)
+
+
+def _pause_policy_jobs(conn, *proc_names: str) -> None:
+    """Stop scheduled policy workers so explicit refresh/compress in the test do not race them."""
+    conn.execute(
+        "SELECT alter_job(job_id, scheduled => false) FROM timescaledb_information.jobs "
+        "WHERE proc_name = ANY(%s)",
+        (list(proc_names),),
+    )
+
+
+def _compress_old_chunks(conn) -> None:
+    """Compress chunks older than 7 days. Ignore races with an in-flight policy compress."""
+    chunks = conn.execute(
+        "SELECT ch FROM show_chunks('ts_points', older_than => now() - interval '7 days') AS ch"
+    ).fetchall()
+    for row in chunks:
+        try:
+            conn.execute("SELECT compress_chunk(%s::regclass, true)", (row["ch"],))
+        except psycopg.errors.DuplicateObject:
+            pass
 
 
 @pytest.fixture
@@ -51,9 +73,9 @@ def test_policies_hourly_and_writes(policy_db):
     apply_live_policies(c)                                     # idempotent
     jobs = {r["proc_name"] for r in c.execute("SELECT proc_name FROM timescaledb_information.jobs").fetchall()}
     assert {"policy_compression", "policy_retention", "policy_refresh_continuous_aggregate"} <= jobs
+    _pause_policy_jobs(c, "policy_compression", "policy_refresh_continuous_aggregate")
     c.execute("CALL refresh_continuous_aggregate('ts_hourly', NULL, NULL)")
-    c.execute("SELECT compress_chunk(ch, if_not_compressed => true) FROM show_chunks('ts_points', "
-              "older_than => now() - interval '7 days') ch")
+    _compress_old_chunks(c)
     r = TimeSeriesReader(c, as_of=T0 + timedelta(days=19))
     h = r.hourly("P1:TI-1", start=T0, end=T0 + timedelta(days=1))
     assert len(h) == 24 and h["value"].round(6).eq(2.5).all()

@@ -2,6 +2,7 @@
 // nothing here is tied to one process.
 
 import type { AlertKind } from "./format";
+import { pfdRotatingBody, pfdSymbolBounds, pfdSymbolFromClass, type PfdSymbolId } from "./pfdSymbols";
 import type { CaseSummary, Kpi, PlantView, Proposal, WorkOrder } from "./types";
 
 export type Role = "visitor" | "approver";
@@ -45,18 +46,10 @@ export type AttentionModel = {
 
 export type Flow = { src: string; dst: string };
 
-export type EquipShape = "valve" | "exchanger" | "compressor" | "reactor" | "tank" | "pump" | "vessel" | "box";
+export type EquipShape = PfdSymbolId;
 
 export function equipShape(cls: string | null | undefined): EquipShape {
-  const c = (cls ?? "").toLowerCase();
-  if (c.includes("valve")) return "valve";
-  if (c.includes("exchanger")) return "exchanger";
-  if (c.includes("compressor")) return "compressor";
-  if (c.includes("reactor")) return "reactor";
-  if (c.includes("tank")) return "tank";
-  if (c.includes("pump")) return "pump";
-  if (c.includes("vessel")) return "vessel";
-  return "box";
+  return pfdSymbolFromClass(cls);
 }
 
 export type EqBox = {
@@ -617,41 +610,15 @@ function pipesFor(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): S
 }
 
 export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: number } {
-  const { x, y, w, h, cx, cy, shape } = b;
-  if (shape === "exchanger") return { x: x + 4, y: y + 12, w: w - 8, h: h - 22 };
-  if (shape === "reactor") {
-    const rw = 28;
-    return { x: cx - rw / 2, y: y + 2, w: rw, h: Math.max(24, h - 4) };
-  }
-  if (shape === "compressor") {
-    const r = Math.min(18, Math.min(w, h) * 0.28);
-    const left = cx - 8 - r;
-    const right = x + w - 10;
-    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
-  }
-  if (shape === "tank") {
-    const th = Math.min(24, h * 0.36);
-    return { x: x + 8, y: cy - th / 2, w: w - 16, h: th };
-  }
-  if (shape === "pump") {
-    const r = Math.min(14, Math.min(w, h) * 0.22);
-    const left = cx - 10 - r;
-    const right = x + w - 12;
-    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
-  }
-  if (shape === "vessel") {
-    const rw = 36;
-    return { x: cx - rw / 2, y: y + 4, w: rw, h: Math.max(24, h - 8) };
-  }
-  return { x, y, w, h };
+  return pfdSymbolBounds(b);
 }
 
 export function graphNode(b: EqBox): { x: number; y: number; r: number } {
   const o = shapeBounds(b);
   const r = b.valve ? 6 : 7;
-  if (b.shape === "compressor" || b.shape === "pump") {
-    const body = o.h / 2;
-    return { x: o.x + body, y: o.y + body, r };
+  if (b.shape === "pump") {
+    const body = pfdRotatingBody(o, b.shape);
+    return { x: body.cx, y: body.cy, r };
   }
   return { x: o.x + o.w / 2, y: o.y + o.h / 2, r };
 }
@@ -661,10 +628,8 @@ function boundary(from: EqBox, to: EqBox): { x: number; y: number } {
   const t = shapeBounds(to);
   const tx = t.x + t.w / 2;
   const ty = t.y + t.h / 2;
-  if (from.shape === "compressor" || from.shape === "pump") {
-    const r = o.h / 2;
-    const cx = o.x + r;
-    const cy = o.y + r;
+  if (from.shape === "pump") {
+    const { cx, cy, r } = pfdRotatingBody(o, from.shape);
     const dx = tx - cx;
     const dy = ty - cy;
     if (dx > r && Math.abs(dx) >= Math.abs(dy)) return { x: o.x + o.w, y: cy };

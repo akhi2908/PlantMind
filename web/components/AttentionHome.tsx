@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AssetTree } from "@/components/AssetTree";
+import { PfdSymbol } from "@/components/PfdSymbol";
 import {
   STAGE_H,
   STAGE_W,
@@ -295,51 +296,18 @@ function boxClass(status: string, dim: boolean, primary: boolean): string {
   return `map-box status-${status}${dim ? " dim" : ""}${primary ? " is-focus" : ""}`;
 }
 
-function EquipShape({ b, cls }: { b: Schematic["boxes"][number]; cls: string }) {
-  const fill = "url(#tankFill)";
-  const o = shapeBounds(b);
-  if (b.shape === "valve") {
-    const inset = Math.max(1.5, Math.min(o.w, o.h) * 0.1);
-    const half = Math.max(3.5, Math.min(o.w, o.h) * 0.36);
-    const cx = o.x + o.w / 2;
-    const cy = o.y + o.h / 2;
-    return (
-      <path
-        className={cls}
-        fill={fill}
-        d={`M ${o.x + inset} ${cy - half} L ${cx} ${cy} L ${o.x + inset} ${cy + half} Z M ${o.x + o.w - inset} ${cy - half} L ${cx} ${cy} L ${o.x + o.w - inset} ${cy + half} Z`}
-      />
-    );
-  }
-  if (b.shape === "exchanger") {
-    const tubes = [0.3, 0.5, 0.7].map((t) => `M ${o.x + 8} ${o.y + o.h * t} H ${o.x + o.w - 8}`).join(" ");
-    return (
-      <g>
-        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={o.h / 2} className={cls} fill={fill} />
-        <path d={tubes} className="eq-line" />
-      </g>
-    );
-  }
-  if (b.shape === "compressor" || b.shape === "pump") {
-    const r = o.h / 2;
-    const ccx = o.x + r;
-    const ccy = o.y + r;
-    const nose = `M ${ccx + r * 0.2} ${ccy - (b.shape === "pump" ? 5 : 7)} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.2} ${ccy + (b.shape === "pump" ? 5 : 7)} Z`;
-    return (
-      <g>
-        <circle cx={ccx} cy={ccy} r={r} className={cls} fill={fill} />
-        <path d={nose} className={cls} fill={fill} />
-      </g>
-    );
-  }
-  if (b.shape === "reactor" || b.shape === "tank") {
-    const rx = b.shape === "reactor" ? Math.min(o.w / 2, 12) : o.h / 2;
-    return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={rx} className={cls} fill={fill} />;
-  }
-  if (b.shape === "vessel") {
-    return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={8} className={cls} fill={fill} />;
-  }
-  return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={5} className={cls} fill={fill} />;
+function EquipLabels({ b }: { b: Schematic["boxes"][number] }) {
+  if (b.valve || b.w < 48) return null;
+  return (
+    <>
+      <text className="map-id" x={b.cx} y={b.y + 11} textAnchor="middle">
+        {clip(b.localId, 14)}
+      </text>
+      <text className="map-name" x={b.cx} y={b.y + b.h - 2} textAnchor="middle">
+        {clip(b.label, 18)}
+      </text>
+    </>
+  );
 }
 
 function ProcessLayer({
@@ -360,10 +328,6 @@ function ProcessLayer({
           <marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
             <path d="M0,0.6 L7.2,4 L0,7.4 Z" fill="#3e5566" />
           </marker>
-          <linearGradient id="tankFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#e7eef4" />
-          </linearGradient>
         </defs>
         {schematic.dividers.map((x) => (
           <line key={x} x1={x} y1={40} x2={x} y2={schematic.height - 28} className="map-divider" />
@@ -386,17 +350,9 @@ function ProcessLayer({
           return (
             <a key={b.id} href={`/plant?asset=${encodeURIComponent(b.id)}`}>
               <g className={dim ? "dim" : undefined}>
-                <EquipShape b={b} cls={boxClass(b.status, false, primary)} />
+                <PfdSymbol id={b.shape} bounds={shapeBounds(b)} className={boxClass(b.status, false, primary)} />
               </g>
-              {!b.valve && b.w >= 48 && b.shape !== "reactor" && b.shape !== "vessel" && (
-                <>
-                  <text className="map-id" x={b.cx} y={b.shape === "compressor" || b.shape === "pump" ? b.y + 11 : b.y + 16} textAnchor="middle">{clip(b.localId, 14)}</text>
-                  <text className="map-name" x={b.cx} y={b.y + b.h - 4} textAnchor="middle">{clip(b.label, 18)}</text>
-                </>
-              )}
-              {(b.shape === "reactor" || b.shape === "vessel") && (
-                <text className="map-id" x={shapeBounds(b).x + shapeBounds(b).w + 6} y={b.cy + 4} textAnchor="start">{clip(b.localId, 14)}</text>
-              )}
+              <EquipLabels b={b} />
             </a>
           );
         })}
