@@ -166,6 +166,34 @@ def kpis(sid: str, hours: float = 72, user: User = Depends(current_user)) -> dic
         return read.kpis(_ctx(conn, sid, user), min(hours, 24 * 30))
 
 
+class AnalyticsFields(BaseModel):
+    fields: dict[str, Any] = Field(default_factory=dict)
+
+
+@app.get("/api/sessions/{sid}/analytics/detector")
+def analytics_detector(sid: str, plant: str, detector: str,
+                       user: User = Depends(current_user)) -> dict[str, Any]:
+    """Pack analytics settings for the detector that raised an alert (edit panel)."""
+    with connect() as conn:
+        _ctx(conn, sid, user)
+    out = read.analytics_detector(plant, detector)
+    if out is None:
+        raise HTTPException(404, "unknown plant or detector")
+    return out
+
+
+@app.put("/api/sessions/{sid}/analytics/detector")
+def save_analytics_detector(sid: str, plant: str, detector: str, body: AnalyticsFields,
+                            user: User = Depends(current_user)) -> dict[str, Any]:
+    """Save detector tuning overrides (visible in the edit panel; pack YAML remains source of truth)."""
+    with connect() as conn:
+        _ctx(conn, sid, user)
+    out = read.save_analytics_detector(plant, detector, body.fields)
+    if out is None:
+        raise HTTPException(404, "unknown plant or detector")
+    return out
+
+
 # ---------------------------------------------------------------- cases, work orders, graph
 
 @app.get("/api/sessions/{sid}/cases")

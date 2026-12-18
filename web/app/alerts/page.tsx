@@ -182,24 +182,18 @@ function Alerts() {
       </section>
 
       <div className="filters alerts-filters">
-        <div className="filter-group" role="group" aria-label="Status">
-          {(
-            [
-              ["open", "Open"],
-              ["cleared", "Cleared"],
-              ["all", "All"],
-            ] as const
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              type="button"
-              className={`chip${status === v ? " on" : ""}`}
-              onClick={() => set("status", v === "all" ? null : v)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <label className="small filter-sort">
+          Status
+          <select
+            value={status === "open" || status === "cleared" ? status : "all"}
+            onChange={(e) => set("status", e.target.value === "all" ? null : e.target.value)}
+            aria-label="Status"
+          >
+            <option value="open">Open</option>
+            <option value="cleared">Cleared</option>
+            <option value="all">All</option>
+          </select>
+        </label>
         <label className="small filter-sort">
           Kind
           <select
@@ -242,7 +236,7 @@ function Alerts() {
           {quietOpen ? (
             <>
               <strong>All clear.</strong> No open alerts at this plant time
-              {kind || plant ? " for the current filters" : ""}. Cleared history stays under Cleared / All.
+              {kind || plant ? " for the current filters" : ""}. Cleared history stays under Status → Cleared or All.
             </>
           ) : (
             <>No alerts match these filters at this plant time.</>

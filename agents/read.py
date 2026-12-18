@@ -4,6 +4,7 @@ nothing after the session's clock is returned. Generic: names and structure come
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import time
@@ -16,8 +17,9 @@ import pandas as pd
 from agents.tools.core import ToolContext
 from knowledge.graph import PostgresGraph
 from shared.data.clock import run_window
-from shared.packs import kpi_tags, evaluate_kpi, load_pack
+from shared.packs import analytics_settings, kpi_tags, evaluate_kpi, load_pack
 from shared.schema import EdgeType, Node, NodeType, parse_id, series_key_of_tag_id
+from shared.schema.pack import PlantAnalytics
 
 ROOT = Path(__file__).resolve().parents[1]
 E = EdgeType
@@ -133,6 +135,9 @@ def _alert_detail(view, a: Node) -> dict[str, Any]:
         "detector": p.get("detector"), "category": p.get("category", "process"), "explanation": p.get("explanation"),
         "kind": alert_kind(p), "cleared_at": _ts(p.get("cleared_at")), "active": p.get("cleared_at") is None,
         "confidence": a.provenance.confidence,
+        "source": a.provenance.source.value,
+        "actor": a.provenance.actor,
+        "method": a.provenance.method,
         "plant": parse_id(eq.id)[1] if eq else None,
         "equipment": {"id": eq.id, "label": label(eq)} if eq else None,
         "tags": [{"id": n.id, "direction": e.props.get("direction")} for e, n in nb if e.type is E.FIRED_ON],
@@ -238,27 +243,41 @@ def _case_detail(view, c: Node, full: bool) -> dict[str, Any]:
     out["work_orders"] = [{**node_brief(n), "status": n.props.get("status")} for n in wos]
     out["proposals"] = [{**node_brief(n), "status": n.props.get("status"), "kind": n.props.get("kind")}
                         for n in props_]
-    timeline = [{"time": _ts(a.event_time), "kind": "alert", "id": a.id, "text": a.props["message"]}
-                for a in evidence]
-    timeline.append({"time": _ts(c.event_time), "kind": "case_opened", "id": c.id, "text": p["title"]})
+    def _prov(n: Node) -> dict[str, Any]:
+        return {"source": n.provenance.source.value, "actor": n.provenance.actor, "method": n.provenance.method}
+
+    timeline = []
+    for a in evidence:
+        timeline.append({
+            "time": _ts(a.event_time), "kind": "alert", "id": a.id, "text": a.props["message"],
+            **_prov(a), "detector": a.props.get("detector"), "end_time": _ts(a.props.get("cleared_at")),
+        })
+    timeline.append({
+        "time": _ts(c.event_time), "kind": "case_opened", "id": c.id, "text": p["title"], **_prov(c),
+    })
     rl = p.get("remaining_life")
     if rl and rl.get("estimated_at"):
         timeline.append({"time": rl["estimated_at"], "kind": "remaining_life", "id": c.id,
                          "text": (f"Remaining life estimated: {rl['hours_left']:.0f} h to limit"
-                                  if rl.get("hours_left") is not None else "Remaining life: not trending to limit")})
+                                  if rl.get("hours_left") is not None else "Remaining life: not trending to limit"),
+                         "source": c.provenance.source.value, "actor": c.provenance.actor})
     for n in wos:
-        timeline.append({"time": _ts(n.event_time), "kind": "work_order", "id": n.id, "text": label(n)})
+        timeline.append({"time": _ts(n.event_time), "kind": "work_order", "id": n.id, "text": label(n), **_prov(n)})
         if n.props.get("closed_at"):
             timeline.append({"time": n.props["closed_at"], "kind": "work_order_closed", "id": n.id,
-                             "text": n.props.get("finding") or "Work order closed"})
+                             "text": n.props.get("finding") or "Work order closed", **_prov(n)})
     for n in props_:
-        timeline.append({"time": _ts(n.event_time), "kind": "proposal", "id": n.id, "text": label(n)})
+        timeline.append({"time": _ts(n.event_time), "kind": "proposal", "id": n.id, "text": label(n), **_prov(n)})
     for a in evidence:
         if a.props.get("cleared_at"):
-            timeline.append({"time": a.props["cleared_at"], "kind": "alert_cleared", "id": a.id,
-                             "text": "Alert cleared"})
+            timeline.append({
+                "time": a.props["cleared_at"], "kind": "alert_cleared", "id": a.id, "text": "Alert cleared",
+                **_prov(a), "detector": a.props.get("detector"),
+                "end_time": _ts(a.props.get("cleared_at")),
+            })
     if p.get("closed_at"):
-        timeline.append({"time": p["closed_at"], "kind": "case_closed", "id": c.id, "text": "Case closed"})
+        timeline.append({"time": p["closed_at"], "kind": "case_closed", "id": c.id, "text": "Case closed",
+                         **_prov(c)})
     for t in timeline:
         t["time"] = _ts(t["time"])
     out["timeline"] = sorted(timeline, key=lambda t: t["time"] or "")
@@ -373,11 +392,116 @@ def search(ctx: ToolContext, q: str, node_id: str | None = None, k: int = 8) -> 
     return [h.model_dump() for h in hits]
 
 
-# ---------------------------------------------------------------- KPIs
+# ---------------------------------------------------------------- analytics (pack tuning)
+
+# Detector job names written onto alerts → pack analytics section they tune.
+_DETECTOR_SECTION = {
+    "baseline": "baseline",
+    "data_quality": "data_quality",
+    "control_loop": "control_loop",
+    "matching": "cases",
+    "explain": "explain",
+    "signature_match": "cases",
+    "upstream_attribution": "explain",
+}
+
+_DETECTOR_HELP = {
+    "baseline": "Baseline deviation on process tags (z-score sustain / clear).",
+    "data_quality": "Outages, stuck values and spikes on measurements.",
+    "control_loop": "Saturation, oscillation and valve-tracking on controllers.",
+    "matching": "Failure-mode signature matching that opens or joins cases.",
+    "explain": "Operator-action and feeding-plant attribution of alerts.",
+    "signature_match": "Failure-mode signature matching that opens or joins cases.",
+    "upstream_attribution": "Operator-action and feeding-plant attribution of alerts.",
+}
+
 
 def pack_dir() -> Path:
     p = Path(os.environ.get("PLANTMIND_PACK", "packs/ammonia_urea"))
     return p if p.is_absolute() else ROOT / p
+
+
+def _jsonable(v: Any) -> Any:
+    if isinstance(v, timedelta):
+        sec = int(v.total_seconds())
+        if sec % 86400 == 0:
+            return f"{sec // 86400}d"
+        if sec % 3600 == 0:
+            return f"{sec // 3600}h"
+        if sec % 60 == 0:
+            return f"{sec // 60}min"
+        return f"{sec}s"
+    if isinstance(v, dict):
+        return {k: _jsonable(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_jsonable(x) for x in v]
+    return v
+
+
+def _override_path(plant: str, detector: str) -> Path:
+    section = _DETECTOR_SECTION.get(detector, detector)
+    return ROOT / "var" / "analytics_overrides" / f"{plant}__{section}.json"
+
+
+def _load_overrides(plant: str, detector: str) -> dict[str, Any]:
+    path = _override_path(plant, detector)
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def analytics_detector(plant: str, detector: str) -> dict[str, Any] | None:
+    """Pack analytics settings for one detector job on a plant (for the alert-detail edit panel)."""
+    pack = load_pack(pack_dir())
+    codes = {p.code for p in pack.manifest.plants}
+    # Short demo aliases (e.g. mock URE) map onto pack plant codes.
+    if plant not in codes:
+        aliases = {"URE": "UREA"}
+        plant = aliases.get(plant, plant)
+    if plant not in codes:
+        return None
+    section = _DETECTOR_SECTION.get(detector, detector)
+    settings: PlantAnalytics = analytics_settings(pack, plant)
+    blob = settings.model_dump(mode="python")
+    base = _jsonable(blob.get(section) or {})
+    if not isinstance(base, dict):
+        base = {}
+    over = _load_overrides(plant, detector)
+    # Flat editable scalars only (skip nested by_class etc.).
+    fields = {k: v for k, v in {**base, **over}.items() if not isinstance(v, (dict, list))}
+    return {
+        "plant": plant,
+        "detector": detector,
+        "section": section,
+        "help": _DETECTOR_HELP.get(detector) or _DETECTOR_HELP.get(section),
+        "pack": pack.name,
+        "pack_path": str(pack.root / "pack.yaml"),
+        "fields": fields,
+        "overrides": sorted(over),
+    }
+
+
+def save_analytics_detector(plant: str, detector: str, fields: dict[str, Any]) -> dict[str, Any] | None:
+    """Persist session-visible overrides for a detector section (demo edit; pack YAML stays the source of truth
+    until a retune is applied upstream). Nested objects are rejected."""
+    cur = analytics_detector(plant, detector)
+    if cur is None:
+        return None
+    clean: dict[str, Any] = {}
+    for k, v in fields.items():
+        if k not in cur["fields"]:
+            continue
+        if isinstance(v, (dict, list)):
+            continue
+        clean[k] = v
+    path = _override_path(plant, detector)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(clean, indent=2, sort_keys=True) + "\n")
+    return analytics_detector(plant, detector)
 
 
 def kpis(ctx: ToolContext, hours: float = 72) -> dict[str, Any]:
