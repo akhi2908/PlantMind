@@ -16,7 +16,14 @@ export function TrendChart({
   points: Point[];
   units?: string;
   height?: number;
-  markers?: { time: string; label: string; kind?: string; severity?: string; clearedAt?: string | null }[];
+  markers?: {
+    time: string;
+    label: string;
+    kind?: string;
+    severity?: string;
+    clearedAt?: string | null;
+    source?: string | null;
+  }[];
   target?: number | null;
   bare?: boolean; // sparkline: no axes or labels
 }) {
@@ -93,11 +100,20 @@ export function TrendChart({
       {target != null && <line x1={pad.l} x2={W - pad.r} y1={sy(target)} y2={sy(target)} className="target" />}
       {shown.map((m, i) => {
           const t = Date.parse(m.time);
-          const c = m.clearedAt ? Math.min(Date.parse(m.clearedAt), x1) : t;
+          const endMs = m.clearedAt ? Date.parse(m.clearedAt) : null;
+          const c = endMs != null ? Math.min(endMs, x1) : t;
           const x = sx(Math.max(t, x0));
           const x2 = sx(Math.max(c, t));
           const kind = m.kind ?? "fault";
-          const tip = [m.label, m.severity].filter(Boolean).join(" · ");
+          const tip = [
+            m.label,
+            m.severity,
+            m.source ? `source ${m.source}` : null,
+            `start ${fmtTime(m.time)}`,
+            m.clearedAt ? `end ${fmtTime(m.clearedAt)}` : "end open",
+          ]
+            .filter(Boolean)
+            .join(" · ");
           return (
             <g key={`${m.time}-${i}`}>
               {x2 - x > 1 && (
@@ -113,6 +129,11 @@ export function TrendChart({
                        className={`alert-tick kindfill-${kind}`}>
                 <title>{tip}</title>
               </polygon>
+              {endMs != null && endMs <= x1 && endMs >= x0 && (
+                <line x1={sx(endMs)} x2={sx(endMs)} y1={pad.t} y2={H - pad.b} className="alert-band-end">
+                  <title>{`end ${fmtTime(m.clearedAt)}`}</title>
+                </line>
+              )}
             </g>
           );
         })}

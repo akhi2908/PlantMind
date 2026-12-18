@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { enc, fmtDuration, fmtNum, fmtTime } from "@/lib/format";
 import { findNode, pathOf, type HierNode } from "@/lib/hierarchy";
 import { useApi } from "@/lib/session";
-import type { Alert, CaseDetail, CaseSummary, WorkOrder } from "@/lib/types";
+import type { Alert, CaseDetail, CaseSummary, TimelineEvent, WorkOrder } from "@/lib/types";
+import { AnalyticsTune } from "./AnalyticsTune";
 import { Trend } from "./EquipmentPanel";
 import { Confidence, KindBadge, NodeLink, StatusBadge } from "./ui";
 import type { AlertPathStep } from "./AlertRow";
@@ -20,10 +21,43 @@ function trendHoursForAlert(alertTime: string, plantTime: string | null): number
   return Math.ceil(raw / 6) * 6;
 }
 
-type Tl = { time: string | null; kind: string; id: string; text: string };
+function alertIdLabel(id: string): string {
+  return id.replace(/^alert:(?:[^:]+:)?/, "");
+}
 
-function localHistory(a: Alert, orders: WorkOrder[]): Tl[] {
-  const out: Tl[] = [{ time: a.time, kind: "alert", id: a.id, text: a.message }];
+function sourceLabel(source?: string | null, actor?: string | null): string {
+  if (source === "agent") {
+    const name = actor?.replace(/^agent:/, "") || "agent";
+    return `Agent · ${name}`;
+  }
+  if (source === "analytic") {
+    const job = actor?.replace(/^analytic:/, "") || "analytic";
+    return `Analytic · ${job.replace(/_/g, " ")}`;
+  }
+  if (source === "human") {
+    if (actor?.startsWith("user:")) return `Operator · ${actor.slice(5)}`;
+    if (actor?.startsWith("pack:")) return "Pack";
+    return "Human";
+  }
+  if (source === "simulator") return "Simulator";
+  if (source === "sensor") return "Sensor";
+  return source ? source.replace(/_/g, " ") : "Unknown";
+}
+
+function localHistory(a: Alert, orders: WorkOrder[]): TimelineEvent[] {
+  const out: TimelineEvent[] = [
+    {
+      time: a.time,
+      kind: "alert",
+      id: a.id,
+      text: a.message,
+      source: a.source,
+      actor: a.actor,
+      method: a.method,
+      detector: a.detector,
+      end_time: a.cleared_at,
+    },
+  ];
   for (const x of a.explained_by) {
     out.push({
       time: x.event_time,
@@ -33,14 +67,43 @@ function localHistory(a: Alert, orders: WorkOrder[]): Tl[] {
         x.kind === "operator_action"
           ? `Operator changed ${x.label}${x.previous != null && x.value != null ? ` (${fmtNum(x.previous)} → ${fmtNum(x.value)})` : ""}`
           : `Upstream: ${x.label}`,
+      source: x.kind === "operator_action" ? "human" : "analytic",
+      actor: x.kind === "operator_action" ? "user:operator" : "analytic:explain",
     });
   }
   for (const w of orders) {
-    out.push({ time: w.time, kind: "work_order", id: w.id, text: w.title });
-    if (w.closed_at) out.push({ time: w.closed_at, kind: "work_order_closed", id: w.id, text: w.finding || "Work order closed" });
+    out.push({
+      time: w.time,
+      kind: "work_order",
+      id: w.id,
+      text: w.title,
+      source: w.source,
+      actor: w.source === "agent" ? "agent:reliability" : undefined,
+    });
+    if (w.closed_at) {
+      out.push({
+        time: w.closed_at,
+        kind: "work_order_closed",
+        id: w.id,
+        text: w.finding || "Work order closed",
+        source: w.source,
+      });
+    }
   }
-  if (a.cleared_at) out.push({ time: a.cleared_at, kind: "alert_cleared", id: a.id, text: "Alert cleared" });
-  return out.sort((x, y) => Date.parse(x.time ?? "") - Date.parse(y.time ?? ""));
+  if (a.cleared_at) {
+    out.push({
+      time: a.cleared_at,
+      kind: "alert_cleared",
+      id: a.id,
+      text: "Alert cleared",
+      source: a.source,
+      actor: a.actor,
+      method: a.method,
+      detector: a.detector,
+      end_time: a.cleared_at,
+    });
+  }
+  return out.sort((x, y) => Date.parse(y.time ?? "") - Date.parse(x.time ?? ""));
 }
 
 function ageLabel(a: Alert, nowMs: number | null): string {
@@ -50,6 +113,63 @@ function ageLabel(a: Alert, nowMs: number | null): string {
   if (!a.cleared_at) return "cleared";
   const end = Date.parse(a.cleared_at);
   return Number.isNaN(end) ? "cleared" : `lasted ${fmtDuration((end - start) / 1000)}`;
+}
+
+function HistoryRow({
+  t,
+  plant,
+  onEditAnalytics,
+}: {
+  t: TimelineEvent;
+  plant: string | null;
+  onEditAnalytics: (detector: string, why: string) => void;
+}) {
+  const isAgent = t.source === "agent" || (t.actor?.startsWith("agent:") ?? false);
+  const isAnalytic = t.source === "analytic" || (t.actor?.startsWith("analytic:") ?? false);
+  const detector = t.detector || (t.actor?.startsWith("analytic:") ? t.actor.slice("analytic:".length) : null);
+  const showSpan = Boolean(t.kind === "alert" && (t.end_time || t.time));
+  const canEdit = Boolean(isAnalytic && detector && plant && (t.kind === "alert" || t.kind === "alert_cleared"));
+
+  return (
+    <li className={`tl-${t.kind}${isAgent ? " tl-from-agent" : ""}`}>
+      <div className="tl-row">
+        <span className="muted mono small">{fmtTime(t.time)}</span>
+        <span className={`tl-source source-${t.source ?? "unknown"}${isAgent ? " from-agent" : ""}`}>
+          {sourceLabel(t.source, t.actor)}
+        </span>
+      </div>
+      <div className="small tl-text">{t.text}</div>
+      {showSpan && (
+        <div className="muted small tl-span">
+          Start <span className="mono">{fmtTime(t.time)}</span>
+          {" → "}
+          End <span className="mono">{fmtTime(t.end_time)}</span>
+          {!t.end_time && " (open)"}
+        </div>
+      )}
+      {isAnalytic && detector && (t.kind === "alert" || t.kind === "alert_cleared") && (
+        <div className="tl-analytics small">
+          <span>
+            Analytics <span className="mono">{detector.replace(/_/g, " ")}</span>
+            {t.method ? <span className="muted"> · {t.method}</span> : null}
+          </span>
+          {t.kind === "alert" && <span className="muted">Why: {t.text}</span>}
+          {canEdit && (
+            <button
+              type="button"
+              className="link tiny"
+              onClick={() => onEditAnalytics(detector, t.kind === "alert" ? t.text : detector)}
+            >
+              Edit analytics
+            </button>
+          )}
+        </div>
+      )}
+      {isAgent && (
+        <div className="tl-agent-flag small">Came from an agent{t.actor ? ` (${t.actor.replace(/^agent:/, "")})` : ""}</div>
+      )}
+    </li>
+  );
 }
 
 export function AlertDetail({
@@ -78,28 +198,49 @@ export function AlertDetail({
   const [tag, setTag] = useState<string | null>(plotTags[0] ?? null);
   const activeTag = tag && plotTags.includes(tag) ? tag : plotTags[0] ?? null;
   const hours = useMemo(() => trendHoursForAlert(a.time, plantTime), [a.time, plantTime]);
+  const [tune, setTune] = useState<{ detector: string; why: string } | null>(null);
 
+  const noteSource = sourceLabel(a.source, a.actor);
   const markers = [
-    { time: a.time, label: a.message, kind: a.kind, severity: a.severity, clearedAt: a.cleared_at },
+    {
+      time: a.time,
+      label: a.message,
+      kind: a.kind,
+      severity: a.severity,
+      clearedAt: a.cleared_at,
+      source: noteSource,
+    },
   ];
 
-  const timeline: Tl[] =
+  // Newest first (top of the list). Case API returns oldest-first; reverse for display.
+  const timeline: TimelineEvent[] = (
     caseDetail.data?.timeline?.length
-      ? caseDetail.data.timeline
-      : localHistory(a, workOrders);
+      ? [...caseDetail.data.timeline].sort(
+          (x, y) => Date.parse(y.time ?? "") - Date.parse(x.time ?? ""),
+        )
+      : localHistory(a, workOrders)
+  );
 
   const nowMs = plantTime ? Date.parse(plantTime) : null;
   const age = ageLabel(a, nowMs);
   const crumb = a.equipment ? pathOf(roots, a.equipment.id) : [];
+  const shortId = alertIdLabel(a.id);
 
   return (
     <aside className="alert-detail" aria-label="Alert detail">
       <header className="alert-detail-head">
+        <div className="alert-id-top" title={a.id}>
+          <span className="alert-id-mark" aria-hidden />
+          <span className="mono alert-id-value">{shortId}</span>
+        </div>
         <div className="alert-head">
           <KindBadge kind={a.kind} />
           <span className={`sev sev-${a.severity}`}>{a.severity}</span>
           <StatusBadge status={a.active ? "active" : "cleared"} />
           {a.plant && <span className="badge plant">{a.plant}</span>}
+          {(a.source === "agent" || a.actor?.startsWith("agent:")) && (
+            <span className="badge source-agent">Agent</span>
+          )}
         </div>
         <h2 className="alert-detail-title">{a.message}</h2>
         <div className="alert-times small">
@@ -110,7 +251,26 @@ export function AlertDetail({
             {a.active ? "Last change" : "Cleared"} <span className="mono">{fmtTime(a.cleared_at ?? a.time)}</span>
           </span>
           {age && <span className="muted">{age}</span>}
-          {a.detector && <span className="muted">via {a.detector.replace(/_/g, " ")}</span>}
+        </div>
+        <div className="alert-provenance small">
+          <span>
+            Source <strong>{noteSource}</strong>
+          </span>
+          {a.detector && (
+            <span>
+              Analytics <span className="mono">{a.detector.replace(/_/g, " ")}</span>
+              {a.method ? <span className="muted"> · {a.method}</span> : null}
+            </span>
+          )}
+          {a.plant && a.detector && (
+            <button
+              type="button"
+              className="link tiny"
+              onClick={() => setTune({ detector: a.detector, why: a.message })}
+            >
+              Edit analytics
+            </button>
+          )}
         </div>
         <div className="alert-detail-links small">
           {a.equipment && (
@@ -119,9 +279,17 @@ export function AlertDetail({
               <Link href={`/plant?asset=${enc(a.equipment.id)}`}>Plant</Link>
             </>
           )}
-          <span className="muted mono">{a.id.replace(/^alert:/, "")}</span>
         </div>
       </header>
+
+      {tune && a.plant && (
+        <AnalyticsTune
+          plant={a.plant}
+          detector={tune.detector}
+          why={tune.why}
+          onClose={() => setTune(null)}
+        />
+      )}
 
       <section className="alert-detail-section">
         <h3>Asset</h3>
@@ -204,6 +372,17 @@ export function AlertDetail({
             )}
             <div className="muted small">Last {hours} h at plant time (includes this alert)</div>
             <Trend key={`${a.id}:${activeTag}:${hours}`} tagId={activeTag} hours={hours} markers={markers} height={160} />
+            <div className="alert-note-band-caption small" aria-label="Alert note span">
+              <span className="note-band-swatch" aria-hidden />
+              <span>
+                Note · <strong>{noteSource}</strong>
+                {" · "}
+                start <span className="mono">{fmtTime(a.time)}</span>
+                {" → "}
+                end <span className="mono">{fmtTime(a.cleared_at)}</span>
+                {a.active && <span className="muted"> (still open)</span>}
+              </span>
+            </div>
           </>
         )}
       </section>
@@ -213,13 +392,22 @@ export function AlertDetail({
         {timeline.length === 0 ? (
           <p className="muted small">No timeline events yet.</p>
         ) : (
-          <ul className="timeline">
+          <ul className="timeline timeline-directed" aria-label="History timeline, newest at the top">
+            <li className="tl-cap tl-cap-top" aria-hidden="true">
+              <span className="mono">{fmtTime(plantTime)}</span> last updated
+            </li>
             {timeline.map((t, i) => (
-              <li key={`${t.id}-${t.kind}-${i}`} className={`tl-${t.kind}`}>
-                <span className="muted mono small">{fmtTime(t.time)}</span>{" "}
-                <span className="small">{t.text}</span>
-              </li>
+              <HistoryRow
+                key={`${t.id}-${t.kind}-${i}`}
+                t={t}
+                plant={a.plant}
+                onEditAnalytics={(detector, why) => setTune({ detector, why })}
+              />
             ))}
+            <li className="tl-cap tl-cap-bottom" aria-hidden="true">
+              <span className="tl-cap-arrow" />
+              end of history
+            </li>
           </ul>
         )}
       </section>
@@ -237,6 +425,7 @@ export function AlertDetail({
                 <span className="muted small">Case</span>{" "}
                 <NodeLink id={a.case_id} label={caseSummary?.title ?? a.case_id.replace(/^case:[^:]+:/, "")} />{" "}
                 {caseSummary && <StatusBadge status={caseSummary.status} />}
+                {caseSummary?.source === "agent" && <span className="badge source-agent">Agent</span>}
                 {caseSummary?.summary && <div className="muted small">{caseSummary.summary}</div>}
               </li>
             )}
@@ -244,6 +433,7 @@ export function AlertDetail({
               <li key={w.id}>
                 <span className="muted small">WO</span>{" "}
                 <Link href="/work-orders">{w.title}</Link> <StatusBadge status={w.status} />
+                {w.source === "agent" && <span className="badge source-agent">Agent</span>}
                 <span className="muted small"> · {w.priority}</span>
                 {w.finding && <div className="muted small">{w.finding}</div>}
               </li>

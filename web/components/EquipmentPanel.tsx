@@ -23,7 +23,14 @@ export function Trend({
   hours?: number;
   start?: string | null;
   end?: string | null;
-  markers?: { time: string; label: string; kind?: string; severity?: string; clearedAt?: string | null }[];
+  markers?: {
+    time: string;
+    label: string;
+    kind?: string;
+    severity?: string;
+    clearedAt?: string | null;
+    source?: string | null;
+  }[];
   height?: number;
 }) {
   const path = start ? trendPath(tagId, { start, end: end ?? undefined }) : trendPath(tagId, { hours });

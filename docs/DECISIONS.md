@@ -2,6 +2,12 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-18: Alert detail provenance and analytics edit
+
+**Context.** Alert detail showed a muted ID, a thin history line without source or analytics, and Open / Cleared / All as chips. Operators could not tell whether an event came from an analytic or an agent, or open the detector that raised it.
+
+**Decision.** Alert detail puts the record ID (`ALR-…`) at the top. History and the trend note band show source, start and end, which analytics fired and why, and whether an agent wrote the event. Status filter is one dropdown. `GET`/`PUT /api/sessions/{sid}/analytics/detector` exposes pack analytics scalars for that detector; PUT stores demo overrides under `var/analytics_overrides/` (gitignored). Pack YAML remains the source of truth until a retune is applied upstream; the panel can also propose a retune via chat.
+
 ## 2026-12-17: Process symbols and connectors
 
 **Context.** The Attention process layer drew every major as the same rounded block. A unit-to-unit pipe was skipped once any feed touched the plant, so a lone vessel at either end of a line floated. Arrows scaled with the stroke and dwarfed the equipment. With the graph on, the two strokes were a similar weight and blended.

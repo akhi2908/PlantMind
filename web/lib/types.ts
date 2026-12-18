@@ -31,10 +31,35 @@ export type Explainer = {
 export type Alert = {
   id: string; time: string; severity: string; message: string; detector: string; category: string;
   explanation: string | null; kind: AlertKind; cleared_at: string | null; active: boolean; confidence: number;
+  source?: string; actor?: string; method?: string | null;
   plant: string | null; equipment: { id: string; label: string } | null;
   tags: { id: string; direction: string | null }[];
   suggested_failure_modes: { id: string; label: string; confidence: number | null }[];
   case_id: string | null; explained_by: Explainer[];
+};
+
+/** One history row on alert/case/work-order detail. */
+export type TimelineEvent = {
+  time: string | null;
+  kind: string;
+  id: string;
+  text: string;
+  source?: string;
+  actor?: string;
+  method?: string | null;
+  detector?: string | null;
+  end_time?: string | null;
+};
+
+export type AnalyticsDetector = {
+  plant: string;
+  detector: string;
+  section: string;
+  help: string | null;
+  pack: string;
+  pack_path: string;
+  fields: Record<string, string | number | boolean | null>;
+  overrides: string[];
 };
 
 export type RemainingLife = {
@@ -52,7 +77,7 @@ export type CaseSummary = {
 export type CaseDetail = CaseSummary & {
   plant_time: string; evidence: Alert[];
   work_orders: (Brief & { status: string })[]; proposals: (Brief & { status: string; kind: string })[];
-  timeline: { time: string; kind: string; id: string; text: string }[];
+  timeline: TimelineEvent[];
 };
 
 export type Proposal = Brief & {
