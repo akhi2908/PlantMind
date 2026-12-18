@@ -86,8 +86,8 @@ export function EquipmentPanel({ eq, onClose, initialTag = null }: { eq: Equipme
       </header>
       <div className="muted small">
         {eq.equipment_class} · criticality {eq.criticality} ·{" "}
-        <Link href={`/graphs?asset=${enc(eq.id)}${tag ? `&tags=${enc(tag)}` : ""}`}>Explorer</Link> ·{" "}
-        <Link href={`/graph?node=${enc(eq.id)}`}>graph</Link> ·{" "}
+        <Link href={`/graphs?asset=${enc(eq.id)}${tag ? `&tags=${enc(tag)}` : ""}`}>Explore</Link> ·{" "}
+        <Link href={`/graph?node=${enc(eq.id)}`}>Connections</Link> ·{" "}
         <button className="link" onClick={() => ask(`What's wrong with ${eq.label} (${eq.id})? Cite the trends, alerts, work orders and manuals you use.`)}>
           ask the agent
         </button>

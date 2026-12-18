@@ -6,6 +6,8 @@ import { buildHierarchy, caseTouchesScope } from "@/lib/hierarchy";
 import { useHierarchyPin } from "@/lib/hierarchyPin";
 import type { CaseSummary, PlantView, WorkOrder } from "@/lib/types";
 import { CaseDetail } from "@/components/CaseDetail";
+import { ModeNav } from "@/components/ModeNav";
+import { WORK_LINKS } from "@/lib/modes";
 import { CaseRow } from "@/components/CaseRow";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Empty, Loading } from "@/components/ui";
@@ -120,6 +122,7 @@ function Cases() {
 
   return (
     <div className="cases-page">
+      <ModeNav links={WORK_LINKS} label="Work" />
       <header className="cases-header">
         <h1>Cases</h1>
       <PinnedFilterBanner />

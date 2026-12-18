@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { use, useEffect } from "react";
 import { enc } from "@/lib/format";
+import { ModeNav } from "@/components/ModeNav";
 import { Loading } from "@/components/ui";
+import { WORK_LINKS } from "@/lib/modes";
 
 export default function CaseRedirect({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
@@ -11,5 +13,10 @@ export default function CaseRedirect({ params }: { params: Promise<{ id: string 
   useEffect(() => {
     router.replace(`/cases?id=${enc(id)}`);
   }, [id, router]);
-  return <Loading />;
+  return (
+    <>
+      <ModeNav links={WORK_LINKS} label="Work" />
+      <Loading />
+    </>
+  );
 }

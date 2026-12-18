@@ -2,6 +2,14 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-18: Four modes in the top bar
+
+**Context.** The top bar listed every screen as a peer, and main had just added Usage beside Agents. Explorer and Graph sounded like the same tool. Analytics is the model catalog you review, not a stage of the work queue.
+
+**Decision.** The bar is four modes: Now (`/`, `/plant`), Explore (`/graphs`), Work (`/alerts`, `/cases`, `/work-orders`, `/approvals`), and Knowledge (`/documents`, `/graph`, `/analytics`, including a model edit). URLs stay. Work and Knowledge keep an in-page row. The graph view is labeled Connections. The agent roster and Usage leave the bar; Chat links to both, and the roster still links to Usage. Now keeps its short plant pulse and links to Analytics.
+
+**Supersedes.** The "Explore bar" as a list of every screen in "Attention home and asset hierarchy" (2026-12-16), including the separate Explore Usage tab in "Agents from scratch" (2026-12-18). The Attention canvas, pulse, live clock, model catalog, and usage page stand.
+
 ## 2026-12-18: Agents from scratch (demo-first)
 
 **Context.** The product pitch is agents running the plant with human approval. Analytics already feeds alerts and cases. The six-agent roster (economics, compliance, supervisor) burned tokens on thin roles; spend was USD-only in the ledger; agent provenance existed on writes but was uneven in reads and the UI.
@@ -12,7 +20,7 @@ Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to Pro
 - **Spend ledger:** `llm_spend` stores token counts, optional `agent` and `session_id`, plus USD. `GET /api/sessions/{sid}/usage` powers a separate Explore **Usage** page (`/usage`). Agents home stays “who is doing what.”
 - **Provenance everywhere:** writes keep `from_agent` / `actor=agent:<name>`. Every agent-written list/detail exposes `source` + `actor`. The UI shows a shared agent badge on cases, proposals, work orders, chat answers and Attention cards. Alerts stay `analytic:`.
 
-**Supersedes.** The six-agent roster and supervisor-only routing in "Agents, tools, proposals and budgets" (2026-12-08). Caps and tool contracts from that decision stand.
+**Supersedes.** The six-agent roster and supervisor-only routing in "Agents, tools, proposals and budgets" (2026-12-08). Caps and tool contracts from that decision stand. The Explore Usage tab is moved off the top bar by "Four modes in the top bar"; `/usage` stays.
 
 ## 2026-12-18: Analytics is the model catalog
 

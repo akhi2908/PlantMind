@@ -253,7 +253,7 @@ export function ProposalDetail({
         <div className="alert-detail-links small">
           {target.equipmentId && (
             <>
-              <Link href={`/graph?node=${enc(target.equipmentId)}`}>Graph</Link>
+              <Link href={`/graph?node=${enc(target.equipmentId)}`}>Connections</Link>
               <Link href={`/plant?asset=${enc(target.equipmentId)}`}>Plant</Link>
             </>
           )}

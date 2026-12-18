@@ -1,16 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { ModeNav } from "@/components/ModeNav";
 import { Loading } from "@/components/ui";
 import { showValue, type AnalyticsModel } from "@/lib/analyticsModels";
+import { KNOWLEDGE_LINKS } from "@/lib/modes";
 import { useApi } from "@/lib/session";
 
 export default function AnalyticsPage() {
   const models = useApi<{ models: AnalyticsModel[] }>("/analytics/models");
-  if (!models.data) return <Loading error={models.error} />;
+  if (!models.data) {
+    return (
+      <>
+        <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
+        <Loading error={models.error} />
+      </>
+    );
+  }
 
   return (
     <div className="analytics-home">
+      <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
       <header className="analytics-head">
         <h1 className="canvas-title">Analytics</h1>
         <p className="canvas-lede">
