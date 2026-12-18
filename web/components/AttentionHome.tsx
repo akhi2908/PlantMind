@@ -295,7 +295,7 @@ function boxClass(status: string, dim: boolean, primary: boolean): string {
   return `map-box status-${status}${dim ? " dim" : ""}${primary ? " is-focus" : ""}`;
 }
 
-/** DCS / HMI equipment silhouettes — type cue at ~100px, tag hierarchy lives in labels. */
+/** DCS / P&ID silhouettes — each class must read differently at ~100px. */
 function EquipShape({ b, cls }: { b: Schematic["boxes"][number]; cls: string }) {
   const o = shapeBounds(b);
   const cx = o.x + o.w / 2;
@@ -304,56 +304,129 @@ function EquipShape({ b, cls }: { b: Schematic["boxes"][number]; cls: string }) 
   const fillV = "url(#eqFillV)";
 
   if (b.shape === "valve") {
+    // Control valve: bowtie body + actuator stem + handwheel.
     const inset = Math.max(1.5, Math.min(o.w, o.h) * 0.1);
     const half = Math.max(3.5, Math.min(o.w, o.h) * 0.36);
+    const stemTop = o.y + Math.max(1, o.h * 0.08);
+    const wheelR = Math.max(2.2, Math.min(o.w, o.h) * 0.16);
     return (
-      <path
-        className={cls}
-        fill={fillH}
-        d={`M ${o.x + inset} ${cy - half} L ${cx} ${cy} L ${o.x + inset} ${cy + half} Z M ${o.x + o.w - inset} ${cy - half} L ${cx} ${cy} L ${o.x + o.w - inset} ${cy + half} Z`}
-      />
+      <g className="eq-body">
+        <path
+          className={cls}
+          fill={fillH}
+          d={`M ${o.x + inset} ${cy - half} L ${cx} ${cy} L ${o.x + inset} ${cy + half} Z M ${o.x + o.w - inset} ${cy - half} L ${cx} ${cy} L ${o.x + o.w - inset} ${cy + half} Z`}
+        />
+        <path d={`M ${cx} ${cy} V ${stemTop + wheelR}`} className="eq-detail" />
+        <circle cx={cx} cy={stemTop + wheelR} r={wheelR} className={cls} fill={fillV} />
+        <path
+          d={`M ${cx - wheelR * 0.7} ${stemTop + wheelR} H ${cx + wheelR * 0.7} M ${cx} ${stemTop + wheelR - wheelR * 0.7} V ${stemTop + wheelR + wheelR * 0.7}`}
+          className="eq-detail"
+        />
+      </g>
     );
   }
 
   if (b.shape === "exchanger") {
-    // Shell-and-tube: capsule shell, tube bank, end flanges.
-    const ry = o.h / 2;
-    const inset = Math.max(6, ry * 0.55);
-    const tubes = [0.28, 0.5, 0.72].map((t) => `M ${o.x + inset} ${o.y + o.h * t} H ${o.x + o.w - inset}`).join(" ");
-    const fl = o.x + Math.max(4, ry * 0.42);
-    const fr = o.x + o.w - Math.max(4, ry * 0.42);
+    // Shell-and-tube: flat tube-sheet ends (not a stadium), tube bank, shell nozzles.
+    const cap = Math.max(4, Math.min(8, o.h * 0.35));
+    const bodyX = o.x + cap;
+    const bodyW = Math.max(12, o.w - cap * 2);
+    const tubes = [0.28, 0.5, 0.72]
+      .map((t) => `M ${bodyX + 3} ${o.y + o.h * t} H ${bodyX + bodyW - 3}`)
+      .join(" ");
     return (
       <g className="eq-body">
-        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={ry} className={cls} fill={fillH} />
+        <rect x={bodyX} y={o.y} width={bodyW} height={o.h} rx={2} className={cls} fill={fillH} />
+        <rect x={o.x} y={o.y} width={cap} height={o.h} rx={1} className={cls} fill={fillV} />
+        <rect x={o.x + o.w - cap} y={o.y} width={cap} height={o.h} rx={1} className={cls} fill={fillV} />
         <path d={tubes} className="eq-line" />
-        <path d={`M ${fl} ${o.y + 2.5} V ${o.y + o.h - 2.5} M ${fr} ${o.y + 2.5} V ${o.y + o.h - 2.5}`} className="eq-detail" />
+        <path
+          d={`M ${cx - 4} ${o.y} V ${o.y - 3} M ${cx + 4} ${o.y} V ${o.y - 3} M ${cx - 4} ${o.y + o.h} V ${o.y + o.h + 3} M ${cx + 4} ${o.y + o.h} V ${o.y + o.h + 3}`}
+          className="eq-detail"
+        />
       </g>
     );
   }
 
-  if (b.shape === "compressor" || b.shape === "pump") {
+  if (b.shape === "pump") {
+    // Centrifugal pump: volute circle, discharge triangle, baseplate.
+    const r = Math.min(o.w, o.h - 6) / 2;
+    const ccx = o.x + r;
+    const ccy = o.y + r;
+    const tip = o.x + o.w;
+    const half = r * 0.55;
+    const baseY = o.y + o.h - 3;
+    return (
+      <g className="eq-body">
+        <path d={`M ${o.x + 2} ${baseY} H ${Math.min(tip - 2, ccx + r + 10)}`} className="eq-detail" />
+        <circle cx={ccx} cy={ccy} r={r} className={cls} fill={fillV} />
+        <path d={`M ${ccx + r * 0.15} ${ccy - half} L ${tip} ${ccy} L ${ccx + r * 0.15} ${ccy + half} Z`} className={cls} fill={fillH} />
+        <circle cx={ccx} cy={ccy} r={Math.max(2.2, r * 0.32)} className="eq-detail" fill="none" />
+        <path d={`M ${ccx} ${ccy - r * 0.32} V ${ccy + r * 0.32} M ${ccx - r * 0.32} ${ccy} H ${ccx + r * 0.32}`} className="eq-detail" />
+      </g>
+    );
+  }
+
+  if (b.shape === "compressor") {
+    // Multi-ring centrifugal: concentric rings + wide discharge wedge.
     const r = o.h / 2;
     const ccx = o.x + r;
     const ccy = o.y + r;
-    const half = b.shape === "pump" ? r * 0.55 : r * 0.72;
-    const nose = `M ${ccx + r * 0.12} ${ccy - half} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.12} ${ccy + half} Z`;
+    const tip = o.x + o.w;
+    const half = r * 0.78;
     return (
       <g className="eq-body">
         <circle cx={ccx} cy={ccy} r={r} className={cls} fill={fillV} />
-        <path d={nose} className={cls} fill={fillH} />
-        <circle cx={ccx} cy={ccy} r={Math.max(2.5, r * 0.28)} className="eq-detail" fill="none" />
-        {b.shape === "pump" && (
-          <path
-            d={`M ${ccx} ${ccy - r * 0.28} V ${ccy + r * 0.28} M ${ccx - r * 0.28} ${ccy} H ${ccx + r * 0.28}`}
-            className="eq-detail"
-          />
-        )}
+        <circle cx={ccx} cy={ccy} r={r * 0.62} className="eq-detail" fill="none" />
+        <circle cx={ccx} cy={ccy} r={r * 0.32} className="eq-detail" fill="none" />
+        <path d={`M ${ccx + r * 0.1} ${ccy - half} L ${tip} ${ccy} L ${ccx + r * 0.1} ${ccy + half} Z`} className={cls} fill={fillH} />
+        <path d={`M ${ccx - r * 0.15} ${ccy} H ${ccx + r * 0.55}`} className="eq-line" />
       </g>
     );
   }
 
-  if (b.shape === "reactor" || b.shape === "vessel") {
-    // Vertical vessel with dish heads (reactor gets a mid-band).
+  if (b.shape === "reactor") {
+    // Jacketed vessel + mixer stem (distinct from plain process vessel).
+    const inset = 3;
+    const dish = Math.min((o.w - inset * 2) * 0.42, 8);
+    const ix = o.x + inset;
+    const iw = o.w - inset * 2;
+    const icx = ix + iw / 2;
+    const outer = [
+      `M ${o.x} ${o.y + dish + 2}`,
+      `Q ${o.x} ${o.y} ${cx} ${o.y}`,
+      `Q ${o.x + o.w} ${o.y} ${o.x + o.w} ${o.y + dish + 2}`,
+      `L ${o.x + o.w} ${o.y + o.h - dish - 2}`,
+      `Q ${o.x + o.w} ${o.y + o.h} ${cx} ${o.y + o.h}`,
+      `Q ${o.x} ${o.y + o.h} ${o.x} ${o.y + o.h - dish - 2}`,
+      "Z",
+    ].join(" ");
+    const inner = [
+      `M ${ix} ${o.y + dish + 3}`,
+      `Q ${ix} ${o.y + 3} ${icx} ${o.y + 3}`,
+      `Q ${ix + iw} ${o.y + 3} ${ix + iw} ${o.y + dish + 3}`,
+      `L ${ix + iw} ${o.y + o.h - dish - 3}`,
+      `Q ${ix + iw} ${o.y + o.h - 3} ${icx} ${o.y + o.h - 3}`,
+      `Q ${ix} ${o.y + o.h - 3} ${ix} ${o.y + o.h - dish - 3}`,
+      "Z",
+    ].join(" ");
+    const stemTop = o.y + dish + 6;
+    const stemBot = o.y + o.h - dish - 8;
+    return (
+      <g className="eq-body">
+        <path d={outer} className={cls} fill={fillV} />
+        <path d={inner} className="eq-detail" fill="none" />
+        <path d={`M ${icx} ${stemTop} V ${stemBot}`} className="eq-line" />
+        <path
+          d={`M ${icx - iw * 0.28} ${stemBot - 2} H ${icx + iw * 0.28} M ${icx - iw * 0.2} ${cy} H ${icx + iw * 0.2}`}
+          className="eq-line"
+        />
+      </g>
+    );
+  }
+
+  if (b.shape === "vessel") {
+    // Process vessel: dish heads + side nozzle stubs.
     const dish = Math.min(o.w * 0.45, 9);
     const body = [
       `M ${o.x} ${o.y + dish}`,
@@ -367,37 +440,51 @@ function EquipShape({ b, cls }: { b: Schematic["boxes"][number]; cls: string }) 
     return (
       <g className="eq-body">
         <path d={body} className={cls} fill={fillV} />
-        {b.shape === "reactor" && (
-          <path d={`M ${o.x + 3} ${cy} H ${o.x + o.w - 3}`} className="eq-line" />
-        )}
         <path
           d={`M ${o.x + 2} ${o.y + dish + 1} H ${o.x + o.w - 2} M ${o.x + 2} ${o.y + o.h - dish - 1} H ${o.x + o.w - 2}`}
           className="eq-detail"
+        />
+        <path
+          d={`M ${o.x + o.w} ${cy - 3.5} H ${o.x + o.w + 4} V ${cy + 3.5} H ${o.x + o.w} M ${o.x} ${cy - 2.5} H ${o.x - 3} V ${cy + 2.5} H ${o.x}`}
+          className={cls}
+          fill={fillH}
         />
       </g>
     );
   }
 
   if (b.shape === "tank") {
-    // Horizontal drum with elliptical end cues.
-    const ry = o.h / 2;
+    // Vertical bulk tank: flat roof, cylindrical wall, skirt feet.
+    const roof = Math.max(4, o.h * 0.12);
+    const skirt = Math.max(3, o.h * 0.1);
+    const wallH = Math.max(10, o.h - roof - skirt);
     return (
       <g className="eq-body">
-        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={ry} className={cls} fill={fillH} />
-        <ellipse cx={o.x + ry} cy={cy} rx={Math.max(2, ry * 0.42)} ry={ry * 0.82} className="eq-detail" fill="none" />
-        <ellipse cx={o.x + o.w - ry} cy={cy} rx={Math.max(2, ry * 0.42)} ry={ry * 0.82} className="eq-detail" fill="none" />
+        <path
+          d={`M ${o.x + 2} ${o.y + roof} Q ${cx} ${o.y} ${o.x + o.w - 2} ${o.y + roof}`}
+          className={cls}
+          fill={fillV}
+        />
+        <rect x={o.x} y={o.y + roof} width={o.w} height={wallH} className={cls} fill={fillH} />
+        <path d={`M ${o.x + 3} ${o.y + roof + wallH * 0.45} H ${o.x + o.w - 3}`} className="eq-detail" />
+        <path
+          d={`M ${o.x + 4} ${o.y + roof + wallH} V ${o.y + o.h} M ${o.x + o.w - 4} ${o.y + roof + wallH} V ${o.y + o.h} M ${o.x + 2} ${o.y + o.h} H ${o.x + o.w - 2}`}
+          className="eq-detail"
+        />
       </g>
     );
   }
 
-  // Unknown / generic package — readable block with flange rails.
+  // Unknown / skid package — readable block with corner brackets.
+  const br = 5;
   return (
     <g className="eq-body">
-      <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={4} className={cls} fill={fillV} />
+      <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={3} className={cls} fill={fillV} />
       <path
-        d={`M ${o.x + 5} ${o.y + 2.5} H ${o.x + o.w - 5} M ${o.x + 5} ${o.y + o.h - 2.5} H ${o.x + o.w - 5}`}
+        d={`M ${o.x + br} ${o.y + 2} H ${o.x + 2} V ${o.y + br} M ${o.x + o.w - br} ${o.y + 2} H ${o.x + o.w - 2} V ${o.y + br} M ${o.x + br} ${o.y + o.h - 2} H ${o.x + 2} V ${o.y + o.h - br} M ${o.x + o.w - br} ${o.y + o.h - 2} H ${o.x + o.w - 2} V ${o.y + o.h - br}`}
         className="eq-detail"
       />
+      <path d={`M ${o.x + 8} ${o.y + o.h * 0.35} H ${o.x + o.w - 8}`} className="eq-line" />
     </g>
   );
 }

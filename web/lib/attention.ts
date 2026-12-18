@@ -624,29 +624,34 @@ function pipesFor(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): S
 export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: number } {
   const { x, y, w, h, cx, cy, shape } = b;
   // Leave top/bottom margin so tag + type caption sit outside the glyph.
-  if (shape === "exchanger") return { x: x + 4, y: y + 13, w: w - 8, h: Math.max(18, h - 26) };
+  if (shape === "exchanger") {
+    // Horizontal shell-and-tube: flatter cylinder, not a tall capsule.
+    return { x: x + 2, y: y + 16, w: w - 4, h: Math.max(16, h - 32) };
+  }
   if (shape === "reactor") {
-    const rw = 30;
+    // Jacketed vertical: a bit wider than a plain vessel.
+    const rw = 34;
     return { x: cx - rw / 2, y: y + 13, w: rw, h: Math.max(24, h - 26) };
   }
   if (shape === "compressor") {
-    const r = Math.min(18, Math.min(w, h) * 0.28);
-    const left = cx - 8 - r;
-    const right = x + w - 10;
+    const r = Math.min(17, Math.min(w, h) * 0.26);
+    const left = cx - 6 - r;
+    const right = x + w - 8;
     return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
   }
   if (shape === "tank") {
-    const th = Math.min(26, h * 0.4);
-    return { x: x + 8, y: cy - th / 2, w: w - 16, h: th };
+    // Vertical bulk tank (not a horizontal drum — that read as another exchanger).
+    const rw = 44;
+    return { x: cx - rw / 2, y: y + 13, w: rw, h: Math.max(24, h - 26) };
   }
   if (shape === "pump") {
-    const r = Math.min(14, Math.min(w, h) * 0.22);
+    const r = Math.min(13, Math.min(w, h) * 0.2);
     const left = cx - 10 - r;
     const right = x + w - 12;
-    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
+    return { x: left, y: cy - r - 2, w: Math.max(r * 2, right - left), h: r * 2 + 6 };
   }
   if (shape === "vessel") {
-    const rw = 38;
+    const rw = 36;
     return { x: cx - rw / 2, y: y + 13, w: rw, h: Math.max(24, h - 26) };
   }
   if (shape === "box") {
@@ -655,12 +660,17 @@ export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: num
   return { x, y, w, h };
 }
 
+function rotatingBody(o: { x: number; y: number; w: number; h: number }, shape: EquipShape): { cx: number; cy: number; r: number } {
+  const r = shape === "pump" ? Math.min(o.w, Math.max(8, o.h - 6)) / 2 : o.h / 2;
+  return { cx: o.x + r, cy: o.y + r, r };
+}
+
 export function graphNode(b: EqBox): { x: number; y: number; r: number } {
   const o = shapeBounds(b);
   const r = b.valve ? 6 : 7;
   if (b.shape === "compressor" || b.shape === "pump") {
-    const body = o.h / 2;
-    return { x: o.x + body, y: o.y + body, r };
+    const body = rotatingBody(o, b.shape);
+    return { x: body.cx, y: body.cy, r };
   }
   return { x: o.x + o.w / 2, y: o.y + o.h / 2, r };
 }
@@ -671,9 +681,7 @@ function boundary(from: EqBox, to: EqBox): { x: number; y: number } {
   const tx = t.x + t.w / 2;
   const ty = t.y + t.h / 2;
   if (from.shape === "compressor" || from.shape === "pump") {
-    const r = o.h / 2;
-    const cx = o.x + r;
-    const cy = o.y + r;
+    const { cx, cy, r } = rotatingBody(o, from.shape);
     const dx = tx - cx;
     const dy = ty - cy;
     if (dx > r && Math.abs(dx) >= Math.abs(dy)) return { x: o.x + o.w, y: cy };
