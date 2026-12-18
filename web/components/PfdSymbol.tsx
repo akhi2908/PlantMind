@@ -37,38 +37,39 @@ export function PfdSymbol({
   }
 
   if (id === "pump") {
-    // Centrifugal pump: circle + triangular discharge.
+    // Classic P&ID centrifugal: open circle + triangular discharge (line symbol).
     const r = o.h / 2;
     const ccx = o.x + r;
     const ccy = o.y + r;
-    const half = r * 0.55;
+    const half = r * 0.62;
+    const tip = o.x + o.w;
+    // Chord where the triangle meets the circle (classic look).
+    const chord = ccx + r * 0.35;
     return (
       <g className="pfd-symbol" data-pfd={id}>
-        <circle cx={ccx} cy={ccy} r={r} className={className} fill={fill} />
+        <circle cx={ccx} cy={ccy} r={r} className={className} style={{ fill: "none" }} />
         <path
-          d={`M ${ccx + r * 0.15} ${ccy - half} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.15} ${ccy + half} Z`}
+          d={`M ${chord} ${ccy - half} L ${tip} ${ccy} L ${chord} ${ccy + half} Z`}
           className={className}
-          fill={fill}
+          style={{ fill: "none" }}
         />
       </g>
     );
   }
 
   if (id === "compressor") {
-    // Centrifugal compressor: circle + wide discharge (drawn larger than pump).
-    const r = o.h / 2;
-    const ccx = o.x + r;
-    const ccy = o.y + r;
-    const half = r * 0.78;
+    // Plain PFD taper: trapezoid (wide left → narrow right), no rings/vanes.
+    const inset = Math.max(2, o.h * 0.12);
+    const dTrap = [
+      `M ${o.x} ${o.y}`,
+      `L ${o.x + o.w} ${o.y + inset}`,
+      `L ${o.x + o.w} ${o.y + o.h - inset}`,
+      `L ${o.x} ${o.y + o.h}`,
+      "Z",
+    ].join(" ");
     return (
       <g className="pfd-symbol" data-pfd={id}>
-        <circle cx={ccx} cy={ccy} r={r} className={className} fill={fill} />
-        <circle cx={ccx} cy={ccy} r={r * 0.55} className="eq-line" fill="none" />
-        <path
-          d={`M ${ccx + r * 0.1} ${ccy - half} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.1} ${ccy + half} Z`}
-          className={className}
-          fill={fill}
-        />
+        <path d={dTrap} className={className} style={{ fill: "none" }} />
       </g>
     );
   }

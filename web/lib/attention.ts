@@ -616,7 +616,7 @@ export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: num
 export function graphNode(b: EqBox): { x: number; y: number; r: number } {
   const o = shapeBounds(b);
   const r = b.valve ? 6 : 7;
-  if (b.shape === "compressor" || b.shape === "pump") {
+  if (b.shape === "pump") {
     const body = pfdRotatingBody(o, b.shape);
     return { x: body.cx, y: body.cy, r };
   }
@@ -628,7 +628,7 @@ function boundary(from: EqBox, to: EqBox): { x: number; y: number } {
   const t = shapeBounds(to);
   const tx = t.x + t.w / 2;
   const ty = t.y + t.h / 2;
-  if (from.shape === "compressor" || from.shape === "pump") {
+  if (from.shape === "pump") {
     const { cx, cy, r } = pfdRotatingBody(o, from.shape);
     const dx = tx - cx;
     const dy = ty - cy;

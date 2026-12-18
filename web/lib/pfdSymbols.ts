@@ -62,10 +62,9 @@ export function pfdSymbolBounds(cell: {
     return { x: cx - rw / 2, y: y + 12, w: rw, h: Math.max(28, h - 24) };
   }
   if (shape === "compressor") {
-    const r = Math.min(17, Math.min(w, h) * 0.26);
-    const left = cx - 6 - r;
-    const right = x + w - 8;
-    return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
+    // Horizontal taper body for the plain trapezoid glyph.
+    const th = Math.min(28, Math.max(16, h * 0.42));
+    return { x: x + 10, y: cy - th / 2, w: Math.max(36, w - 20), h: th };
   }
   if (shape === "tank") {
     const rw = 42;
