@@ -608,17 +608,19 @@ a.btn:hover { text-decoration: none; filter: brightness(1.06); }
 .map-divider { stroke: var(--line); stroke-dasharray: 3 4; }
 .map-title { font-family: var(--font-ui); font-size: 13px; font-weight: 600; fill: var(--ink); }
 .map-unit, .map-name { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
-.map-id { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--ink); }
+.map-id { font-family: var(--font-mono); font-size: 12px; font-weight: 700; fill: var(--ink); letter-spacing: 0.01em; }
 .pipe-halo { stroke: rgba(247, 250, 252, 0.9); stroke-width: 3.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pipe { stroke: #3e5566; stroke-width: 1.85; opacity: 0.95; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pipe.inferred { stroke: #5c7386; stroke-width: 1.5; opacity: 0.8; }
-.eq-line { stroke: #5c7386; stroke-width: 1.1; fill: none; stroke-linecap: round; }
-.map-box { stroke: #3e5566; stroke-width: 1.6; }
+.eq-line { stroke: #4a6274; stroke-width: 1.15; fill: none; stroke-linecap: round; }
+.eq-detail { stroke: #5c7386; stroke-width: 1; fill: none; opacity: 0.8; stroke-linecap: round; }
+.map-box { stroke: #314858; stroke-width: 1.75; }
 .map-box.status-fault { stroke: var(--fault); }
 .map-box.status-control_loop { stroke: var(--control_loop); }
 .map-box.status-upstream { stroke: var(--upstream); }
 .map-box.dim, .layer-process .dim, .layer-graph .dim { opacity: 0.28; }
 .map-box.is-focus { stroke: var(--accent); stroke-width: 2.6; }
+.layer-process a:hover .map-box { stroke-width: 2.15; }
 .g-edge-halo { stroke: rgba(255, 255, 255, 0.35); stroke-width: 4.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .g-edge { stroke: #0b6e66; stroke-width: 2.6; opacity: 1; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .g-edge.faint { stroke: #0e7490; stroke-width: 1.7; opacity: 0.62; }

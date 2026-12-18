@@ -295,51 +295,125 @@ function boxClass(status: string, dim: boolean, primary: boolean): string {
   return `map-box status-${status}${dim ? " dim" : ""}${primary ? " is-focus" : ""}`;
 }
 
+/** DCS / HMI equipment silhouettes — type cue at ~100px, tag hierarchy lives in labels. */
 function EquipShape({ b, cls }: { b: Schematic["boxes"][number]; cls: string }) {
-  const fill = "url(#tankFill)";
   const o = shapeBounds(b);
+  const cx = o.x + o.w / 2;
+  const cy = o.y + o.h / 2;
+  const fillH = "url(#eqFillH)";
+  const fillV = "url(#eqFillV)";
+
   if (b.shape === "valve") {
     const inset = Math.max(1.5, Math.min(o.w, o.h) * 0.1);
     const half = Math.max(3.5, Math.min(o.w, o.h) * 0.36);
-    const cx = o.x + o.w / 2;
-    const cy = o.y + o.h / 2;
     return (
       <path
         className={cls}
-        fill={fill}
+        fill={fillH}
         d={`M ${o.x + inset} ${cy - half} L ${cx} ${cy} L ${o.x + inset} ${cy + half} Z M ${o.x + o.w - inset} ${cy - half} L ${cx} ${cy} L ${o.x + o.w - inset} ${cy + half} Z`}
       />
     );
   }
+
   if (b.shape === "exchanger") {
-    const tubes = [0.3, 0.5, 0.7].map((t) => `M ${o.x + 8} ${o.y + o.h * t} H ${o.x + o.w - 8}`).join(" ");
+    // Shell-and-tube: capsule shell, tube bank, end flanges.
+    const ry = o.h / 2;
+    const inset = Math.max(6, ry * 0.55);
+    const tubes = [0.28, 0.5, 0.72].map((t) => `M ${o.x + inset} ${o.y + o.h * t} H ${o.x + o.w - inset}`).join(" ");
+    const fl = o.x + Math.max(4, ry * 0.42);
+    const fr = o.x + o.w - Math.max(4, ry * 0.42);
     return (
-      <g>
-        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={o.h / 2} className={cls} fill={fill} />
+      <g className="eq-body">
+        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={ry} className={cls} fill={fillH} />
         <path d={tubes} className="eq-line" />
+        <path d={`M ${fl} ${o.y + 2.5} V ${o.y + o.h - 2.5} M ${fr} ${o.y + 2.5} V ${o.y + o.h - 2.5}`} className="eq-detail" />
       </g>
     );
   }
+
   if (b.shape === "compressor" || b.shape === "pump") {
     const r = o.h / 2;
     const ccx = o.x + r;
     const ccy = o.y + r;
-    const nose = `M ${ccx + r * 0.2} ${ccy - (b.shape === "pump" ? 5 : 7)} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.2} ${ccy + (b.shape === "pump" ? 5 : 7)} Z`;
+    const half = b.shape === "pump" ? r * 0.55 : r * 0.72;
+    const nose = `M ${ccx + r * 0.12} ${ccy - half} L ${o.x + o.w} ${ccy} L ${ccx + r * 0.12} ${ccy + half} Z`;
     return (
-      <g>
-        <circle cx={ccx} cy={ccy} r={r} className={cls} fill={fill} />
-        <path d={nose} className={cls} fill={fill} />
+      <g className="eq-body">
+        <circle cx={ccx} cy={ccy} r={r} className={cls} fill={fillV} />
+        <path d={nose} className={cls} fill={fillH} />
+        <circle cx={ccx} cy={ccy} r={Math.max(2.5, r * 0.28)} className="eq-detail" fill="none" />
+        {b.shape === "pump" && (
+          <path
+            d={`M ${ccx} ${ccy - r * 0.28} V ${ccy + r * 0.28} M ${ccx - r * 0.28} ${ccy} H ${ccx + r * 0.28}`}
+            className="eq-detail"
+          />
+        )}
       </g>
     );
   }
-  if (b.shape === "reactor" || b.shape === "tank") {
-    const rx = b.shape === "reactor" ? Math.min(o.w / 2, 12) : o.h / 2;
-    return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={rx} className={cls} fill={fill} />;
+
+  if (b.shape === "reactor" || b.shape === "vessel") {
+    // Vertical vessel with dish heads (reactor gets a mid-band).
+    const dish = Math.min(o.w * 0.45, 9);
+    const body = [
+      `M ${o.x} ${o.y + dish}`,
+      `Q ${o.x} ${o.y} ${cx} ${o.y}`,
+      `Q ${o.x + o.w} ${o.y} ${o.x + o.w} ${o.y + dish}`,
+      `L ${o.x + o.w} ${o.y + o.h - dish}`,
+      `Q ${o.x + o.w} ${o.y + o.h} ${cx} ${o.y + o.h}`,
+      `Q ${o.x} ${o.y + o.h} ${o.x} ${o.y + o.h - dish}`,
+      "Z",
+    ].join(" ");
+    return (
+      <g className="eq-body">
+        <path d={body} className={cls} fill={fillV} />
+        {b.shape === "reactor" && (
+          <path d={`M ${o.x + 3} ${cy} H ${o.x + o.w - 3}`} className="eq-line" />
+        )}
+        <path
+          d={`M ${o.x + 2} ${o.y + dish + 1} H ${o.x + o.w - 2} M ${o.x + 2} ${o.y + o.h - dish - 1} H ${o.x + o.w - 2}`}
+          className="eq-detail"
+        />
+      </g>
+    );
   }
-  if (b.shape === "vessel") {
-    return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={8} className={cls} fill={fill} />;
+
+  if (b.shape === "tank") {
+    // Horizontal drum with elliptical end cues.
+    const ry = o.h / 2;
+    return (
+      <g className="eq-body">
+        <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={ry} className={cls} fill={fillH} />
+        <ellipse cx={o.x + ry} cy={cy} rx={Math.max(2, ry * 0.42)} ry={ry * 0.82} className="eq-detail" fill="none" />
+        <ellipse cx={o.x + o.w - ry} cy={cy} rx={Math.max(2, ry * 0.42)} ry={ry * 0.82} className="eq-detail" fill="none" />
+      </g>
+    );
   }
-  return <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={5} className={cls} fill={fill} />;
+
+  // Unknown / generic package — readable block with flange rails.
+  return (
+    <g className="eq-body">
+      <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={4} className={cls} fill={fillV} />
+      <path
+        d={`M ${o.x + 5} ${o.y + 2.5} H ${o.x + o.w - 5} M ${o.x + 5} ${o.y + o.h - 2.5} H ${o.x + o.w - 5}`}
+        className="eq-detail"
+      />
+    </g>
+  );
+}
+
+function EquipLabels({ b }: { b: Schematic["boxes"][number] }) {
+  if (b.valve || b.w < 48) return null;
+  return (
+    <>
+      <text className="map-id" x={b.cx} y={b.y + 11} textAnchor="middle">
+        {clip(b.localId, 14)}
+      </text>
+      <text className="map-name" x={b.cx} y={b.y + b.h - 2} textAnchor="middle">
+        {clip(b.label, 18)}
+      </text>
+    </>
+  );
 }
 
 function ProcessLayer({
@@ -360,9 +434,16 @@ function ProcessLayer({
           <marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
             <path d="M0,0.6 L7.2,4 L0,7.4 Z" fill="#3e5566" />
           </marker>
-          <linearGradient id="tankFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#e7eef4" />
+          <linearGradient id="eqFillV" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fbfcfd" />
+            <stop offset="55%" stopColor="#eef3f7" />
+            <stop offset="100%" stopColor="#d9e3ec" />
+          </linearGradient>
+          <linearGradient id="eqFillH" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#d8e2eb" />
+            <stop offset="22%" stopColor="#f7fafc" />
+            <stop offset="78%" stopColor="#eef3f7" />
+            <stop offset="100%" stopColor="#d4dee8" />
           </linearGradient>
         </defs>
         {schematic.dividers.map((x) => (
@@ -388,15 +469,7 @@ function ProcessLayer({
               <g className={dim ? "dim" : undefined}>
                 <EquipShape b={b} cls={boxClass(b.status, false, primary)} />
               </g>
-              {!b.valve && b.w >= 48 && b.shape !== "reactor" && b.shape !== "vessel" && (
-                <>
-                  <text className="map-id" x={b.cx} y={b.shape === "compressor" || b.shape === "pump" ? b.y + 11 : b.y + 16} textAnchor="middle">{clip(b.localId, 14)}</text>
-                  <text className="map-name" x={b.cx} y={b.y + b.h - 4} textAnchor="middle">{clip(b.label, 18)}</text>
-                </>
-              )}
-              {(b.shape === "reactor" || b.shape === "vessel") && (
-                <text className="map-id" x={shapeBounds(b).x + shapeBounds(b).w + 6} y={b.cy + 4} textAnchor="start">{clip(b.localId, 14)}</text>
-              )}
+              <EquipLabels b={b} />
             </a>
           );
         })}

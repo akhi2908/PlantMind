@@ -50,12 +50,29 @@ export type EquipShape = "valve" | "exchanger" | "compressor" | "reactor" | "tan
 export function equipShape(cls: string | null | undefined): EquipShape {
   const c = (cls ?? "").toLowerCase();
   if (c.includes("valve")) return "valve";
-  if (c.includes("exchanger")) return "exchanger";
-  if (c.includes("compressor")) return "compressor";
+  if (
+    c.includes("exchanger") ||
+    c.includes("heater") ||
+    c.includes("cooler") ||
+    c.includes("condenser") ||
+    c.includes("boiler") ||
+    c.includes("reboiler")
+  ) {
+    return "exchanger";
+  }
+  if (c.includes("compressor") || c.includes("blower") || c.includes("fan")) return "compressor";
   if (c.includes("reactor")) return "reactor";
-  if (c.includes("tank")) return "tank";
+  if (c.includes("tank") || c.includes("drum")) return "tank";
   if (c.includes("pump")) return "pump";
-  if (c.includes("vessel")) return "vessel";
+  if (
+    c.includes("vessel") ||
+    c.includes("column") ||
+    c.includes("tower") ||
+    c.includes("separator") ||
+    c.includes("scrubber")
+  ) {
+    return "vessel";
+  }
   return "box";
 }
 
@@ -618,10 +635,11 @@ function pipesFor(boxes: EqBox[], plants: PlantView["plants"], flows: Flow[]): S
 
 export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: number } {
   const { x, y, w, h, cx, cy, shape } = b;
-  if (shape === "exchanger") return { x: x + 4, y: y + 12, w: w - 8, h: h - 22 };
+  // Leave top/bottom margin so tag + type caption sit outside the glyph.
+  if (shape === "exchanger") return { x: x + 4, y: y + 13, w: w - 8, h: Math.max(18, h - 26) };
   if (shape === "reactor") {
-    const rw = 28;
-    return { x: cx - rw / 2, y: y + 2, w: rw, h: Math.max(24, h - 4) };
+    const rw = 30;
+    return { x: cx - rw / 2, y: y + 13, w: rw, h: Math.max(24, h - 26) };
   }
   if (shape === "compressor") {
     const r = Math.min(18, Math.min(w, h) * 0.28);
@@ -630,7 +648,7 @@ export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: num
     return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
   }
   if (shape === "tank") {
-    const th = Math.min(24, h * 0.36);
+    const th = Math.min(26, h * 0.4);
     return { x: x + 8, y: cy - th / 2, w: w - 16, h: th };
   }
   if (shape === "pump") {
@@ -640,8 +658,11 @@ export function shapeBounds(b: EqBox): { x: number; y: number; w: number; h: num
     return { x: left, y: cy - r, w: Math.max(r * 2, right - left), h: r * 2 };
   }
   if (shape === "vessel") {
-    const rw = 36;
-    return { x: cx - rw / 2, y: y + 4, w: rw, h: Math.max(24, h - 8) };
+    const rw = 38;
+    return { x: cx - rw / 2, y: y + 13, w: rw, h: Math.max(24, h - 26) };
+  }
+  if (shape === "box") {
+    return { x: x + 6, y: y + 13, w: Math.max(24, w - 12), h: Math.max(18, h - 26) };
   }
   return { x, y, w, h };
 }

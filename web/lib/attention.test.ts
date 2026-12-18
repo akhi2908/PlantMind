@@ -28,7 +28,7 @@ function pathEnds(d: string): [{ x: number; y: number }, { x: number; y: number 
   }
   return [{ x: sx, y: sy }, { x, y }];
 }
-import { applyFocus, buildAttention, kpiOff, layoutSchematic, placeCards, resolveFocus, shapeBounds, type AttentionInput } from "./attention";
+import { applyFocus, buildAttention, equipShape, kpiOff, layoutSchematic, placeCards, resolveFocus, shapeBounds, type AttentionInput } from "./attention";
 import {
   alertTouchesScope,
   buildHierarchy,
@@ -307,6 +307,13 @@ assert.equal(shapeOf("K-1"), "compressor");
 assert.equal(shapeOf("R-1"), "reactor");
 assert.equal(shapeOf("T-1"), "tank");
 assert.equal(shapeOf("P-1"), "pump");
+assert.equal(equipShape("shell_and_tube_exchanger"), "exchanger");
+assert.equal(equipShape("steam_boiler"), "exchanger");
+assert.equal(equipShape("air_cooler"), "exchanger");
+assert.equal(equipShape("process_column"), "vessel");
+assert.equal(equipShape("knockout_drum"), "tank");
+assert.equal(equipShape("centrifugal_blower"), "compressor");
+assert.equal(equipShape("mystery_skid"), "box");
 assert.equal(shaped.pipes.length >= 4, true);
 const placed = placeCards(withCase.items, schematic.boxes, schematic.width, schematic.height);
 for (const c of placed) {
