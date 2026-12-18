@@ -1,4 +1,4 @@
-// Helpers for the Agents home: attribute proposals/cases to roster agents without inventing status.
+// Helpers for Agents home / provenance badges: attribute proposals/cases to roster agents.
 
 import type { AgentInfo, CaseSummary, Proposal } from "./types";
 
@@ -30,4 +30,17 @@ export function pendingByAgent(proposals: Proposal[]): Record<string, number> {
 
 export function agentCases(cases: CaseSummary[]): CaseSummary[] {
   return cases.filter((c) => c.source === "agent");
+}
+
+export function caseAgent(c: { actor?: string | null; source?: string | null }): string | null {
+  return agentKeyFromActor(c.actor);
+}
+
+export type SourceKind = "agent" | "analytic" | "human" | "other";
+
+export function sourceKind(source?: string | null, actor?: string | null): SourceKind {
+  if (agentKeyFromActor(actor) || source === "agent") return "agent";
+  if (source === "analytic" || actor?.startsWith("analytic:")) return "analytic";
+  if (source === "human" || actor?.startsWith("user:") || actor?.startsWith("pack:")) return "human";
+  return "other";
 }

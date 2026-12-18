@@ -2,6 +2,7 @@
 // Scan row for the work-orders list (selectable).
 import { fmtDuration, fmtTime } from "@/lib/format";
 import type { WorkOrder } from "@/lib/types";
+import { AgentBadge } from "./AgentBadge";
 import { StatusBadge } from "./ui";
 
 const OPEN = new Set(["approved", "in_progress"]);
@@ -41,6 +42,7 @@ export function WorkOrderRow({
         <span className={`sev sev-${w.priority}`}>{w.priority}</span>
         <StatusBadge status={w.status} />
         {w.plant && <span className="badge plant">{w.plant}</span>}
+        <AgentBadge actor={w.actor} source={w.source} />
         <span className="grow" />
         <span className="muted small mono">{fmtTime(w.time)}</span>
         {age && <span className="muted small">{open ? age : `· ${age}`}</span>}

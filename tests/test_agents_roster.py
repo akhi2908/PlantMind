@@ -4,19 +4,24 @@ import json
 import pytest
 
 from agents import orchestrator
-from agents.roster import DEFAULT_AGENT, PROPOSE_TOOLS, ROSTER, ROUTER_SYSTEM
+from agents.roster import ALLOCATOR_SYSTEM, DEFAULT_AGENT, PROPOSE_TOOLS, ROSTER, ROUTER_SYSTEM
 from agents.tools import core, registry
 
 
 def test_roster_shape():
-    assert 5 <= len(ROSTER) <= 7 and DEFAULT_AGENT in ROSTER
+    assert set(ROSTER) == {"chief", "diagnostics", "reliability", "operations"}
+    assert DEFAULT_AGENT == "chief"
     for a in ROSTER.values():
         assert set(a.tools) <= set(registry.TOOLS), a.name
         assert a.effort in ("low", "medium", "high")
         assert ("Proposals:" in a.system) == any(t in PROPOSE_TOOLS for t in a.tools)
+        assert a.name in ALLOCATOR_SYSTEM
         assert a.name in ROUTER_SYSTEM
-    assert any("propose_setpoint_change" in a.tools for a in ROSTER.values())
-    assert any("open_case" in a.tools for a in ROSTER.values())
+    assert "propose_setpoint_change" in ROSTER["operations"].tools
+    assert "propose_work_order" in ROSTER["reliability"].tools
+    assert "open_case" in ROSTER["diagnostics"].tools
+    assert not any(t in PROPOSE_TOOLS for t in ROSTER["chief"].tools)
+    assert "economics" not in ROSTER and "compliance" not in ROSTER and "supervisor" not in ROSTER
 
 
 def test_public_roster_lists_capabilities():
@@ -54,3 +59,10 @@ def test_budgets_are_daily(tmp_path, monkeypatch):
     a, b = orchestrator.chat_budget("u1"), orchestrator.chat_budget("u2")
     assert a.job != b.job and a.job.startswith("chat:u1:") and a.cap_usd == 2.0
     assert orchestrator.plant_budget().job.startswith("plant:") and orchestrator.plant_budget().cap_usd == 3.0
+
+
+def test_clamp_allotment():
+    assert orchestrator._clamp_allotment(0.5, 2.0) == pytest.approx(0.5)
+    assert orchestrator._clamp_allotment(5.0, 0.4) == pytest.approx(0.4)
+    assert orchestrator._clamp_allotment(0.01, 2.0) == pytest.approx(orchestrator.MIN_ALLOTMENT_USD)
+    assert orchestrator._clamp_allotment(0.5, 0.0) == 0.0

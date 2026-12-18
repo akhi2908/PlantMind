@@ -76,6 +76,7 @@ def triage(conn: psycopg.Connection, client=None) -> dict:
         conn.execute("INSERT INTO plant_agent_runs (case_id, agent) VALUES (%s, %s)", (c.id, AGENT))
         q = QUESTION.format(case=c.id, title=c.props.get("title", ""), opened=f"{c.event_time:%Y-%m-%d %H:%M} UTC")
         try:
+            # Always reliability for plant triage; chief still sizes the allotment from remaining plant budget.
             r = orchestrator.run(ToolContext(conn, sid), q, agent=AGENT, budget=budget,
                                  requested_by=f"agent:{AGENT}", client=client)
             status = "done"

@@ -2,6 +2,18 @@
 
 Decisions not fully covered by `PLAN.md`, newest first. Upstream requests to ProcessSimulator are listed at the end.
 
+## 2026-12-18: Agents from scratch (demo-first)
+
+**Context.** The product pitch is agents running the plant with human approval. Analytics already feeds alerts and cases. The six-agent roster (economics, compliance, supervisor) burned tokens on thin roles; spend was USD-only in the ledger; agent provenance existed on writes but was uneven in reads and the UI.
+
+**Decision.**
+- **Roster (four agents):** `chief` (routes, allocates budget, summarises; read-only), `diagnostics` (`open_case` only), `reliability` (propose work orders; unattended plant worker), `operations` (propose setpoints / schedule). Drop `economics`, `compliance`, and `supervisor` (replaced by `chief`). Pack still holds economics *data*; there is no economics agent in v1.
+- **Chief allotments:** every chat or plant run goes through a low-effort chief call that returns `{agent, allotment_usd, reason}` (or answers itself). The specialist may spend only that allotment; daily caps stay `$2` chat / user and `$3` plant. Deterministic rails still win: refuse if remaining &lt; estimate, one `plant_agent_runs` row per analytic case, skip cases older than `MAX_AGE`, max 14 iterations / 120k task tokens.
+- **Spend ledger:** `llm_spend` stores token counts, optional `agent` and `session_id`, plus USD. `GET /api/sessions/{sid}/usage` powers a separate Explore **Usage** page (`/usage`). Agents home stays “who is doing what.”
+- **Provenance everywhere:** writes keep `from_agent` / `actor=agent:<name>`. Every agent-written list/detail exposes `source` + `actor`. The UI shows a shared agent badge on cases, proposals, work orders, chat answers and Attention cards. Alerts stay `analytic:`.
+
+**Supersedes.** The six-agent roster and supervisor-only routing in "Agents, tools, proposals and budgets" (2026-12-08). Caps and tool contracts from that decision stand.
+
 ## 2026-12-18: Analytics is the model catalog
 
 **Context.** The Analytics page was a dashboard of surfaces: faults, control loops, data quality, explained alerts, cases, KPIs, the attention map and the graph. The models that actually write alerts were not listed, and their parameters could not be edited there.
@@ -175,11 +187,10 @@ Selecting an element in the asset tree lists the open cases and work orders on t
   `work_order` nodes with `targets`, `spawned` from their case, `found` and `used` edges), `find_proposals`,
   `open_case` (no approval) and `propose_work_order` / `propose_setpoint_change` / `propose_schedule_change`.
   Document chunks are read only for documents the session's graph view shows.
-- **Roster** (`agents/roster/`): diagnostics, reliability, operations, economics, compliance and supervisor, sharing
-  one tool registry; only reliability, operations and economics may propose, only diagnostics opens cases. The
-  supervisor routes with one low-effort structured-output call unless the caller names an agent. Prompts hold
-  roles and ways of working only; plant knowledge comes through tools. `agents/agent.py` (the slice agent) is
-  replaced by `agents/orchestrator.py`.
+- **Roster** (`agents/roster/`): see 2026-12-18 (chief, diagnostics, reliability, operations). Originally six
+  agents including economics, compliance and supervisor; superseded. Prompts hold roles and ways of working
+  only; plant knowledge comes through tools. `agents/agent.py` (the slice agent) is replaced by
+  `agents/orchestrator.py`.
 - **Proposals are shared plant records** (no `session_id`), so every approver sees them; `requested_by` names the
   visitor (`user:<id>`) or agent. Expiry: 24 h of plant time after `event_time`, written by `system:expiry` as a
   decision at `expires_at` (so a session replaying an earlier time still sees it pending and may still decide it).

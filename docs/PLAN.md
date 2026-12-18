@@ -184,14 +184,14 @@ Records created over time get readable sequential numbers: `alert:ALR-000123`, `
 
 ## Step 6: Plant functions and agents
 
-**Functions to cover:** sustainability, optimization, asset health, asset strategy, production planning and scheduling (ammonia versus urea), energy management, maintenance planning and turnarounds (e.g. catalyst change), process safety and alarm management, quality and lab management, supply chain and inventory, emissions compliance and reporting, operations and shift management.
+**Demo-first roster (decided, see `docs/DECISIONS.md` 2026-12-18):** four agents only — enough for moments 2–4, nothing decorative.
 
-**Group functions into five or six agents** that share data and make linked decisions, for example:
+- **Chief engineer**: routes each question, allocates a USD allotment from the daily budget, summarises plant attention. Read-only; never proposes plant actions.
+- **Diagnostics**: investigates alerts and deviations (including cross-plant attribution); may `open_case`.
+- **Reliability**: asset health and maintenance; proposes work orders; is the unattended live plant worker.
+- **Operations**: current plant state; proposes setpoint and schedule changes.
 
-- **Reliability agent**: asset health, asset strategy, maintenance planning.
-- **Economics agent**: production planning, optimization, energy.
-- **Compliance agent**: sustainability, emissions, safety.
-- Plus operations, diagnostics and a supervisor agent to coordinate.
+Economics, compliance and a separate supervisor are out of v1 (pack still holds economics *data*). Broader functions (sustainability, energy, turnarounds, lab, supply chain) stay future work once they have real analytics feeds.
 
 **Agent tools:** wrap the graph, vector store, time series and analytics in a small tool set, e.g. get tag history, find work orders for an asset, get the procedure for a task, search documents, run an analytic. Agents call validated analytics as tools rather than re-doing that work. Tools are plain functions in the agent service, with input and output schemas in the shared contracts; agents pass them to the LLM directly, with no MCP layer. An MCP wrapper can be added later if outside clients need access, reusing the same schemas (decided, see `docs/DECISIONS.md`).
 
@@ -200,7 +200,9 @@ Records created over time get readable sequential numbers: `alert:ALR-000123`, `
 - **No approval needed:** write findings and open cases (stamped `source=agent` with a confidence).
 - **Proposals, approved by a human in the UI via `approvals.py`:** work orders, setpoint changes, schedule changes.
 - An approved work order becomes real in the graph. In a live database, an approved setpoint, mode or output change goes to the simulator's inbox, and the proposal shows whether the plant applied it or why it refused it. With batch data it is logged only.
-- Unattended plant agents (live): the reliability agent reviews each case analytics open and may propose a work order, under a plant budget of $3 a day.
+- Unattended plant agents (live): the reliability agent reviews each case analytics open and may propose a work order, under a plant budget of $3 a day, with allotments from the chief.
+- **Cost:** `$2` chat / user / day and `$3` plant / day; every run gets a chief allotment; the spend ledger stores tokens and agent; Explore has a Usage page.
+- **Provenance in the UI:** every agent-written record shows which agent wrote it (`actor=agent:<name>`).
 
 ## Step 7: Deployment as a web product
 
@@ -212,7 +214,7 @@ Five pieces, each a Docker container, run together on one cloud server to start:
 4. **Agent service**: Python FastAPI backend that runs the agent loop itself (Anthropic Messages API with the SDK's tool runner) and calls Claude (decided, see `docs/DECISIONS.md`):
    - Agents use Claude Opus 5.5 (`claude-opus-5-5`) with adaptive thinking and explicit effort (`medium` by default, `high` for investigations), and server-side refusal fallbacks.
    - Prompt caching on the stable prefix (system prompt, tools, pack context); the session clock and the user's question go after the cache breakpoint, never in the system prompt.
-   - Per-user budget: a `task_budget` per agent run plus a daily cap tracked from token usage.
+   - Per-user chat cap and plant daily cap; the chief allocates a USD allotment per run; the ledger stores tokens and agent for the Usage dashboard.
    - Docgen uses the Message Batches API (50% off), on Opus 5.5 by default; high-volume technician notes may move to a cheaper model later if cost matters.
 5. **Web front end**: e.g. Next.js, with dashboards, a plant view and a chat panel to the agents.
 
@@ -261,8 +263,8 @@ plantmind/
 ├── agents/                   # Step 6: agent service
 │   ├── api.py                # FastAPI endpoints for the front end
 │   ├── tools/                # tag history, work orders, doc search, run analytic
-│   ├── roster/               # reliability, economics, compliance, ops, diagnostics, supervisor
-│   ├── orchestrator.py       # supervisor routing + handoffs
+│   ├── roster/               # chief, diagnostics, reliability, operations
+│   ├── orchestrator.py       # chief allotments + specialist tool loops
 │   └── approvals.py          # human approval of proposed work orders and plant changes
 ├── web/                      # Step 7: Next.js front end
 │   ├── app/                  # dashboards, plant view, chat panel

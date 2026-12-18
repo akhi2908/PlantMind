@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { agentCases, agentKeyFromActor, pendingByAgent, proposalAgent } from "./agents";
+import { agentCases, agentKeyFromActor, pendingByAgent, proposalAgent, sourceKind } from "./agents";
 import type { CaseSummary, Proposal } from "./types";
 
 function proposal(partial: Partial<Proposal> & Pick<Proposal, "id" | "status">): Proposal {
@@ -48,5 +48,8 @@ const cases = [
   { id: "2", source: "agent" },
 ] as CaseSummary[];
 assert.deepEqual(agentCases(cases).map((c) => c.id), ["2"]);
+assert.equal(sourceKind("analytic", "analytic:baseline"), "analytic");
+assert.equal(sourceKind("agent", "agent:diagnostics"), "agent");
+assert.equal(sourceKind("human", "user:alex"), "human");
 
 console.log("agents checks ok");

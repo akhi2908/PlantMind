@@ -7,6 +7,7 @@ import { findNode, pathOf, type HierNode } from "@/lib/hierarchy";
 import { hoursBack } from "@/lib/trendWindow";
 import { useApi, useSession } from "@/lib/session";
 import type { Alert, CaseDetail, CaseSummary, WorkOrder } from "@/lib/types";
+import { AgentBadge } from "./AgentBadge";
 import { Trend } from "./EquipmentPanel";
 import { KindBadge, NodeLink, StatusBadge } from "./ui";
 
@@ -123,7 +124,7 @@ export function WorkOrderDetail({
             <span className="mono">{fmtTime(w.closed_at ?? w.time)}</span>
           </span>
           {age && <span className="muted">{age}</span>}
-          {w.source && <span className="muted">via {w.source.replace(/_/g, " ")}</span>}
+          <AgentBadge actor={w.actor} source={w.source} />
         </div>
         <div className="wo-detail-links small">
           {targetEq && (
