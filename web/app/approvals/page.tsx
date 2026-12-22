@@ -15,6 +15,8 @@ import {
 } from "@/lib/proposalTarget";
 import type { Alert, CaseSummary, PlantView, Proposal, WorkOrder } from "@/lib/types";
 import { ProposalDetail } from "@/components/ProposalDetail";
+import { ModeNav } from "@/components/ModeNav";
+import { WORK_LINKS } from "@/lib/modes";
 import { ProposalRow } from "@/components/ProposalRow";
 import { Empty, Loading } from "@/components/ui";
 
@@ -173,6 +175,7 @@ function Approvals() {
 
   return (
     <div className="approvals-page">
+      <ModeNav links={WORK_LINKS} label="Work" />
       <header className="alerts-header">
         <h1>Approvals</h1>
       <PinnedFilterBanner />

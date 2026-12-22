@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Nav/title say Explorer; keep /graphs as the workbench and send /explorer there. */
+/** Keep /explorer as an alias of the Explore workbench at /graphs. */
 export default async function ExplorerRedirect({
   searchParams,
 }: {

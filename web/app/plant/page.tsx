@@ -57,8 +57,8 @@ function PlantExplore() {
               </div>
               <div className="row">
                 <Link className="btn" href={`/?asset=${enc(selected.id)}`}>Focus canvas</Link>
-                <Link href={`/graphs?asset=${enc(selected.id)}`}>Explorer</Link>
-                <Link href={`/graph?node=${enc(selected.id)}`}>Graph</Link>
+                <Link href={`/graphs?asset=${enc(selected.id)}`}>Explore</Link>
+                <Link href={`/graph?node=${enc(selected.id)}`}>Connections</Link>
               </div>
             </header>
             <Detail

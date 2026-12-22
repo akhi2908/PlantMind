@@ -6,15 +6,25 @@ import { enc } from "@/lib/format";
 import type { DocDetail } from "@/lib/types";
 import { Loading, NodeLink, StatusBadge } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
+import { ModeNav } from "@/components/ModeNav";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
+import { KNOWLEDGE_LINKS } from "@/lib/modes";
 
 export default function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent(use(params).id);
   const { data, error } = useApi<DocDetail>(`/documents/${enc(id)}`, [id]);
-  if (!data) return <Loading error={error} />;
+  if (!data) {
+    return (
+      <>
+        <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
+        <Loading error={error} />
+      </>
+    );
+  }
   let last = "";
   return (
     <div className="doc-page">
+      <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
       <PinnedFilterBanner />
       <p className="small"><Link href="/documents">← Documents</Link></p>
       <h1>{data.title} <StatusBadge status={data.status} /></h1>

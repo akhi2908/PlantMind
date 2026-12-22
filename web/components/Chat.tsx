@@ -1,6 +1,7 @@
 "use client";
 // Chat with the plant agent. History is kept in the browser per session and sent with each question; the agent
 // sees the plant as of this session's clock.
+import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AgentBadge } from "@/components/AgentBadge";
 import { useSession } from "@/lib/session";
@@ -93,6 +94,8 @@ function ChatPanel({ draft, clearDraft, onClose }: { draft: Draft | null; clearD
           {agent ? "forced roster agent · " : "chief allocates · "}sees the plant as of your clock
         </span>
         <span className="grow" />
+        <Link href="/agents" className="small" onClick={onClose}>Roster</Link>
+        <Link href="/usage" className="small" onClick={onClose}>Usage</Link>
         {agent && (
           <button className="ghost" onClick={() => setAgent(null)} title="Let the chief allocate">Any agent</button>
         )}

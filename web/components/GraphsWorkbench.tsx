@@ -222,7 +222,7 @@ export function GraphsWorkbench() {
     <div className="graphs-page explorer-page">
       <header className="graphs-head">
         <div className="graphs-title-row">
-          <h1>Explorer</h1>
+          <h1>Explore</h1>
           <PinnedFilterBanner />
         </div>
         <p className="lede muted">Pick an element in the hierarchy rail, add tags to the plot, and read trends with related work.</p>
@@ -241,7 +241,7 @@ export function GraphsWorkbench() {
               )}
               {focus && (
                 <Link className="small" href={`/graph?node=${enc(focus.equipmentId ?? focus.id)}`}>
-                  Knowledge graph
+                  Connections
                 </Link>
               )}
             </div>

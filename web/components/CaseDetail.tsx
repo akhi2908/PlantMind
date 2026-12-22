@@ -135,7 +135,7 @@ export function CaseDetail({
               >
                 Ask the agent
               </button>
-              <Link href={`/graph?node=${enc(summary.id)}`}>Graph</Link>
+              <Link href={`/graph?node=${enc(summary.id)}`}>Connections</Link>
               <Link href={`/plant?asset=${enc(primaryEq.id)}`}>Plant</Link>
             </>
           )}

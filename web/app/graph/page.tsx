@@ -7,7 +7,9 @@ import { enc } from "@/lib/format";
 import { useHierarchyPin } from "@/lib/hierarchyPin";
 import type { Brief } from "@/lib/types";
 import { GraphView, NODE_COLORS, type GEdge, type GNode } from "@/components/GraphView";
+import { ModeNav } from "@/components/ModeNav";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
+import { KNOWLEDGE_LINKS } from "@/lib/modes";
 import { Loading } from "@/components/ui";
 
 type G = { center: string; nodes: (GNode & { props: Record<string, unknown>; source: string; confidence: number; time: string | null })[]; edges: GEdge[] };
@@ -25,7 +27,8 @@ function Graph() {
   const href = (id: string) => (id.startsWith("case:") ? `/cases?id=${enc(id)}` : id.startsWith("doc:") ? `/documents/${enc(id)}` : null);
   return (
     <div>
-      <h1>Graph</h1>
+      <ModeNav links={KNOWLEDGE_LINKS} label="Knowledge" />
+      <h1>Connections</h1>
       <PinnedFilterBanner />
       <div className="row small">
         Start from:{" "}

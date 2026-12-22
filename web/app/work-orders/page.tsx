@@ -6,6 +6,8 @@ import { buildHierarchy, orderTouchesScope, pathOf } from "@/lib/hierarchy";
 import { useHierarchyPin } from "@/lib/hierarchyPin";
 import type { Alert, CaseSummary, PlantView, WorkOrder } from "@/lib/types";
 import { WorkOrderDetail } from "@/components/WorkOrderDetail";
+import { ModeNav } from "@/components/ModeNav";
+import { WORK_LINKS } from "@/lib/modes";
 import { WorkOrderRow } from "@/components/WorkOrderRow";
 import { PinnedFilterBanner } from "@/components/PinnedFilter";
 import { Empty, Loading } from "@/components/ui";
@@ -136,6 +138,7 @@ function WorkOrders() {
 
   return (
     <div className="wo-page">
+      <ModeNav links={WORK_LINKS} label="Work" />
       <header className="wo-header">
         <h1>Work orders</h1>
       <PinnedFilterBanner />
